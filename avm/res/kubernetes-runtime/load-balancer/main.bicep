@@ -58,7 +58,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-module arcnetworking 'br/public:avm/res/kubernetes-configuration/extension:0.3.7' = {
+module arcnetworking 'br/public:avm/res/kubernetes-configuration/extension:0.4.0' = {
   name: '${uniqueString(deployment().name, clusterName)}-arcnetworking'
   params: {
     name: 'arcnetworking'

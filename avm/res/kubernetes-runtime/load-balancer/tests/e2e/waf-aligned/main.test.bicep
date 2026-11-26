@@ -50,7 +50,9 @@ module testDeployment '../../../main.bicep' = [
     params: {
       name: '${namePrefix}${serviceShort}001'
       clusterName: nestedDependencies.outputs.clusterName
-      kubernetesRuntimeRPObjectId: builtInServicePrincipalObjectId != null ? builtInServicePrincipalObjectId! : kubernetesRuntimeResourceProvider!.id
+      kubernetesRuntimeRPObjectId: builtInServicePrincipalObjectId != null
+        ? builtInServicePrincipalObjectId!
+        : kubernetesRuntimeResourceProvider!.id
       addresses: [
         '10.0.0.100-10.0.0.110'
       ]

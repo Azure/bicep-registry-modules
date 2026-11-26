@@ -2,6 +2,18 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/container-service/managed-cluster/CHANGELOG.md).
 
+## 0.15.0
+
+### Changes
+
+- Updated the referenced Kubernetes configuration extension module to `0.4.0`.
+- Typed nested Flux configurations to match the extension module so configuration protected settings remain secure through the AKS module.
+- Defined the Flux type locally because Bicep 0.49.2 crashes when re-exporting the published extension type's `*: any` schema.
+
+### Breaking Changes
+
+- The explicit Flux configuration schema now enforces property types and requires non-null `namespace`, `scope`, and `kustomizations` in ARM. ARM parameter-file inputs accepted by the previous metadata-only native schema can now be rejected, matching the extension module's `0.4.0` contract.
+
 ## 0.14.2
 
 ### Changes

@@ -341,7 +341,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/kubernetes-configuration/extension:0.3.7` | Remote reference |
+| `br/public:avm/res/kubernetes-configuration/extension:0.4.0` | Remote reference |
 
 ## Data Collection
 

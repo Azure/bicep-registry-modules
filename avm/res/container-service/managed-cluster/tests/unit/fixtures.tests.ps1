@@ -22,6 +22,19 @@ BeforeAll {
     }
 }
 
+Describe 'Flux protected settings' {
+    It 'Preserves secure settings in nested Flux configurations' {
+        $fixture = Get-AksFixture -Name 'defaults'
+        $definitions = $fixture.TestModule.properties.template.definitions
+        $fluxType = $definitions.extensionType.properties.fluxConfigurations.items
+        if ($fluxType.ContainsKey('$ref')) {
+            $fluxType = $definitions[$fluxType.'$ref'.Replace('#/definitions/', '')]
+        }
+
+        $fluxType.properties.configurationProtectedSettings.type | Should -Be 'secureObject'
+    }
+}
+
 Describe 'Default fixture compatibility' {
     BeforeAll {
         $fixture = Get-AksFixture -Name 'defaults'

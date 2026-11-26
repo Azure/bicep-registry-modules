@@ -4566,6 +4566,80 @@ The flux configurations of the extension.
 - Required: No
 - Type: array
 
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`kustomizations`](#parameter-fluxextensionfluxconfigurationskustomizations) | object | Kustomizations used to reconcile the artifact pulled by the source type on the cluster. |
+| [`namespace`](#parameter-fluxextensionfluxconfigurationsnamespace) | string | The namespace to which this configuration is installed to. |
+| [`scope`](#parameter-fluxextensionfluxconfigurationsscope) | string | Scope at which the configuration will be installed. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`>Any_other_property<`](#parameter-fluxextensionfluxconfigurations>any_other_property<) |  | Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded. |
+| [`bucket`](#parameter-fluxextensionfluxconfigurationsbucket) | object | Parameters to reconcile to the Bucket source kind type. |
+| [`configurationProtectedSettings`](#parameter-fluxextensionfluxconfigurationsconfigurationprotectedsettings) | secureObject | Key-value pairs of protected configuration settings for the configuration. |
+| [`gitRepository`](#parameter-fluxextensionfluxconfigurationsgitrepository) | object | Parameters to reconcile to the GitRepository source kind type. |
+| [`suspend`](#parameter-fluxextensionfluxconfigurationssuspend) | bool | Whether this configuration should suspend its reconciliation of its kustomizations and sources. |
+
+### Parameter: `fluxExtension.fluxConfigurations.kustomizations`
+
+Kustomizations used to reconcile the artifact pulled by the source type on the cluster.
+
+- Required: Yes
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.namespace`
+
+The namespace to which this configuration is installed to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `fluxExtension.fluxConfigurations.scope`
+
+Scope at which the configuration will be installed.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `fluxExtension.fluxConfigurations.>Any_other_property<`
+
+Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded.
+
+- Required: Yes
+- Type: 
+
+### Parameter: `fluxExtension.fluxConfigurations.bucket`
+
+Parameters to reconcile to the Bucket source kind type.
+
+- Required: No
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.configurationProtectedSettings`
+
+Key-value pairs of protected configuration settings for the configuration.
+
+- Required: No
+- Type: secureObject
+
+### Parameter: `fluxExtension.fluxConfigurations.gitRepository`
+
+Parameters to reconcile to the GitRepository source kind type.
+
+- Required: No
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.suspend`
+
+Whether this configuration should suspend its reconciliation of its kustomizations and sources.
+
+- Required: No
+- Type: bool
+
 ### Parameter: `fluxExtension.name`
 
 The name of the extension.
@@ -5226,7 +5300,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/kubernetes-configuration/extension:0.3.8` | Remote reference |
+| `br/public:avm/res/kubernetes-configuration/extension:0.4.0` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
 
 ## Data Collection
