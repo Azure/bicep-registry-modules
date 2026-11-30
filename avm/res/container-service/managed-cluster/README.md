@@ -2661,6 +2661,34 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     ]
     disableLocalAccounts: true
     dnsServiceIP: '10.10.200.10'
+    fluxExtension: {
+      fluxConfigurations: [
+        {
+          configurationProtectedSettings: {
+            httpsKey: '<httpsKey>'
+          }
+          gitRepository: {
+            repositoryRef: {
+              commit: '3de5aa7c0351ce00c5d7f752d0accff74af1ee3d'
+            }
+            syncIntervalInSeconds: 60
+            timeoutInSeconds: 180
+            url: 'https://github.com/Azure/arc-k8s-demo'
+          }
+          kustomizations: {
+            namespaces: {
+              path: './namespaces'
+              prune: true
+              syncIntervalInSeconds: 60
+              timeoutInSeconds: 180
+            }
+          }
+          name: 'namespaces'
+          namespace: 'flux-system'
+          scope: 'cluster'
+        }
+      ]
+    }
     maintenanceConfigurations: [
       {
         maintenanceWindow: {
@@ -2862,6 +2890,36 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     },
     "dnsServiceIP": {
       "value": "10.10.200.10"
+    },
+    "fluxExtension": {
+      "value": {
+        "fluxConfigurations": [
+          {
+            "configurationProtectedSettings": {
+              "httpsKey": "<httpsKey>"
+            },
+            "gitRepository": {
+              "repositoryRef": {
+                "commit": "3de5aa7c0351ce00c5d7f752d0accff74af1ee3d"
+              },
+              "syncIntervalInSeconds": 60,
+              "timeoutInSeconds": 180,
+              "url": "https://github.com/Azure/arc-k8s-demo"
+            },
+            "kustomizations": {
+              "namespaces": {
+                "path": "./namespaces",
+                "prune": true,
+                "syncIntervalInSeconds": 60,
+                "timeoutInSeconds": 180
+              }
+            },
+            "name": "namespaces",
+            "namespace": "flux-system",
+            "scope": "cluster"
+          }
+        ]
+      }
     },
     "maintenanceConfigurations": {
       "value": [
@@ -3065,6 +3123,34 @@ param diagnosticSettings = [
 ]
 param disableLocalAccounts = true
 param dnsServiceIP = '10.10.200.10'
+param fluxExtension = {
+  fluxConfigurations: [
+    {
+      configurationProtectedSettings: {
+        httpsKey: '<httpsKey>'
+      }
+      gitRepository: {
+        repositoryRef: {
+          commit: '3de5aa7c0351ce00c5d7f752d0accff74af1ee3d'
+        }
+        syncIntervalInSeconds: 60
+        timeoutInSeconds: 180
+        url: 'https://github.com/Azure/arc-k8s-demo'
+      }
+      kustomizations: {
+        namespaces: {
+          path: './namespaces'
+          prune: true
+          syncIntervalInSeconds: 60
+          timeoutInSeconds: 180
+        }
+      }
+      name: 'namespaces'
+      namespace: 'flux-system'
+      scope: 'cluster'
+    }
+  ]
+}
 param maintenanceConfigurations = [
   {
     maintenanceWindow: {

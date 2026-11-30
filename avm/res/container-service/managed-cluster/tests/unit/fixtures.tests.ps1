@@ -33,6 +33,71 @@ Describe 'Flux protected settings' {
 
         $fluxType.properties.configurationProtectedSettings.type | Should -Be 'secureObject'
     }
+
+    It 'Exercises secure Flux forwarding in the required WAF scenario' {
+        $fixture = Get-AksFixture -Name 'waf-aligned'
+        $fixture.Template.parameters.fluxHttpsKey.type | Should -Be 'secureString'
+        $extension = $fixture.TestModule.properties.parameters.fluxExtension.value
+        $extension.fluxConfigurations[0].configurationProtectedSettings.httpsKey | Should -Be "[parameters('fluxHttpsKey')]"
+        $extension.ContainsKey('releaseTrain') | Should -BeFalse
+        $extension.fluxConfigurations[0].gitRepository.url | Should -Be 'https://github.com/Azure/arc-k8s-demo'
+        $fixture.TestModule.copy.mode | Should -Be 'serial'
+        $fixture.TestModule.copy.count | Should -Be "[length(createArray('init', 'idem'))]"
+    }
+}
+
+Describe 'Flux reconciliation validation' {
+    BeforeAll {
+        $validationScript = Join-Path $modulePath 'tests/e2e/waf-aligned/Validate-FluxReconciliation.ps1'
+    }
+
+    BeforeEach {
+        Mock Start-Sleep {}
+    }
+
+    It 'Waits for Reader access and reconciliation before succeeding' {
+        $script:fluxReads = 0
+        Mock Invoke-AzRestMethod {
+            $script:fluxReads++
+            switch ($script:fluxReads) {
+                1 { @{ StatusCode = 403 } }
+                2 { @{ StatusCode = 200; Content = '{"properties":{"provisioningState":"Succeeded","complianceState":"Pending"}}' } }
+                3 { @{ StatusCode = 200; Content = '{"properties":{"provisioningState":"Succeeded","complianceState":"Compliant"}}' } }
+                default { throw 'Unexpected extra Flux read.' }
+            }
+        }
+
+        & $validationScript | Should -Contain 'Flux reconciled the namespace manifests after init and idem.'
+        Should -Invoke Start-Sleep -Times 2 -Exactly
+    }
+
+    It 'Fails rather than accepting a failed deployment' {
+        Mock Invoke-AzRestMethod {
+            @{ StatusCode = 200; Content = '{"properties":{"provisioningState":"Failed","complianceState":"Compliant"}}' }
+        }
+
+        { & $validationScript } | Should -Throw '*provisioning failed*'
+    }
+
+    It 'Surfaces unexpected API errors' {
+        Mock Invoke-AzRestMethod { @{ StatusCode = 500; Content = 'test API failure' } }
+
+        { & $validationScript } | Should -Throw '*HTTP 500: test API failure*'
+    }
+
+    It 'Fails when reconciliation never completes' {
+        $script:clockReads = 0
+        Mock Get-Date {
+            $script:clockReads++
+            ([datetime]'2026-01-01').AddMinutes(30 * ($script:clockReads - 1))
+        }
+        Mock Invoke-AzRestMethod {
+            @{ StatusCode = 200; Content = '{"properties":{"provisioningState":"Succeeded","complianceState":"Pending"}}' }
+        }
+
+        { & $validationScript } | Should -Throw '*within 20 minutes*'
+        Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly
+    }
 }
 
 Describe 'Default fixture compatibility' {

@@ -9,6 +9,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 - Updated the referenced Kubernetes configuration extension module to `0.4.0`.
 - Typed nested Flux configurations to match the extension module so configuration protected settings remain secure through the AKS module.
 - Defined the Flux type locally because Bicep 0.49.2 crashes when re-exporting the published extension type's `*: any` schema.
+- Added required WAF scenario coverage for Flux secure parameter forwarding, initial and idempotent deployment, and live reconciliation of a public namespace-only source.
 
 ### Breaking Changes
 
