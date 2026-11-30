@@ -54,9 +54,7 @@ module testDeployment '../../../main.bicep' = [
         '10.0.0.100-10.0.0.110'
       ]
       advertiseMode: 'ARP'
-      kubernetesRuntimeRPObjectId: builtInServicePrincipalObjectId != null
-        ? builtInServicePrincipalObjectId!
-        : kubernetesRuntimeResourceProvider!.id
+      kubernetesRuntimeRPObjectId: builtInServicePrincipalObjectId != null ? builtInServicePrincipalObjectId! : kubernetesRuntimeResourceProvider!.id
     }
   }
 ]

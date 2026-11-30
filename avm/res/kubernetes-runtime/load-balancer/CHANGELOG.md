@@ -6,8 +6,6 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
-- Updated the referenced Kubernetes configuration extension module to `0.4.0`.
-- Included the extension's connected-cluster installation fix from `0.3.8` and regenerated its nested deployment templates.
 - Updated the `Microsoft.Kubernetes/connectedClusters` reference from `2024-01-01` to `2026-05-01`.
 - Updated the AVM telemetry deployment to API version `2025-04-01`.
 
