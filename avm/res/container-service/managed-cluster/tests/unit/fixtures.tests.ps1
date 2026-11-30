@@ -6,7 +6,7 @@ BeforeAll {
 
         $source = Join-Path $modulePath 'tests' 'e2e' $Name 'main.test.bicep'
         $output = Join-Path $TestDrive "$Name.json"
-        $diagnostics = bicep build $source --no-restore --outfile $output 2>&1
+        $diagnostics = bicep build $source --outfile $output 2>&1
         if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
         $template = Get-Content -LiteralPath $output -Raw | ConvertFrom-Json -AsHashtable
         $resources = $template.resources -is [System.Collections.IDictionary] ? @($template.resources.Values) : @($template.resources)
