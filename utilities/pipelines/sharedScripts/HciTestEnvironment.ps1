@@ -20,9 +20,6 @@ function Get-HciEnvironmentParameterMap {
     . (Join-Path $PSScriptRoot 'Get-CIParameterMap.ps1')
     $definitions = @{
         arbLocalAdminAndDeploymentUserPass   = @{ type = 'secureString' }
-        arbDeploymentAppId                  = @{ type = 'secureString' }
-        arbDeploymentSPObjectId              = @{ type = 'secureString' }
-        arbDeploymentServicePrincipalSecret = @{ type = 'secureString' }
         hciHostImageReferenceId              = @{ type = 'secureString' }
         builtInServicePrincipalObjectId     = @{ type = 'string' }
     }
@@ -523,7 +520,7 @@ function Start-HciEnvironmentFoundation {
     if (Get-HciArmResource -ResourceId $Context.DeploymentResourceId -ApiVersion '2022-09-01' -AllowNotFound) {
         throw 'An unrecorded foundation deployment already exists; it will not be adopted or overwritten.'
     }
-    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret', 'builtInServicePrincipalObjectId')) {
+    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'builtInServicePrincipalObjectId')) {
         if (-not $Parameters.ContainsKey($name) -or $null -eq $Parameters[$name] -or $Parameters[$name].Length -eq 0) {
             throw "Required existing CI identity/credential parameter [$name] is missing. No foundation deployment was submitted."
         }
@@ -540,7 +537,7 @@ function Start-HciEnvironmentFoundation {
         generation              = $registry.tags['avm-generation']
         hciHostImageReferenceId  = $Context.ImageVersionResourceId
     }
-    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret', 'builtInServicePrincipalObjectId')) {
+    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'builtInServicePrincipalObjectId')) {
         $value = $Parameters[$name]
         $values[$name] = $value -is [securestring] ? ([pscredential]::new('ci', $value)).GetNetworkCredential().Password : $value
     }

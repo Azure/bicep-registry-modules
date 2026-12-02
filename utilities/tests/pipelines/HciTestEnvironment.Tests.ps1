@@ -472,9 +472,6 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 SourceCommit        = 'b' * 40
                 GitHubSecrets       = @{
                     CI_ARB_LOCAL_ADMIN_AND_DEPLOYMENT_USER_PASS = 'offline'
-                    CI_ARB_DEPLOYMENT_APP_ID                    = 'offline'
-                    CI_ARB_DEPLOYMENT_SP_OBJECT_ID              = 'offline'
-                    CI_ARB_DEPLOYMENT_SERVICE_PRINCIPAL_SECRET  = 'offline'
                 } | ConvertTo-Json -Compress
                 Recreate            = $false
                 Maintenance         = $true
@@ -1228,9 +1225,6 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         }
         $parameters = @{
             arbLocalAdminAndDeploymentUserPass = ConvertTo-SecureString 'offline-password-placeholder' -AsPlainText -Force
-            arbDeploymentAppId = '66666666-6666-6666-6666-666666666666'
-            arbDeploymentSPObjectId = '77777777-7777-7777-7777-777777777777'
-            arbDeploymentServicePrincipalSecret = ConvertTo-SecureString 'offline-secret-placeholder' -AsPlainText -Force
             builtInServicePrincipalObjectId = '88888888-8888-8888-8888-888888888888'
         }
         Mock Invoke-AzRestMethod {

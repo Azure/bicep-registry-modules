@@ -23,18 +23,6 @@ param builtInServicePrincipalObjectId string
 @secure()
 param arbLocalAdminAndDeploymentUserPass string
 
-@description('Required. Existing resource-bridge service principal application ID.')
-@secure()
-param arbDeploymentAppId string
-
-@description('Required. Existing resource-bridge service principal object ID.')
-@secure()
-param arbDeploymentSPObjectId string
-
-@description('Required. Existing resource-bridge service principal secret.')
-@secure()
-param arbDeploymentServicePrincipalSecret string
-
 @description('Required. Validated immutable host image-version resource ID.')
 @secure()
 param hciHostImageReferenceId string
@@ -59,9 +47,6 @@ module dependencies 'dependencies/dependencies.bicep' = {
     virtualMachineName: 'avm-ci-azure-local-proxy'
     diskNamePrefix: 'avm-ci-azure-local'
     waitDeploymentScriptPrefixName: 'avm-ci-azure-local'
-    arbDeploymentAppId: arbDeploymentAppId
-    arbDeploymentSPObjectId: arbDeploymentSPObjectId
-    arbDeploymentServicePrincipalSecret: arbDeploymentServicePrincipalSecret
     deploymentUserPassword: arbLocalAdminAndDeploymentUserPass
     localAdminPassword: arbLocalAdminAndDeploymentUserPass
     hciHostImageReferenceId: hciHostImageReferenceId
@@ -82,8 +67,6 @@ module cluster 'br/public:avm/res/azure-stack-hci/cluster:0.6.0' = {
     deploymentUserPassword: arbLocalAdminAndDeploymentUserPass
     localAdminUser: 'Administrator'
     localAdminPassword: arbLocalAdminAndDeploymentUserPass
-    servicePrincipalId: arbDeploymentAppId
-    servicePrincipalSecret: arbDeploymentServicePrincipalSecret
     hciResourceProviderObjectId: builtInServicePrincipalObjectId
     deploymentSettings: {
       customLocationName: customLocationName

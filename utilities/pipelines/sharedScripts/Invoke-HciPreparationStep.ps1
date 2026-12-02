@@ -36,7 +36,7 @@
     $context = Get-HciEnvironmentContext -RepoRootPath $RepoRootPath -SubscriptionId $subscription.id -TenantId $TenantId `
         -Owner (Get-HciEnvironmentKey -Value "$RunIdentity|$ModulePath|$($TestCase.path)") -HciHostImageReferenceId $externalImageId
     if ($Stage -eq 'Begin') {
-        foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret')) {
+        foreach ($name in @('arbLocalAdminAndDeploymentUserPass')) {
             if (-not $parameters.ContainsKey($name) -or $parameters[$name].Length -eq 0) {
                 throw "Required existing CI credential [$name] is missing; preparation has not started."
             }
