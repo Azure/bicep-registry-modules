@@ -69,15 +69,15 @@ Describe 'HCI host image builder templates' {
         $builder.parameters.resourceGroupName.defaultValue | Should -Be 'rg-avm-persistent-hci-image'
         $builder.parameters.galleryName.defaultValue | Should -Be 'galavmpersistenthci'
         $builder.parameters.imageDefinitionName.defaultValue | Should -Be 'hci-host-image'
-        $builder.parameters.imageVersion.defaultValue | Should -Be '26.1.0'
         $builder.parameters.imageTemplateName.defaultValue | Should -Be 'hci-host-image-builder'
         $builder.parameters.imageBuilderIdentityName.defaultValue | Should -Be 'id-avm-persistent-hci-image-builder'
         $builder.parameters.buildTimeoutInMinutes.defaultValue | Should -Be 570
-        $expectedPayloadDefaults = @{
+        $expectedEnvironmentDefaults = @{
+            imageVersion       = '26.8.0'
             hciVhdxDownloadUri = 'https://azlocalvhds.blob.core.windows.net/images/AzLocal2608.vhdx'
             hciVhdxSha256      = 'cd670067f6b07dea2d1a4e7219bf00492de2591557a754a9ed0f13f0b01bfdc5'
         }
-        foreach ($entry in $expectedPayloadDefaults.GetEnumerator()) {
+        foreach ($entry in $expectedEnvironmentDefaults.GetEnumerator()) {
             $variable = [regex]::Match($builder.parameters[$entry.Key].defaultValue, "^\[variables\('([^']+)'\)\]$")
             $variable.Success | Should -BeTrue
             $builder.variables[$variable.Groups[1].Value] | Should -BeExactly $entry.Value
@@ -373,7 +373,7 @@ Describe 'HCI host image builder' {
             $Result.BuildStarted | Should -BeOfType [bool]
             $Result.BuildStarted | Should -Be $Started
             $Result.ResourceGroupName | Should -Be 'rg-avm-persistent-hci-image'
-            $Result.ImageVersionResourceId | Should -Be '/subscriptions/subscription-id/resourceGroups/rg-avm-persistent-hci-image/providers/Microsoft.Compute/galleries/galavmpersistenthci/images/hci-host-image/versions/26.1.0'
+            $Result.ImageVersionResourceId | Should -Be '/subscriptions/subscription-id/resourceGroups/rg-avm-persistent-hci-image/providers/Microsoft.Compute/galleries/galavmpersistenthci/images/hci-host-image/versions/26.8.0'
             $Result.ImageTemplateResourceId | Should -Be "/subscriptions/subscription-id/resourceGroups/rg-avm-persistent-hci-image/providers/Microsoft.VirtualMachineImages/imageTemplates/$TemplateName"
         }
     }
@@ -548,9 +548,9 @@ Describe 'HCI host image builder' {
                 $TemplateParameterObject.resourceGroupName -eq 'rg-avm-persistent-hci-image' -and
                 $TemplateParameterObject.galleryName -eq 'galavmpersistenthci' -and
                 $TemplateParameterObject.imageDefinitionName -eq 'hci-host-image' -and
-                $TemplateParameterObject.imageVersion -eq '26.1.0' -and
-                $TemplateParameterObject.hciVhdxDownloadUri -ceq 'https://jumpstartprodsg.blob.core.windows.net/jslocal/localbox/prod/AzLocal2601.vhdx' -and
-                $TemplateParameterObject.hciVhdxSha256 -ceq '3a797826d7e7ae7abc55d1071322ddecc80575c2356fea9e74818ab9f6720a1f' -and
+                $TemplateParameterObject.imageVersion -eq '26.8.0' -and
+                $TemplateParameterObject.hciVhdxDownloadUri -ceq 'https://azlocalvhds.blob.core.windows.net/images/AzLocal2608.vhdx' -and
+                $TemplateParameterObject.hciVhdxSha256 -ceq 'cd670067f6b07dea2d1a4e7219bf00492de2591557a754a9ed0f13f0b01bfdc5' -and
                 $TemplateParameterObject.buildTimeoutInMinutes -eq 570
             }
             Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }

@@ -25,7 +25,7 @@ param galleryName string = 'galavmpersistenthci'
 param imageDefinitionName string = 'hci-host-image'
 
 @description('Optional. Deterministic gallery image version published by the image build.')
-param imageVersion string = '26.1.0'
+param imageVersion string = loadJsonContent('environment.json', 'imageVersion')
 
 @description('Optional. Name of the user-assigned managed identity used by Azure VM Image Builder.')
 param imageBuilderIdentityName string = 'id-avm-persistent-hci-image-builder'
