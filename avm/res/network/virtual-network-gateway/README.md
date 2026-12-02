@@ -1881,7 +1881,7 @@ param vpnType = 'RouteBased'
 
 ### Example 12: _P2S Entra ID and Certificate Authentication_
 
-This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication.
+This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication, including user groups (policy groups) that assign address pools based on Entra ID group membership.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/p2sEntraCertificate]
 
@@ -1904,6 +1904,52 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
     clientRevokedCertThumbprint: '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
     clientRootCertData: 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
     skuName: 'VpnGw2AZ'
+    virtualNetworkGatewayPolicyGroups: [
+      {
+        isDefault: true
+        name: 'default'
+        policyMembers: [
+          {
+            attributeType: 'AADGroupId'
+            attributeValue: '22222222-2222-2222-2222-222222222222'
+            name: 'all-users'
+          }
+        ]
+        priority: 0
+      }
+      {
+        isDefault: false
+        name: 'admins'
+        policyMembers: [
+          {
+            attributeType: 'AADGroupId'
+            attributeValue: '33333333-3333-3333-3333-333333333333'
+            name: 'vpn-admins'
+          }
+        ]
+        priority: 1
+      }
+    ]
+    vngClientConnectionConfigurations: [
+      {
+        name: 'default-pool'
+        virtualNetworkGatewayPolicyGroupNames: [
+          'default'
+        ]
+        vpnClientAddressPoolPrefixes: [
+          '172.16.20.0/24'
+        ]
+      }
+      {
+        name: 'admins-pool'
+        virtualNetworkGatewayPolicyGroupNames: [
+          'admins'
+        ]
+        vpnClientAddressPoolPrefixes: [
+          '172.16.30.0/24'
+        ]
+      }
+    ]
     vpnClientAadConfiguration: {
       aadAudience: '11111111-1234-4321-1234-111111111111'
       aadIssuer: 'https://sts.windows.net/11111111-1111-1111-1111-111111111111/'
@@ -1959,6 +2005,56 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
     "skuName": {
       "value": "VpnGw2AZ"
     },
+    "virtualNetworkGatewayPolicyGroups": {
+      "value": [
+        {
+          "isDefault": true,
+          "name": "default",
+          "policyMembers": [
+            {
+              "attributeType": "AADGroupId",
+              "attributeValue": "22222222-2222-2222-2222-222222222222",
+              "name": "all-users"
+            }
+          ],
+          "priority": 0
+        },
+        {
+          "isDefault": false,
+          "name": "admins",
+          "policyMembers": [
+            {
+              "attributeType": "AADGroupId",
+              "attributeValue": "33333333-3333-3333-3333-333333333333",
+              "name": "vpn-admins"
+            }
+          ],
+          "priority": 1
+        }
+      ]
+    },
+    "vngClientConnectionConfigurations": {
+      "value": [
+        {
+          "name": "default-pool",
+          "virtualNetworkGatewayPolicyGroupNames": [
+            "default"
+          ],
+          "vpnClientAddressPoolPrefixes": [
+            "172.16.20.0/24"
+          ]
+        },
+        {
+          "name": "admins-pool",
+          "virtualNetworkGatewayPolicyGroupNames": [
+            "admins"
+          ],
+          "vpnClientAddressPoolPrefixes": [
+            "172.16.30.0/24"
+          ]
+        }
+      ]
+    },
     "vpnClientAadConfiguration": {
       "value": {
         "aadAudience": "11111111-1234-4321-1234-111111111111",
@@ -2006,6 +2102,52 @@ param virtualNetworkResourceId = '<virtualNetworkResourceId>'
 param clientRevokedCertThumbprint = '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
 param clientRootCertData = 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
 param skuName = 'VpnGw2AZ'
+param virtualNetworkGatewayPolicyGroups = [
+  {
+    isDefault: true
+    name: 'default'
+    policyMembers: [
+      {
+        attributeType: 'AADGroupId'
+        attributeValue: '22222222-2222-2222-2222-222222222222'
+        name: 'all-users'
+      }
+    ]
+    priority: 0
+  }
+  {
+    isDefault: false
+    name: 'admins'
+    policyMembers: [
+      {
+        attributeType: 'AADGroupId'
+        attributeValue: '33333333-3333-3333-3333-333333333333'
+        name: 'vpn-admins'
+      }
+    ]
+    priority: 1
+  }
+]
+param vngClientConnectionConfigurations = [
+  {
+    name: 'default-pool'
+    virtualNetworkGatewayPolicyGroupNames: [
+      'default'
+    ]
+    vpnClientAddressPoolPrefixes: [
+      '172.16.20.0/24'
+    ]
+  }
+  {
+    name: 'admins-pool'
+    virtualNetworkGatewayPolicyGroupNames: [
+      'admins'
+    ]
+    vpnClientAddressPoolPrefixes: [
+      '172.16.30.0/24'
+    ]
+  }
+]
 param vpnClientAadConfiguration = {
   aadAudience: '11111111-1234-4321-1234-111111111111'
   aadIssuer: 'https://sts.windows.net/11111111-1111-1111-1111-111111111111/'
@@ -2574,6 +2716,8 @@ param vpnType = 'RouteBased'
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
 | [`skuName`](#parameter-skuname) | string | The SKU of the Gateway. |
 | [`tags`](#parameter-tags) | object | Tags of the resource. |
+| [`virtualNetworkGatewayPolicyGroups`](#parameter-virtualnetworkgatewaypolicygroups) | array | The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`. |
+| [`vngClientConnectionConfigurations`](#parameter-vngclientconnectionconfigurations) | array | The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`. |
 | [`vpnClientAadConfiguration`](#parameter-vpnclientaadconfiguration) | object | Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication. |
 | [`vpnClientAddressPoolPrefix`](#parameter-vpnclientaddresspoolprefix) | string | The IP address range from which VPN clients will receive an IP address when connected. Range specified must not overlap with on-premise network. |
 | [`vpnGatewayGeneration`](#parameter-vpngatewaygeneration) | string | The generation for this VirtualNetworkGateway. Must be None if virtualNetworkGatewayType is not VPN. |
@@ -3783,6 +3927,123 @@ Tags of the resource.
 
 - Required: No
 - Type: object
+
+### Parameter: `virtualNetworkGatewayPolicyGroups`
+
+The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`isDefault`](#parameter-virtualnetworkgatewaypolicygroupsisdefault) | bool | Whether this is the default policy group. Exactly one policy group must be the default. |
+| [`name`](#parameter-virtualnetworkgatewaypolicygroupsname) | string | Name of the policy group. |
+| [`policyMembers`](#parameter-virtualnetworkgatewaypolicygroupspolicymembers) | array | The members of the policy group. |
+| [`priority`](#parameter-virtualnetworkgatewaypolicygroupspriority) | int | Priority of the policy group. Lower values are evaluated first. |
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.isDefault`
+
+Whether this is the default policy group. Exactly one policy group must be the default.
+
+- Required: Yes
+- Type: bool
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.name`
+
+Name of the policy group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers`
+
+The members of the policy group.
+
+- Required: Yes
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`attributeType`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersattributetype) | string | The type of the attribute used to match the VPN client. Use `AADGroupId` for Entra ID groups, `CertificateGroupId` for certificate groups or `RadiusAzureGroupId` for RADIUS groups. |
+| [`attributeValue`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersattributevalue) | string | The value of the attribute. For `AADGroupId`, the object ID of the Entra ID group. |
+| [`name`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersname) | string | Name of the policy group member. |
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.attributeType`
+
+The type of the attribute used to match the VPN client. Use `AADGroupId` for Entra ID groups, `CertificateGroupId` for certificate groups or `RadiusAzureGroupId` for RADIUS groups.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'AADGroupId'
+    'CertificateGroupId'
+    'RadiusAzureGroupId'
+  ]
+  ```
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.attributeValue`
+
+The value of the attribute. For `AADGroupId`, the object ID of the Entra ID group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.name`
+
+Name of the policy group member.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.priority`
+
+Priority of the policy group. Lower values are evaluated first.
+
+- Required: Yes
+- Type: int
+
+### Parameter: `vngClientConnectionConfigurations`
+
+The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-vngclientconnectionconfigurationsname) | string | Name of the client connection configuration. |
+| [`virtualNetworkGatewayPolicyGroupNames`](#parameter-vngclientconnectionconfigurationsvirtualnetworkgatewaypolicygroupnames) | array | The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool. |
+| [`vpnClientAddressPoolPrefixes`](#parameter-vngclientconnectionconfigurationsvpnclientaddresspoolprefixes) | array | The address prefixes from which VPN clients matching the referenced policy groups receive an IP address. |
+
+### Parameter: `vngClientConnectionConfigurations.name`
+
+Name of the client connection configuration.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `vngClientConnectionConfigurations.virtualNetworkGatewayPolicyGroupNames`
+
+The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `vngClientConnectionConfigurations.vpnClientAddressPoolPrefixes`
+
+The address prefixes from which VPN clients matching the referenced policy groups receive an IP address.
+
+- Required: Yes
+- Type: array
 
 ### Parameter: `vpnClientAadConfiguration`
 
