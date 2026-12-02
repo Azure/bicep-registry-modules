@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
 metadata name = 'P2S Entra ID and Certificate Authentication'
-metadata description = 'This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication, including user groups (policy groups) that assign address pools based on Entra ID group membership.'
+metadata description = 'This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication.'
 
 // ========== //
 // Parameters //
@@ -68,52 +68,6 @@ module testDeployment '../../../main.bicep' = [
           'OpenVPN'
         ]
       }
-      virtualNetworkGatewayPolicyGroups: [
-        {
-          name: 'default'
-          isDefault: true
-          priority: 0
-          policyMembers: [
-            {
-              name: 'all-users'
-              attributeType: 'AADGroupId'
-              attributeValue: '22222222-2222-2222-2222-222222222222'
-            }
-          ]
-        }
-        {
-          name: 'admins'
-          isDefault: false
-          priority: 1
-          policyMembers: [
-            {
-              name: 'vpn-admins'
-              attributeType: 'AADGroupId'
-              attributeValue: '33333333-3333-3333-3333-333333333333'
-            }
-          ]
-        }
-      ]
-      vngClientConnectionConfigurations: [
-        {
-          name: 'default-pool'
-          vpnClientAddressPoolPrefixes: [
-            '172.16.20.0/24'
-          ]
-          virtualNetworkGatewayPolicyGroupNames: [
-            'default'
-          ]
-        }
-        {
-          name: 'admins-pool'
-          vpnClientAddressPoolPrefixes: [
-            '172.16.30.0/24'
-          ]
-          virtualNetworkGatewayPolicyGroupNames: [
-            'admins'
-          ]
-        }
-      ]
       vpnGatewayGeneration: 'Generation2'
       skuName: 'VpnGw2AZ'
       vpnType: 'RouteBased'

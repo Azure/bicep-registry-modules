@@ -1881,7 +1881,7 @@ param vpnType = 'RouteBased'
 
 ### Example 12: _P2S Entra ID and Certificate Authentication_
 
-This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication, including user groups (policy groups) that assign address pools based on Entra ID group membership.
+This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/p2sEntraCertificate]
 
@@ -1904,52 +1904,6 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
     clientRevokedCertThumbprint: '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
     clientRootCertData: 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
     skuName: 'VpnGw2AZ'
-    virtualNetworkGatewayPolicyGroups: [
-      {
-        isDefault: true
-        name: 'default'
-        policyMembers: [
-          {
-            attributeType: 'AADGroupId'
-            attributeValue: '22222222-2222-2222-2222-222222222222'
-            name: 'all-users'
-          }
-        ]
-        priority: 0
-      }
-      {
-        isDefault: false
-        name: 'admins'
-        policyMembers: [
-          {
-            attributeType: 'AADGroupId'
-            attributeValue: '33333333-3333-3333-3333-333333333333'
-            name: 'vpn-admins'
-          }
-        ]
-        priority: 1
-      }
-    ]
-    vngClientConnectionConfigurations: [
-      {
-        name: 'default-pool'
-        virtualNetworkGatewayPolicyGroupNames: [
-          'default'
-        ]
-        vpnClientAddressPoolPrefixes: [
-          '172.16.20.0/24'
-        ]
-      }
-      {
-        name: 'admins-pool'
-        virtualNetworkGatewayPolicyGroupNames: [
-          'admins'
-        ]
-        vpnClientAddressPoolPrefixes: [
-          '172.16.30.0/24'
-        ]
-      }
-    ]
     vpnClientAadConfiguration: {
       aadAudience: '11111111-1234-4321-1234-111111111111'
       aadIssuer: 'https://sts.windows.net/11111111-1111-1111-1111-111111111111/'
@@ -2005,56 +1959,6 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
     "skuName": {
       "value": "VpnGw2AZ"
     },
-    "virtualNetworkGatewayPolicyGroups": {
-      "value": [
-        {
-          "isDefault": true,
-          "name": "default",
-          "policyMembers": [
-            {
-              "attributeType": "AADGroupId",
-              "attributeValue": "22222222-2222-2222-2222-222222222222",
-              "name": "all-users"
-            }
-          ],
-          "priority": 0
-        },
-        {
-          "isDefault": false,
-          "name": "admins",
-          "policyMembers": [
-            {
-              "attributeType": "AADGroupId",
-              "attributeValue": "33333333-3333-3333-3333-333333333333",
-              "name": "vpn-admins"
-            }
-          ],
-          "priority": 1
-        }
-      ]
-    },
-    "vngClientConnectionConfigurations": {
-      "value": [
-        {
-          "name": "default-pool",
-          "virtualNetworkGatewayPolicyGroupNames": [
-            "default"
-          ],
-          "vpnClientAddressPoolPrefixes": [
-            "172.16.20.0/24"
-          ]
-        },
-        {
-          "name": "admins-pool",
-          "virtualNetworkGatewayPolicyGroupNames": [
-            "admins"
-          ],
-          "vpnClientAddressPoolPrefixes": [
-            "172.16.30.0/24"
-          ]
-        }
-      ]
-    },
     "vpnClientAadConfiguration": {
       "value": {
         "aadAudience": "11111111-1234-4321-1234-111111111111",
@@ -2102,52 +2006,6 @@ param virtualNetworkResourceId = '<virtualNetworkResourceId>'
 param clientRevokedCertThumbprint = '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
 param clientRootCertData = 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
 param skuName = 'VpnGw2AZ'
-param virtualNetworkGatewayPolicyGroups = [
-  {
-    isDefault: true
-    name: 'default'
-    policyMembers: [
-      {
-        attributeType: 'AADGroupId'
-        attributeValue: '22222222-2222-2222-2222-222222222222'
-        name: 'all-users'
-      }
-    ]
-    priority: 0
-  }
-  {
-    isDefault: false
-    name: 'admins'
-    policyMembers: [
-      {
-        attributeType: 'AADGroupId'
-        attributeValue: '33333333-3333-3333-3333-333333333333'
-        name: 'vpn-admins'
-      }
-    ]
-    priority: 1
-  }
-]
-param vngClientConnectionConfigurations = [
-  {
-    name: 'default-pool'
-    virtualNetworkGatewayPolicyGroupNames: [
-      'default'
-    ]
-    vpnClientAddressPoolPrefixes: [
-      '172.16.20.0/24'
-    ]
-  }
-  {
-    name: 'admins-pool'
-    virtualNetworkGatewayPolicyGroupNames: [
-      'admins'
-    ]
-    vpnClientAddressPoolPrefixes: [
-      '172.16.30.0/24'
-    ]
-  }
-]
 param vpnClientAadConfiguration = {
   aadAudience: '11111111-1234-4321-1234-111111111111'
   aadIssuer: 'https://sts.windows.net/11111111-1111-1111-1111-111111111111/'
