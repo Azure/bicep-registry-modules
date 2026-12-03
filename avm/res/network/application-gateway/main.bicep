@@ -96,7 +96,7 @@ param sku string = 'WAF_v2'
 param capacity int = 2
 
 @description('Optional. SSL certificates of the application gateway resource.')
-param sslCertificates resourceInput<'Microsoft.Network/applicationGateways@2025-05-01'>.properties.sslCertificates = []
+param sslCertificates sslCertificateType[] = []
 
 @description('Optional. Ssl cipher suites to be enabled in the specified order to application gateway.')
 param sslPolicyCipherSuites resourceInput<'Microsoft.Network/applicationGateways@2025-05-01'>.properties.sslPolicy.cipherSuites = [
@@ -488,4 +488,28 @@ type privateEndpointOutputType = {
 
   @description('The IDs of the network interfaces associated with the private endpoint.')
   networkInterfaceResourceIds: string[]
+}
+
+@export()
+@description('The type for an Application Gateway SSL certificate.')
+type sslCertificateType = {
+  @description('Optional. Name of the SSL certificate that is unique within an Application Gateway.')
+  name: string?
+
+  @description('Optional. Resource ID.')
+  id: string?
+
+  @description('Optional. Properties of the SSL certificate.')
+  properties: {
+    @description('Conditional. Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided.')
+    @secure()
+    data: string?
+
+    @description('Optional. Password for the PFX file specified in `data`.')
+    @secure()
+    password: string?
+
+    @description('Conditional. Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided.')
+    keyVaultSecretId: string?
+  }?
 }
