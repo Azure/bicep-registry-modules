@@ -1025,6 +1025,33 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:deleted.Count | Should -Be 0
     }
 
+    It 'Blocks stale Re-create ownership takeover while the old image is Running' {
+        Add-Registry -State Preparing -ImageState Running -FoundationState Ready
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] = 'old-contract'
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] = 'old-image-key'
+        Add-ReadyImage
+        $oldTemplateId = "$($context.GroupIds.image)/providers/Microsoft.VirtualMachineImages/imageTemplates/old-host-image"
+        $script:resources[$oldTemplateId] = @{
+            id = $oldTemplateId
+            location = $context.Config.location
+            properties = @{ lastRunStatus = @{ runState = 'Running'; startTime = '2025-01-01T00:00:00Z' } }
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*stale contract*unfinished*'
+
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -Be $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] | Should -Be 'old-contract'
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] | Should -Be 'old-image-key'
+        $script:resources.ContainsKey($oldTemplateId) | Should -BeTrue
+        $script:resources.ContainsKey($context.ImageTemplateResourceId) | Should -BeFalse
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
     It 'Observes abandoned image <imageState> before taking over the old owner' -ForEach @(
         @{ imageState = 'Running' }
         @{ imageState = 'Submitting' }
@@ -1643,6 +1670,101 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
         Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
         $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be 'Submitting'
+    }
+
+    It 'Replays a same-owner NotStarted submission with an exact <templateState> template through Pending receipt reuse' -ForEach @(
+        @{ templateState = 'absent'; templateExists = $false }
+        @{ templateState = 'never-run'; templateExists = $true }
+    ) {
+        Add-Registry -State Preparing -ImageState Submitting -FoundationState None
+        Add-ReceiptStore
+        $deadline = [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] = $deadline
+        $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = 'NotStarted'
+        if ($templateExists) {
+            $script:resources[$context.ImageTemplateResourceId] = @{
+                id = $context.ImageTemplateResourceId
+                location = $context.Config.location
+                properties = @{ lastRunStatus = @{} }
+            }
+        }
+        $script:fullOperationPath = "/subscriptions/$($context.SubscriptionId)/providers/Microsoft.VirtualMachineImages/locations/$($context.Config.location)/operations/55555555-5555-5555-5555-555555555555?api-version=2025-10-01&t=t&c=$('x' * 4300)&s=private-test-signature&h=h"
+        $store = Get-HciImageReceiptContext -Context $context -SourceCommit ('b' * 40) `
+            -RunIdentity 'offline/repository|123|1' -StorageAccountName 'sthcircpabcdefghijklm'
+        $pendingJson = @{ binding = $store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+        $script:replayReceiptBlob = $pendingJson
+        Mock Invoke-HciImageReceiptRequest {
+            if ($Operation -ceq 'Create') {
+                throw 'HCI receipt Create failed (HTTP 409).'
+            }
+            if ($Operation -ceq 'Open' -or
+                ($Operation -ceq 'Read' -and $ETag -ceq '"0xPENDING"')) {
+                return @{ ETag = '"0xPENDING"'; Body = ConvertTo-HciPrivateValue $script:replayReceiptBlob }
+            }
+            if ($Operation -ceq 'Replace') {
+                $script:replayReceiptBlob = [pscredential]::new('receipt', $Body).GetNetworkCredential().Password
+                return @{ ETag = '"0xACCEPTED"' }
+            }
+            @{ ETag = '"0xACCEPTED"'; Body = ConvertTo-HciPrivateValue $script:replayReceiptBlob }
+        }
+        Mock New-AzSubscriptionDeployment {
+            $script:resources[$context.ImageTemplateResourceId] = @{
+                id = $context.ImageTemplateResourceId
+                location = $context.Config.location
+                properties = @{ lastRunStatus = @{} }
+            }
+            [pscustomobject] @{ ProvisioningState = 'Succeeded' }
+        }
+        Mock Invoke-AzRestMethod {
+            $script:resources[$context.ImageTemplateResourceId].properties.lastRunStatus = @{
+                startTime = [datetimeoffset]::UtcNow.ToString('o')
+                runState = 'Running'
+            }
+            $response = [System.Net.Http.HttpResponseMessage]::new()
+            try {
+                $response.Headers.Add('Azure-AsyncOperation', "https://management.azure.com$script:fullOperationPath")
+                [pscustomobject] @{ StatusCode = 202; Content = '{}'; Headers = $response.Headers }
+            } finally {
+                $response.Dispose()
+            }
+        } -ParameterFilter { $Method -eq 'POST' }
+
+        Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+            -RunIdentity 'offline/repository|123|1' -ReceiptStorageAccountName 'sthcircpabcdefghijklm' `
+            -Maintenance:$true
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-image-deadline'] | Should -Be $deadline
+        $tags['avm-image-submission-state'] | Should -Be 'Submitted'
+        $tags['avm-image-state'] | Should -Be 'Running'
+        Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Create' }
+        Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Open' }
+        Should -Invoke Invoke-HciImageOperationRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
+        Should -Invoke New-AzSubscriptionDeployment -Times 1 -Exactly
+    }
+
+    It 'Blocks a same-owner NotStarted replay with ambiguous <evidence> evidence' -ForEach @(
+        @{ evidence = 'run-state'; lastRunStatus = @{ runState = 'Running' } }
+        @{ evidence = 'start-time'; lastRunStatus = @{ startTime = '2025-01-01T00:00:00Z' } }
+    ) {
+        Add-Registry -State Preparing -ImageState Submitting -FoundationState None
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = 'NotStarted'
+        $script:resources[$context.ImageTemplateResourceId] = @{
+            id = $context.ImageTemplateResourceId
+            location = $context.Config.location
+            properties = @{ lastRunStatus = $lastRunStatus }
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Maintenance:$true } | Should -Throw '*contradicts durable NotStarted evidence*'
+
+        $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be 'Submitting'
+        $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] | Should -Be 'NotStarted'
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+        Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
+        Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
     }
 
     It 'Requires a dedicated receipt binding only when a new owned image is needed' {

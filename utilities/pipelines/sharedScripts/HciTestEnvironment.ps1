@@ -504,6 +504,14 @@ function Resolve-HciAbandonedPreparation {
     if ($oldOwner -cnotmatch '^[a-f0-9]{64}$' -or $Context.Owner -ceq $oldOwner) {
         throw 'The abandoned Azure Local lifecycle owner cannot be reconciled safely.'
     }
+    $staleContract = $Registry.tags['avm-contract'] -cne $Context.Tags['avm-contract'] -or
+        $Registry.tags['avm-image-key'] -cne $Context.Tags['avm-image-key']
+    if ($staleContract -and (
+            $Registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
+            $Registry.tags['avm-foundation-state'] -cnotin @('None', 'Provisioned', 'Ready')
+        )) {
+        throw 'A stale contract cannot reconcile unfinished image or foundation work using new resource identities.'
+    }
     $oldContext = $Context.Clone()
     $oldContext.Owner = $oldOwner
 
@@ -625,6 +633,7 @@ function Start-HciEnvironmentPreparation {
         Assert-HciImageReady -Context $Context
     }
     $canResume = $false
+    $resumePreSubmission = $false
     $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound -AllowStaleContract:$Recreate
     if ($null -eq $registry) {
         if ($Recreate) { throw 'There is no registered environment to recreate.' }
@@ -645,6 +654,14 @@ function Start-HciEnvironmentPreparation {
         $null = New-AzResourceGroup -Name $Context.Config.controlResourceGroupName -Location $Context.Config.location -Tag $tags -ErrorAction Stop
     } else {
         $wasDown = $registry.tags['avm-state'] -ceq 'Down'
+        $staleContract = $registry.tags['avm-contract'] -cne $Context.Tags['avm-contract'] -or
+            $registry.tags['avm-image-key'] -cne $Context.Tags['avm-image-key']
+        if ($Recreate -and $staleContract -and (
+                $registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
+                $registry.tags['avm-foundation-state'] -cnotin @('None', 'Provisioned', 'Ready')
+            )) {
+            throw 'A stale contract cannot reconcile unfinished image or foundation work using new resource identities.'
+        }
         if ($Recreate -and $AllowOwnerRecovery -and -not $wasDown -and
             $registry.tags['avm-active-owner'] -cne $Context.Owner -and
             $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) {
@@ -703,9 +720,32 @@ function Start-HciEnvironmentPreparation {
         return
     }
     if ($canResume -and $registry.tags['avm-image-state'] -cin @('Submitting', 'Running')) {
-        return
+        if ($registry.tags['avm-image-state'] -ceq 'Submitting' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+            $image = Get-HciArmResource -ResourceId $Context.ImageVersionResourceId `
+                -ApiVersion '2024-03-03' -AllowNotFound
+            if ($null -ne $image) {
+                Assert-HciImageReady -Context $Context
+                Set-HciEnvironmentState -Context $Context -Values @{
+                    'avm-image-state' = 'Ready'
+                    'avm-image-submission-state' = 'Submitted'
+                }
+                return
+            }
+            $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId `
+                -ApiVersion '2025-10-01' -AllowNotFound
+            if ($template.properties.lastRunStatus.runState -or $template.properties.lastRunStatus.startTime) {
+                throw 'The same-owner retry contradicts durable NotStarted evidence; no image request may be resubmitted.'
+            }
+            $resumePreSubmission = $true
+        } elseif ($registry.tags['avm-image-state'] -ceq 'Running' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+            throw 'The same-owner Running state contradicts durable NotStarted evidence; the image operation remains blocked.'
+        } else {
+            return
+        }
     }
-    if ($registry.tags['avm-image-state'] -cne 'None') {
+    if (-not $resumePreSubmission -and $registry.tags['avm-image-state'] -cne 'None') {
         throw 'The image operation is unfinished or uncertain. A new build will not be submitted.'
     }
     if ($null -ne (Get-HciArmResource -ResourceId $Context.ImageVersionResourceId -ApiVersion '2024-03-03' -AllowNotFound)) {
@@ -716,11 +756,17 @@ function Start-HciEnvironmentPreparation {
         }
         return
     }
-    $deadline = ([datetimeoffset] (Get-Date)).ToUniversalTime().AddMinutes($Context.Config.imageTimeoutMinutes)
-    Set-HciEnvironmentState -Context $Context -Values @{
-        'avm-image-state'    = 'Submitting'
-        'avm-image-deadline' = $deadline.ToString('o')
-        'avm-image-submission-state' = 'NotStarted'
+    $deadline = if ($resumePreSubmission) {
+        ConvertTo-HciImageBuildTimestamp -Value $registry.tags['avm-image-deadline']
+    } else {
+        ([datetimeoffset] (Get-Date)).ToUniversalTime().AddMinutes($Context.Config.imageTimeoutMinutes)
+    }
+    if (-not $resumePreSubmission) {
+        Set-HciEnvironmentState -Context $Context -Values @{
+            'avm-image-state'    = 'Submitting'
+            'avm-image-deadline' = $deadline.ToString('o')
+            'avm-image-submission-state' = 'NotStarted'
+        }
     }
     $store = Get-HciImageReceiptContext -Context $Context -SourceCommit $SourceCommit -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
     $pending = New-HciImageReceipt -Store $store
