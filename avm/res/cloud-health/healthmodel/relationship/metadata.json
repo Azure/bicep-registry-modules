@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Azure/azure-verified-modules-tools/main/src/Avm.Authoring/Resources/Schemas/v1/avm-module-metadata.schema.json",
+  "moduleDisplayName": "Health Model - Relationship",
+  "moduleDescription": "Deploys a relationship in an Azure Monitor health model.",
+  "telemetryIdPrefix": "46d3xbcp.res.cloudhealth-healthmodel-relationship",
+  "canonicalType": "Microsoft.CloudHealth/healthmodels/relationships"
+}

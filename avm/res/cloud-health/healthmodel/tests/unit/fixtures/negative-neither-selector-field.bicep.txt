@@ -1,0 +1,8 @@
+// Compile-negative fixture: omitting the discriminator (and both selector fields) must fail Bicep compilation.
+// Expected: BCP078 (missing required discriminator value).
+import { relationshipType } from '../../../main.bicep'
+
+param bad relationshipType = {
+  name: 'bad'
+  parentEntityName: 'root'
+}

@@ -1,0 +1,1670 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "8201878395310915702"
+    },
+    "name": "Health Model",
+    "description": "Deploys an Azure Monitor health model."
+  },
+  "definitions": {
+    "authenticationSettingType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique authentication setting name."
+          }
+        },
+        "displayName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the display name."
+          }
+        },
+        "managedIdentityName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets \"SystemAssigned\" or a user-assigned managed identity resource ID."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines an authentication setting for a health model."
+      }
+    },
+    "discoveryRuleType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique discovery rule name."
+          }
+        },
+        "displayName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the display name."
+          }
+        },
+        "authenticationSettingName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets the authentication setting name used for discovery."
+          }
+        },
+        "specification": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/discoveryrules@2026-11-01#properties/properties/properties/specification"
+            },
+            "description": "Required. Sets an Azure Resource Graph query or Application Insights topology specification."
+          }
+        },
+        "addRecommendedSignals": {
+          "type": "string",
+          "allowedValues": [
+            "Disabled",
+            "Enabled"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Controls recommended signal creation."
+          }
+        },
+        "addResourceHealthSignal": {
+          "type": "string",
+          "allowedValues": [
+            "Disabled",
+            "Enabled"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Controls Azure Resource Health signal creation."
+          }
+        },
+        "discoverRelationships": {
+          "type": "string",
+          "allowedValues": [
+            "Disabled",
+            "Enabled"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Controls relationship discovery."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a discovery rule for a health model."
+      }
+    },
+    "entityType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique entity name."
+          }
+        },
+        "displayName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the display name."
+          }
+        },
+        "healthObjective": {
+          "type": "int",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the health objective from 0 to 100 percent. The OpenAPI float32 field has type int in Bicep. Decimal values are not available."
+          }
+        },
+        "impact": {
+          "type": "string",
+          "allowedValues": [
+            "Limited",
+            "Standard",
+            "Suppressed"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the entity impact."
+          }
+        },
+        "icon": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/icon"
+            },
+            "description": "Optional. Sets the entity icon."
+          },
+          "nullable": true
+        },
+        "canvasPosition": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/canvasPosition"
+            },
+            "description": "Optional. Sets the entity position. OpenAPI float coordinates have type int in Bicep. Decimal values are not available."
+          },
+          "nullable": true
+        },
+        "signalGroups": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalGroups"
+            },
+            "description": "Optional. Sets the entity signal groups. The stable schema supports BestOf aggregation."
+          },
+          "nullable": true
+        },
+        "signalAggregationGroups": {
+          "type": "array",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalAggregationGroups"
+            },
+            "description": "Optional. Sets the entity signal aggregation groups. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+          },
+          "nullable": true
+        },
+        "alerts": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/alerts"
+            },
+            "description": "Optional. Sets alerts for degraded and unhealthy states."
+          },
+          "nullable": true
+        },
+        "tags": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/tags"
+            },
+            "description": "Optional. Sets the entity tags."
+          },
+          "nullable": true
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a caller-owned entity for a health model."
+      }
+    },
+    "relationshipType": {
+      "type": "object",
+      "discriminator": {
+        "propertyName": "childType",
+        "mapping": {
+          "Entity": {
+            "$ref": "#/definitions/directRelationshipType"
+          },
+          "DiscoveryRule": {
+            "$ref": "#/definitions/discoveryRelationshipType"
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a relationship with one selected child route."
+      }
+    },
+    "directRelationshipType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique relationship name."
+          }
+        },
+        "displayName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the display name."
+          }
+        },
+        "parentEntityName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets the parent entity name."
+          }
+        },
+        "tags": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/relationships@2026-11-01#properties/properties/properties/tags"
+            },
+            "description": "Optional. Sets the relationship tags."
+          },
+          "nullable": true
+        },
+        "childType": {
+          "type": "string",
+          "allowedValues": [
+            "Entity"
+          ],
+          "metadata": {
+            "description": "Required. Selects the caller-owned entity route."
+          }
+        },
+        "childEntityName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets the caller-owned child entity name."
+          }
+        }
+      },
+      "additionalProperties": false,
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a relationship to a caller-owned entity."
+      }
+    },
+    "discoveryRelationshipType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique relationship name."
+          }
+        },
+        "displayName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Sets the display name."
+          }
+        },
+        "parentEntityName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets the parent entity name."
+          }
+        },
+        "tags": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/relationships@2026-11-01#properties/properties/properties/tags"
+            },
+            "description": "Optional. Sets the relationship tags."
+          },
+          "nullable": true
+        },
+        "childType": {
+          "type": "string",
+          "allowedValues": [
+            "DiscoveryRule"
+          ],
+          "metadata": {
+            "description": "Required. Selects the discovery rule route."
+          }
+        },
+        "childDiscoveryRuleName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets the discovery rule name."
+          }
+        }
+      },
+      "additionalProperties": false,
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a relationship to a discovery rule entity."
+      }
+    },
+    "signalDefinitionType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Sets a unique signal definition name."
+          }
+        },
+        "properties": {
+          "type": "object",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.CloudHealth/healthmodels/signaldefinitions@2026-11-01#properties/properties"
+            },
+            "description": "Required. Sets the signal definition. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Defines a signal definition for a health model."
+      }
+    },
+    "diagnosticSettingLogsOnlyType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The name of diagnostic setting."
+          }
+        },
+        "logCategoriesAndGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "nullable": true,
+                "metadata": {
+                  "description": "Optional. Name of a Diagnostic Log category for a resource type this setting is applied to. Set the specific logs to collect here."
+                }
+              },
+              "categoryGroup": {
+                "type": "string",
+                "nullable": true,
+                "metadata": {
+                  "description": "Optional. Name of a Diagnostic Log category group for a resource type this setting is applied to. Set to `allLogs` to collect all logs."
+                }
+              },
+              "enabled": {
+                "type": "bool",
+                "nullable": true,
+                "metadata": {
+                  "description": "Optional. Enable or disable the category explicitly. Default is `true`."
+                }
+              }
+            }
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The name of logs that will be streamed. \"allLogs\" includes all possible logs for the resource. Set to `[]` to disable log collection."
+          }
+        },
+        "logAnalyticsDestinationType": {
+          "type": "string",
+          "allowedValues": [
+            "AzureDiagnostics",
+            "Dedicated"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. A string indicating whether the export to Log Analytics should use the default destination type, i.e. AzureDiagnostics, or use a destination type."
+          }
+        },
+        "workspaceResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource ID of the diagnostic log analytics workspace. For security reasons, it is recommended to set diagnostic settings to send data to either storage account, log analytics workspace or event hub."
+          }
+        },
+        "storageAccountResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource ID of the diagnostic storage account. For security reasons, it is recommended to set diagnostic settings to send data to either storage account, log analytics workspace or event hub."
+          }
+        },
+        "eventHubAuthorizationRuleResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource ID of the diagnostic event hub authorization rule for the Event Hubs namespace in which the event hub should be created or streamed to."
+          }
+        },
+        "eventHubName": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Name of the diagnostic event hub within the namespace to which logs are streamed. Without this, an event hub is created for each log category. For security reasons, it is recommended to set diagnostic settings to send data to either storage account, log analytics workspace or event hub."
+          }
+        },
+        "marketplacePartnerResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The full ARM resource ID of the Marketplace resource to which you would like to send Diagnostic Logs."
+          }
+        }
+      },
+      "metadata": {
+        "description": "An AVM-aligned type for a diagnostic setting. To be used if only logs are supported by the resource provider.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
+        }
+      }
+    },
+    "lockType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Specify the name of lock."
+          }
+        },
+        "kind": {
+          "type": "string",
+          "allowedValues": [
+            "CanNotDelete",
+            "None",
+            "ReadOnly"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Specify the type of lock."
+          }
+        },
+        "notes": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Specify the notes of the lock."
+          }
+        }
+      },
+      "metadata": {
+        "description": "An AVM-aligned type for a lock.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
+        }
+      }
+    },
+    "managedIdentityAllType": {
+      "type": "object",
+      "properties": {
+        "systemAssigned": {
+          "type": "bool",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Enables system assigned managed identity on the resource."
+          }
+        },
+        "userAssignedResourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The resource ID(s) to assign to the resource. Required if a user assigned identity is used for encryption."
+          }
+        }
+      },
+      "metadata": {
+        "description": "An AVM-aligned type for a managed identity configuration. To be used if both a system-assigned & user-assigned identities are supported by the resource provider.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
+        }
+      }
+    },
+    "roleAssignmentType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The name (as GUID) of the role assignment. If not provided, a GUID will be generated."
+          }
+        },
+        "roleDefinitionIdOrName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'."
+          }
+        },
+        "principalId": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The principal ID of the principal (user/group/identity) to assign the role to."
+          }
+        },
+        "principalType": {
+          "type": "string",
+          "allowedValues": [
+            "Device",
+            "ForeignGroup",
+            "Group",
+            "ServicePrincipal",
+            "User"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The principal type of the assigned principal ID."
+          }
+        },
+        "description": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The description of the role assignment."
+          }
+        },
+        "condition": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase \"foo_storage_container\"."
+          }
+        },
+        "conditionVersion": {
+          "type": "string",
+          "allowedValues": [
+            "2.0"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Version of the condition."
+          }
+        },
+        "delegatedManagedIdentityResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The Resource Id of the delegated managed identity resource."
+          }
+        }
+      },
+      "metadata": {
+        "description": "An AVM-aligned type for a role assignment.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "namespace": "__bicep",
+      "members": {
+        "isRoleDefinitionGuid": {
+          "parameters": [
+            {
+              "type": "string",
+              "name": "value"
+            }
+          ],
+          "output": {
+            "type": "bool",
+            "value": "[if(equals(length(parameters('value')), 36), and(and(and(and(and(equals(substring(parameters('value'), 8, 1), '-'), equals(substring(parameters('value'), 13, 1), '-')), equals(substring(parameters('value'), 18, 1), '-')), equals(substring(parameters('value'), 23, 1), '-')), equals(length(replace(parameters('value'), '-', '')), 32)), empty(filter(range(0, length(replace(parameters('value'), '-', ''))), lambda('index', not(contains('0123456789abcdef', toLower(substring(replace(parameters('value'), '-', ''), lambdaVariables('index'), 1)))))))), false())]"
+          }
+        }
+      }
+    }
+  ],
+  "parameters": {
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 44,
+      "metadata": {
+        "description": "Required. Sets the health model name."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Optional. Sets the location for all resources."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels@2026-11-01#properties/tags"
+        },
+        "description": "Optional. Sets the resource tags for the health model."
+      },
+      "nullable": true
+    },
+    "managedIdentities": {
+      "$ref": "#/definitions/managedIdentityAllType",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the managed identity for the health model."
+      }
+    },
+    "lock": {
+      "$ref": "#/definitions/lockType",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the resource lock."
+      }
+    },
+    "roleAssignments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/roleAssignmentType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets role assignments on the health model."
+      }
+    },
+    "diagnosticSettings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/diagnosticSettingLogsOnlyType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets log-only diagnostic settings. The resource does not support metrics."
+      }
+    },
+    "enableTelemetry": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Optional. Enable/Disable usage telemetry for module."
+      }
+    },
+    "authenticationSettings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/authenticationSettingType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the authentication settings used by discovery rules."
+      }
+    },
+    "discoveryRules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/discoveryRuleType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets discovery rules that use queries or Application Insights topology."
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entityType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets caller-owned entities. Discovery rules own their generated entities."
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/relationshipType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets relationships between entities."
+      }
+    },
+    "signalDefinitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/signalDefinitionType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets reusable signal definitions."
+      }
+    }
+  },
+  "variables": {
+    "copy": [
+      {
+        "name": "formattedRoleAssignments",
+        "count": "[length(coalesce(parameters('roleAssignments'), createArray()))]",
+        "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, if(__bicep.isRoleDefinitionGuid(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), fail(format('roleAssignments[{0}]: \"{1}\" must be a built-in role name, a GUID, or a role definition resource ID.', copyIndex('formattedRoleAssignments'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))))]"
+      }
+    ],
+    "$fxv#0": "46d3xbcp.res.169f90d",
+    "nameCharacters": "abcdefghijklmnopqrstuvwxyz0123456789",
+    "invalidNameCharacters": "[filter(range(0, length(parameters('name'))), lambda('index', not(contains(format('{0}-', variables('nameCharacters')), toLower(substring(parameters('name'), lambdaVariables('index'), 1))))))]",
+    "validatedName": "[if(and(and(contains('abcdefghijklmnopqrstuvwxyz', take(toLower(parameters('name')), 1)), contains(variables('nameCharacters'), toLower(last(parameters('name'))))), empty(variables('invalidNameCharacters'))), parameters('name'), fail('name must start with a letter, end with a letter or digit, and contain only letters, digits, or hyphens.'))]",
+    "formattedUserAssignedIdentities": "[reduce(map(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createArray()), lambda('id', createObject(format('{0}', lambdaVariables('id')), createObject()))), createObject(), lambda('cur', 'next', union(lambdaVariables('cur'), lambdaVariables('next'))))]",
+    "identity": "[if(not(empty(parameters('managedIdentities'))), createObject('type', if(coalesce(tryGet(parameters('managedIdentities'), 'systemAssigned'), false()), if(not(empty(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createObject()))), 'SystemAssigned,UserAssigned', 'SystemAssigned'), if(not(empty(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createObject()))), 'UserAssigned', 'None')), 'userAssignedIdentities', if(not(empty(variables('formattedUserAssignedIdentities'))), variables('formattedUserAssignedIdentities'), null())), null())]",
+    "builtInRoleNames": {
+      "Owner": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8e3af657-a8ff-443c-a75c-2fe8c4bcb635')]",
+      "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
+      "Reader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')]",
+      "Monitoring Reader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '43d0d8ad-25c7-4714-9337-8ba259a9fe05')]",
+      "Monitoring Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '749f88d5-cbae-40b8-bcfc-e573ddc772fa')]",
+      "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
+      "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
+    },
+    "discoveryRuleNamesList": "[map(coalesce(parameters('discoveryRules'), createArray()), lambda('rule', lambdaVariables('rule').name))]",
+    "telemetryIdPrefix": "[variables('$fxv#0')]",
+    "childDeploymentNamePrefix": "[uniqueString(resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName')), parameters('location'))]"
+  },
+  "resources": {
+    "avmTelemetry": {
+      "condition": "[parameters('enableTelemetry')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
+      "properties": {
+        "mode": "Incremental",
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "resources": [],
+          "outputs": {
+            "telemetry": {
+              "type": "String",
+              "value": "For more information, see https://aka.ms/avm/TelemetryInfo"
+            }
+          }
+        }
+      }
+    },
+    "healthModel": {
+      "type": "Microsoft.CloudHealth/healthmodels",
+      "apiVersion": "2026-11-01",
+      "name": "[variables('validatedName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": "[variables('identity')]",
+      "properties": {}
+    },
+    "healthModel_lock": {
+      "condition": "[and(not(empty(coalesce(parameters('lock'), createObject()))), not(equals(tryGet(parameters('lock'), 'kind'), 'None')))]",
+      "type": "Microsoft.Authorization/locks",
+      "apiVersion": "2020-05-01",
+      "scope": "[resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName'))]",
+      "name": "[coalesce(tryGet(parameters('lock'), 'name'), format('lock-{0}', parameters('name')))]",
+      "properties": {
+        "level": "[coalesce(tryGet(parameters('lock'), 'kind'), '')]",
+        "notes": "[coalesce(tryGet(parameters('lock'), 'notes'), if(equals(tryGet(parameters('lock'), 'kind'), 'CanNotDelete'), 'Cannot delete resource or child resources.', 'Cannot delete or modify the resource or child resources.'))]"
+      },
+      "dependsOn": [
+        "healthModel",
+        "healthModel_authenticationSetting",
+        "healthModel_discoveryRule",
+        "healthModel_entity",
+        "healthModel_relationship",
+        "healthModel_signalDefinition"
+      ]
+    },
+    "healthModel_roleAssignments": {
+      "copy": {
+        "name": "healthModel_roleAssignments",
+        "count": "[length(coalesce(variables('formattedRoleAssignments'), createArray()))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName'))]",
+      "name": "[coalesce(tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'name'), guid(resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName')), coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()].principalId, coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()].roleDefinitionId))]",
+      "properties": {
+        "roleDefinitionId": "[coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()].roleDefinitionId]",
+        "principalId": "[coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()].principalId]",
+        "description": "[tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'description')]",
+        "principalType": "[tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'principalType')]",
+        "condition": "[tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'condition')]",
+        "conditionVersion": "[if(not(empty(tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'condition'))), coalesce(tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'conditionVersion'), '2.0'), null())]",
+        "delegatedManagedIdentityResourceId": "[tryGet(coalesce(variables('formattedRoleAssignments'), createArray())[copyIndex()], 'delegatedManagedIdentityResourceId')]"
+      },
+      "dependsOn": [
+        "healthModel"
+      ]
+    },
+    "healthModel_diagnosticSettings": {
+      "copy": {
+        "name": "healthModel_diagnosticSettings",
+        "count": "[length(coalesce(parameters('diagnosticSettings'), createArray()))]"
+      },
+      "type": "Microsoft.Insights/diagnosticSettings",
+      "apiVersion": "2021-05-01-preview",
+      "scope": "[resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName'))]",
+      "name": "[coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'name'), if(equals(copyIndex(), 0), format('{0}-diagnosticSettings', parameters('name')), format('{0}-diagnosticSettings-{1}', parameters('name'), copyIndex())))]",
+      "properties": {
+        "copy": [
+          {
+            "name": "logs",
+            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs'))))]",
+            "input": {
+              "categoryGroup": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'categoryGroup')]",
+              "category": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'category')]",
+              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'enabled'), true())]"
+            }
+          }
+        ],
+        "storageAccountId": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'storageAccountResourceId')]",
+        "workspaceId": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'workspaceResourceId')]",
+        "eventHubAuthorizationRuleId": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'eventHubAuthorizationRuleResourceId')]",
+        "eventHubName": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'eventHubName')]",
+        "marketplacePartnerId": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'marketplacePartnerResourceId')]",
+        "logAnalyticsDestinationType": "[tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logAnalyticsDestinationType')]"
+      },
+      "dependsOn": [
+        "healthModel"
+      ]
+    },
+    "healthModel_authenticationSetting": {
+      "copy": {
+        "name": "healthModel_authenticationSetting",
+        "count": "[length(coalesce(parameters('authenticationSettings'), createArray()))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-HealthModel-AuthSetting-{1}', variables('childDeploymentNamePrefix'), copyIndex())]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "healthModelName": {
+            "value": "[variables('validatedName')]"
+          },
+          "name": {
+            "value": "[coalesce(parameters('authenticationSettings'), createArray())[copyIndex()].name]"
+          },
+          "displayName": {
+            "value": "[tryGet(coalesce(parameters('authenticationSettings'), createArray())[copyIndex()], 'displayName')]"
+          },
+          "managedIdentityName": {
+            "value": "[coalesce(parameters('authenticationSettings'), createArray())[copyIndex()].managedIdentityName]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "11470546036989402949"
+            },
+            "name": "Health Model - Authentication Setting",
+            "description": "Deploys an authentication setting for an Azure Monitor health model."
+          },
+          "parameters": {
+            "healthModelName": {
+              "type": "string",
+              "metadata": {
+                "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+              }
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets a unique authentication setting name."
+              }
+            },
+            "displayName": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Sets the display name."
+              }
+            },
+            "managedIdentityName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "metadata": {
+                "description": "Required. Sets \"SystemAssigned\" or a user-assigned managed identity resource ID."
+              }
+            }
+          },
+          "resources": {
+            "healthModel": {
+              "existing": true,
+              "type": "Microsoft.CloudHealth/healthmodels",
+              "apiVersion": "2026-11-01",
+              "name": "[parameters('healthModelName')]"
+            },
+            "authenticationSetting": {
+              "type": "Microsoft.CloudHealth/healthmodels/authenticationsettings",
+              "apiVersion": "2026-11-01",
+              "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+              "properties": {
+                "authenticationKind": "ManagedIdentity",
+                "managedIdentityName": "[parameters('managedIdentityName')]",
+                "displayName": "[parameters('displayName')]"
+              }
+            }
+          },
+          "outputs": {
+            "resourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the authentication setting."
+              },
+              "value": "[resourceId('Microsoft.CloudHealth/healthmodels/authenticationsettings', parameters('healthModelName'), parameters('name'))]"
+            },
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the authentication setting."
+              },
+              "value": "[parameters('name')]"
+            },
+            "resourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource group name of the authentication setting."
+              },
+              "value": "[resourceGroup().name]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "healthModel"
+      ]
+    },
+    "healthModel_discoveryRule": {
+      "copy": {
+        "name": "healthModel_discoveryRule",
+        "count": "[length(coalesce(parameters('discoveryRules'), createArray()))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-HealthModel-DiscoveryRule-{1}', variables('childDeploymentNamePrefix'), copyIndex())]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "healthModelName": {
+            "value": "[variables('validatedName')]"
+          },
+          "name": {
+            "value": "[coalesce(parameters('discoveryRules'), createArray())[copyIndex()].name]"
+          },
+          "displayName": {
+            "value": "[tryGet(coalesce(parameters('discoveryRules'), createArray())[copyIndex()], 'displayName')]"
+          },
+          "authenticationSettingName": {
+            "value": "[coalesce(parameters('discoveryRules'), createArray())[copyIndex()].authenticationSettingName]"
+          },
+          "specification": {
+            "value": "[coalesce(parameters('discoveryRules'), createArray())[copyIndex()].specification]"
+          },
+          "addRecommendedSignals": {
+            "value": "[tryGet(coalesce(parameters('discoveryRules'), createArray())[copyIndex()], 'addRecommendedSignals')]"
+          },
+          "addResourceHealthSignal": {
+            "value": "[tryGet(coalesce(parameters('discoveryRules'), createArray())[copyIndex()], 'addResourceHealthSignal')]"
+          },
+          "discoverRelationships": {
+            "value": "[tryGet(coalesce(parameters('discoveryRules'), createArray())[copyIndex()], 'discoverRelationships')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "3130562210601232707"
+            },
+            "name": "Health Model - Discovery Rule",
+            "description": "Deploys a discovery rule for an Azure Monitor health model."
+          },
+          "parameters": {
+            "healthModelName": {
+              "type": "string",
+              "metadata": {
+                "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+              }
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets a unique discovery rule name."
+              }
+            },
+            "displayName": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Sets the display name."
+              }
+            },
+            "authenticationSettingName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets the authentication setting name used for discovery."
+              }
+            },
+            "specification": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/discoveryrules@2026-11-01#properties/properties/properties/specification"
+                },
+                "description": "Required. Sets an Azure Resource Graph query or Application Insights topology specification."
+              }
+            },
+            "addRecommendedSignals": {
+              "type": "string",
+              "allowedValues": [
+                "Disabled",
+                "Enabled"
+              ],
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Controls recommended signal creation."
+              }
+            },
+            "addResourceHealthSignal": {
+              "type": "string",
+              "allowedValues": [
+                "Disabled",
+                "Enabled"
+              ],
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Controls Azure Resource Health signal creation."
+              }
+            },
+            "discoverRelationships": {
+              "type": "string",
+              "allowedValues": [
+                "Disabled",
+                "Enabled"
+              ],
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Controls relationship discovery."
+              }
+            }
+          },
+          "resources": {
+            "healthModel": {
+              "existing": true,
+              "type": "Microsoft.CloudHealth/healthmodels",
+              "apiVersion": "2026-11-01",
+              "name": "[parameters('healthModelName')]"
+            },
+            "discoveryRule": {
+              "type": "Microsoft.CloudHealth/healthmodels/discoveryrules",
+              "apiVersion": "2026-11-01",
+              "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+              "properties": {
+                "displayName": "[parameters('displayName')]",
+                "authenticationSetting": "[parameters('authenticationSettingName')]",
+                "addRecommendedSignals": "[coalesce(parameters('addRecommendedSignals'), 'Enabled')]",
+                "addResourceHealthSignal": "[parameters('addResourceHealthSignal')]",
+                "discoverRelationships": "[coalesce(parameters('discoverRelationships'), 'Disabled')]",
+                "specification": "[parameters('specification')]"
+              }
+            }
+          },
+          "outputs": {
+            "resourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the discovery rule."
+              },
+              "value": "[resourceId('Microsoft.CloudHealth/healthmodels/discoveryrules', parameters('healthModelName'), parameters('name'))]"
+            },
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the discovery rule."
+              },
+              "value": "[parameters('name')]"
+            },
+            "resourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource group name of the discovery rule."
+              },
+              "value": "[resourceGroup().name]"
+            },
+            "entityName": {
+              "type": "string",
+              "metadata": {
+                "description": "The provider-assigned entity name. The service can set it after deployment. The value is empty until then."
+              },
+              "value": "[coalesce(tryGet(reference('discoveryRule'), 'entityName'), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "healthModel",
+        "healthModel_authenticationSetting"
+      ]
+    },
+    "healthModel_entity": {
+      "copy": {
+        "name": "healthModel_entity",
+        "count": "[length(coalesce(parameters('entities'), createArray()))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-HealthModel-Entity-{1}', variables('childDeploymentNamePrefix'), copyIndex())]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "healthModelName": {
+            "value": "[variables('validatedName')]"
+          },
+          "name": {
+            "value": "[coalesce(parameters('entities'), createArray())[copyIndex()].name]"
+          },
+          "displayName": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'displayName')]"
+          },
+          "healthObjective": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'healthObjective')]"
+          },
+          "impact": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'impact')]"
+          },
+          "icon": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'icon')]"
+          },
+          "canvasPosition": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'canvasPosition')]"
+          },
+          "signalGroups": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'signalGroups')]"
+          },
+          "signalAggregationGroups": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'signalAggregationGroups')]"
+          },
+          "alerts": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'alerts')]"
+          },
+          "tags": {
+            "value": "[tryGet(coalesce(parameters('entities'), createArray())[copyIndex()], 'tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "11504007094426627474"
+            },
+            "name": "Health Model - Entity",
+            "description": "Deploys an entity in an Azure Monitor health model."
+          },
+          "parameters": {
+            "healthModelName": {
+              "type": "string",
+              "metadata": {
+                "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+              }
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets a unique entity name."
+              }
+            },
+            "displayName": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Sets the display name."
+              }
+            },
+            "healthObjective": {
+              "type": "int",
+              "nullable": true,
+              "minValue": 0,
+              "maxValue": 100,
+              "metadata": {
+                "description": "Optional. Sets the health objective from 0 to 100 percent. The OpenAPI float32 field has type int in Bicep. Decimal values are not available."
+              }
+            },
+            "impact": {
+              "type": "string",
+              "allowedValues": [
+                "Limited",
+                "Standard",
+                "Suppressed"
+              ],
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Sets the entity impact."
+              }
+            },
+            "icon": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/icon"
+                },
+                "description": "Optional. Sets the entity icon."
+              },
+              "nullable": true
+            },
+            "canvasPosition": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/canvasPosition"
+                },
+                "description": "Optional. Sets the entity position. OpenAPI float coordinates have type int in Bicep. Decimal values are not available."
+              },
+              "nullable": true
+            },
+            "signalGroups": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalGroups"
+                },
+                "description": "Optional. Sets the entity signal groups. The stable schema supports BestOf aggregation."
+              },
+              "nullable": true
+            },
+            "signalAggregationGroups": {
+              "type": "array",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalAggregationGroups"
+                },
+                "description": "Optional. Sets the entity signal aggregation groups. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+              },
+              "nullable": true
+            },
+            "alerts": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/alerts"
+                },
+                "description": "Optional. Sets alerts for degraded and unhealthy states."
+              },
+              "nullable": true
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/tags"
+                },
+                "description": "Optional. Sets the entity tags."
+              },
+              "nullable": true
+            }
+          },
+          "resources": {
+            "healthModel": {
+              "existing": true,
+              "type": "Microsoft.CloudHealth/healthmodels",
+              "apiVersion": "2026-11-01",
+              "name": "[parameters('healthModelName')]"
+            },
+            "entity": {
+              "type": "Microsoft.CloudHealth/healthmodels/entities",
+              "apiVersion": "2026-11-01",
+              "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+              "properties": {
+                "displayName": "[parameters('displayName')]",
+                "healthObjective": "[parameters('healthObjective')]",
+                "impact": "[parameters('impact')]",
+                "icon": "[parameters('icon')]",
+                "canvasPosition": "[parameters('canvasPosition')]",
+                "signalGroups": "[parameters('signalGroups')]",
+                "signalAggregationGroups": "[parameters('signalAggregationGroups')]",
+                "alerts": "[parameters('alerts')]",
+                "tags": "[parameters('tags')]"
+              }
+            }
+          },
+          "outputs": {
+            "resourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the entity."
+              },
+              "value": "[resourceId('Microsoft.CloudHealth/healthmodels/entities', parameters('healthModelName'), parameters('name'))]"
+            },
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the entity."
+              },
+              "value": "[parameters('name')]"
+            },
+            "resourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource group name of the entity."
+              },
+              "value": "[resourceGroup().name]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "healthModel",
+        "healthModel_authenticationSetting",
+        "healthModel_signalDefinition"
+      ]
+    },
+    "healthModel_relationship": {
+      "copy": {
+        "name": "healthModel_relationship",
+        "count": "[length(coalesce(parameters('relationships'), createArray()))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-HealthModel-Relationship-{1}', variables('childDeploymentNamePrefix'), copyIndex())]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "healthModelName": {
+            "value": "[variables('validatedName')]"
+          },
+          "name": {
+            "value": "[coalesce(parameters('relationships'), createArray())[copyIndex()].name]"
+          },
+          "displayName": {
+            "value": "[tryGet(coalesce(parameters('relationships'), createArray())[copyIndex()], 'displayName')]"
+          },
+          "parentEntityName": {
+            "value": "[coalesce(parameters('relationships'), createArray())[copyIndex()].parentEntityName]"
+          },
+          "childEntityName": "[if(equals(coalesce(parameters('relationships'), createArray())[copyIndex()].childType, 'Entity'), createObject('value', coalesce(parameters('relationships'), createArray())[copyIndex()].childEntityName), if(contains(variables('discoveryRuleNamesList'), coalesce(parameters('relationships'), createArray())[copyIndex()].childDiscoveryRuleName), if(not(empty(reference(format('healthModel_discoveryRule[{0}]', indexOf(variables('discoveryRuleNamesList'), coalesce(parameters('relationships'), createArray())[copyIndex()].childDiscoveryRuleName))).outputs.entityName.value)), createObject('value', reference(format('healthModel_discoveryRule[{0}]', indexOf(variables('discoveryRuleNamesList'), coalesce(parameters('relationships'), createArray())[copyIndex()].childDiscoveryRuleName))).outputs.entityName.value), createObject('value', fail(format('relationships[{0}] ''{1}'': discovery rule ''{2}'' returned an empty entityName.', copyIndex(), coalesce(parameters('relationships'), createArray())[copyIndex()].name, coalesce(parameters('relationships'), createArray())[copyIndex()].childDiscoveryRuleName)))), createObject('value', fail(format('relationships[{0}] ''{1}'': childDiscoveryRuleName ''{2}'' does not match any discoveryRules[].name.', copyIndex(), coalesce(parameters('relationships'), createArray())[copyIndex()].name, coalesce(parameters('relationships'), createArray())[copyIndex()].childDiscoveryRuleName)))))]",
+          "tags": {
+            "value": "[tryGet(coalesce(parameters('relationships'), createArray())[copyIndex()], 'tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "5738393229427293458"
+            },
+            "name": "Health Model - Relationship",
+            "description": "Deploys a relationship in an Azure Monitor health model."
+          },
+          "parameters": {
+            "healthModelName": {
+              "type": "string",
+              "metadata": {
+                "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+              }
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets a unique relationship name."
+              }
+            },
+            "displayName": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Sets the display name."
+              }
+            },
+            "parentEntityName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets the parent entity name."
+              }
+            },
+            "childEntityName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets the child entity name that the root module resolves."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/relationships@2026-11-01#properties/properties/properties/tags"
+                },
+                "description": "Optional. Sets the relationship tags."
+              },
+              "nullable": true
+            }
+          },
+          "resources": {
+            "healthModel": {
+              "existing": true,
+              "type": "Microsoft.CloudHealth/healthmodels",
+              "apiVersion": "2026-11-01",
+              "name": "[parameters('healthModelName')]"
+            },
+            "relationship": {
+              "type": "Microsoft.CloudHealth/healthmodels/relationships",
+              "apiVersion": "2026-11-01",
+              "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+              "properties": {
+                "displayName": "[parameters('displayName')]",
+                "parentEntityName": "[parameters('parentEntityName')]",
+                "childEntityName": "[parameters('childEntityName')]",
+                "tags": "[parameters('tags')]"
+              }
+            }
+          },
+          "outputs": {
+            "resourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the relationship."
+              },
+              "value": "[resourceId('Microsoft.CloudHealth/healthmodels/relationships', parameters('healthModelName'), parameters('name'))]"
+            },
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the relationship."
+              },
+              "value": "[parameters('name')]"
+            },
+            "resourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource group name of the relationship."
+              },
+              "value": "[resourceGroup().name]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "healthModel",
+        "healthModel_discoveryRule",
+        "healthModel_entity"
+      ]
+    },
+    "healthModel_signalDefinition": {
+      "copy": {
+        "name": "healthModel_signalDefinition",
+        "count": "[length(coalesce(parameters('signalDefinitions'), createArray()))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-HealthModel-SignalDefinition-{1}', variables('childDeploymentNamePrefix'), copyIndex())]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "healthModelName": {
+            "value": "[variables('validatedName')]"
+          },
+          "name": {
+            "value": "[coalesce(parameters('signalDefinitions'), createArray())[copyIndex()].name]"
+          },
+          "properties": {
+            "value": "[coalesce(parameters('signalDefinitions'), createArray())[copyIndex()].properties]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "14147001756014336276"
+            },
+            "name": "Health Model - Signal Definition",
+            "description": "Deploys a signal definition in an Azure Monitor health model."
+          },
+          "parameters": {
+            "healthModelName": {
+              "type": "string",
+              "metadata": {
+                "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+              }
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 260,
+              "metadata": {
+                "description": "Required. Sets a unique signal definition name."
+              }
+            },
+            "properties": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.CloudHealth/healthmodels/signaldefinitions@2026-11-01#properties/properties"
+                },
+                "description": "Required. Sets the signal definition. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.CloudHealth/healthmodels/signaldefinitions",
+              "apiVersion": "2026-11-01",
+              "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+              "properties": "[parameters('properties')]"
+            }
+          ],
+          "outputs": {
+            "resourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the signal definition."
+              },
+              "value": "[resourceId('Microsoft.CloudHealth/healthmodels/signaldefinitions', parameters('healthModelName'), parameters('name'))]"
+            },
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the signal definition."
+              },
+              "value": "[parameters('name')]"
+            },
+            "resourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource group name of the signal definition."
+              },
+              "value": "[resourceGroup().name]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "healthModel"
+      ]
+    }
+  },
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the Health Model."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels', variables('validatedName'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the Health Model."
+      },
+      "value": "[variables('validatedName')]"
+    },
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "The deployment location of the health model."
+      },
+      "value": "[reference('healthModel', '2026-11-01', 'full').location]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the health model."
+      },
+      "value": "[resourceGroup().name]"
+    },
+    "systemAssignedMIPrincipalId": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "The principal ID of the system assigned identity."
+      },
+      "value": "[tryGet(tryGet(reference('healthModel', '2026-11-01', 'full'), 'identity'), 'principalId')]"
+    }
+  }
+}

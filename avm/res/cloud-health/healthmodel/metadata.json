@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Azure/azure-verified-modules-tools/main/src/Avm.Authoring/Resources/Schemas/v1/avm-module-metadata.schema.json",
+  "moduleDisplayName": "Health Model",
+  "moduleDescription": "Deploys an Azure Monitor health model.",
+  "telemetryIdPrefix": "46d3xbcp.res.169f90d",
+  "alternativeTelemetryIdPrefixes": [
+    "46d3xbcp.res.cloudhealth-healthmodel"
+  ],
+  "canonicalType": "Microsoft.CloudHealth/healthmodels",
+  "owners": [
+    "abossard"
+  ]
+}

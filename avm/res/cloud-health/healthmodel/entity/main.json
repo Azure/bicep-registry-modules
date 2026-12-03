@@ -1,0 +1,165 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "11504007094426627474"
+    },
+    "name": "Health Model - Entity",
+    "description": "Deploys an entity in an Azure Monitor health model."
+  },
+  "parameters": {
+    "healthModelName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets a unique entity name."
+      }
+    },
+    "displayName": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the display name."
+      }
+    },
+    "healthObjective": {
+      "type": "int",
+      "nullable": true,
+      "minValue": 0,
+      "maxValue": 100,
+      "metadata": {
+        "description": "Optional. Sets the health objective from 0 to 100 percent. The OpenAPI float32 field has type int in Bicep. Decimal values are not available."
+      }
+    },
+    "impact": {
+      "type": "string",
+      "allowedValues": [
+        "Limited",
+        "Standard",
+        "Suppressed"
+      ],
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the entity impact."
+      }
+    },
+    "icon": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/icon"
+        },
+        "description": "Optional. Sets the entity icon."
+      },
+      "nullable": true
+    },
+    "canvasPosition": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/canvasPosition"
+        },
+        "description": "Optional. Sets the entity position. OpenAPI float coordinates have type int in Bicep. Decimal values are not available."
+      },
+      "nullable": true
+    },
+    "signalGroups": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalGroups"
+        },
+        "description": "Optional. Sets the entity signal groups. The stable schema supports BestOf aggregation."
+      },
+      "nullable": true
+    },
+    "signalAggregationGroups": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/signalAggregationGroups"
+        },
+        "description": "Optional. Sets the entity signal aggregation groups. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+      },
+      "nullable": true
+    },
+    "alerts": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/alerts"
+        },
+        "description": "Optional. Sets alerts for degraded and unhealthy states."
+      },
+      "nullable": true
+    },
+    "tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/entities@2026-11-01#properties/properties/properties/tags"
+        },
+        "description": "Optional. Sets the entity tags."
+      },
+      "nullable": true
+    }
+  },
+  "resources": {
+    "healthModel": {
+      "existing": true,
+      "type": "Microsoft.CloudHealth/healthmodels",
+      "apiVersion": "2026-11-01",
+      "name": "[parameters('healthModelName')]"
+    },
+    "entity": {
+      "type": "Microsoft.CloudHealth/healthmodels/entities",
+      "apiVersion": "2026-11-01",
+      "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+      "properties": {
+        "displayName": "[parameters('displayName')]",
+        "healthObjective": "[parameters('healthObjective')]",
+        "impact": "[parameters('impact')]",
+        "icon": "[parameters('icon')]",
+        "canvasPosition": "[parameters('canvasPosition')]",
+        "signalGroups": "[parameters('signalGroups')]",
+        "signalAggregationGroups": "[parameters('signalAggregationGroups')]",
+        "alerts": "[parameters('alerts')]",
+        "tags": "[parameters('tags')]"
+      }
+    }
+  },
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the entity."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels/entities', parameters('healthModelName'), parameters('name'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the entity."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the entity."
+      },
+      "value": "[resourceGroup().name]"
+    }
+  }
+}

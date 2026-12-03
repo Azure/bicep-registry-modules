@@ -1,0 +1,69 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "14147001756014336276"
+    },
+    "name": "Health Model - Signal Definition",
+    "description": "Deploys a signal definition in an Azure Monitor health model."
+  },
+  "parameters": {
+    "healthModelName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets a unique signal definition name."
+      }
+    },
+    "properties": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/signaldefinitions@2026-11-01#properties/properties"
+        },
+        "description": "Required. Sets the signal definition. OpenAPI number thresholds have type int in Bicep. Decimal values are not available."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.CloudHealth/healthmodels/signaldefinitions",
+      "apiVersion": "2026-11-01",
+      "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+      "properties": "[parameters('properties')]"
+    }
+  ],
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the signal definition."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels/signaldefinitions', parameters('healthModelName'), parameters('name'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the signal definition."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the signal definition."
+      },
+      "value": "[resourceGroup().name]"
+    }
+  }
+}

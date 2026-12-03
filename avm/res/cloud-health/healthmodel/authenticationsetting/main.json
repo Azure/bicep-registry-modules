@@ -1,0 +1,86 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "11470546036989402949"
+    },
+    "name": "Health Model - Authentication Setting",
+    "description": "Deploys an authentication setting for an Azure Monitor health model."
+  },
+  "parameters": {
+    "healthModelName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets a unique authentication setting name."
+      }
+    },
+    "displayName": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the display name."
+      }
+    },
+    "managedIdentityName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "metadata": {
+        "description": "Required. Sets \"SystemAssigned\" or a user-assigned managed identity resource ID."
+      }
+    }
+  },
+  "resources": {
+    "healthModel": {
+      "existing": true,
+      "type": "Microsoft.CloudHealth/healthmodels",
+      "apiVersion": "2026-11-01",
+      "name": "[parameters('healthModelName')]"
+    },
+    "authenticationSetting": {
+      "type": "Microsoft.CloudHealth/healthmodels/authenticationsettings",
+      "apiVersion": "2026-11-01",
+      "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+      "properties": {
+        "authenticationKind": "ManagedIdentity",
+        "managedIdentityName": "[parameters('managedIdentityName')]",
+        "displayName": "[parameters('displayName')]"
+      }
+    }
+  },
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the authentication setting."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels/authenticationsettings', parameters('healthModelName'), parameters('name'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the authentication setting."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the authentication setting."
+      },
+      "value": "[resourceGroup().name]"
+    }
+  }
+}

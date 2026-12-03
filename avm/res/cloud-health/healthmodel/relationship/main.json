@@ -1,0 +1,105 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "5738393229427293458"
+    },
+    "name": "Health Model - Relationship",
+    "description": "Deploys a relationship in an Azure Monitor health model."
+  },
+  "parameters": {
+    "healthModelName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets a unique relationship name."
+      }
+    },
+    "displayName": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the display name."
+      }
+    },
+    "parentEntityName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets the parent entity name."
+      }
+    },
+    "childEntityName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets the child entity name that the root module resolves."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/relationships@2026-11-01#properties/properties/properties/tags"
+        },
+        "description": "Optional. Sets the relationship tags."
+      },
+      "nullable": true
+    }
+  },
+  "resources": {
+    "healthModel": {
+      "existing": true,
+      "type": "Microsoft.CloudHealth/healthmodels",
+      "apiVersion": "2026-11-01",
+      "name": "[parameters('healthModelName')]"
+    },
+    "relationship": {
+      "type": "Microsoft.CloudHealth/healthmodels/relationships",
+      "apiVersion": "2026-11-01",
+      "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+      "properties": {
+        "displayName": "[parameters('displayName')]",
+        "parentEntityName": "[parameters('parentEntityName')]",
+        "childEntityName": "[parameters('childEntityName')]",
+        "tags": "[parameters('tags')]"
+      }
+    }
+  },
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the relationship."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels/relationships', parameters('healthModelName'), parameters('name'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the relationship."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the relationship."
+      },
+      "value": "[resourceGroup().name]"
+    }
+  }
+}

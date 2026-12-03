@@ -1,0 +1,11 @@
+// Compile-negative fixture: choosing childType 'Entity' but supplying the discovery-route field instead of
+// childEntityName must fail Bicep compilation. Expected: BCP035 (missing required childEntityName) and
+// BCP037 (childDiscoveryRuleName not allowed on this branch).
+import { relationshipType } from '../../../main.bicep'
+
+param bad relationshipType = {
+  name: 'bad'
+  parentEntityName: 'root'
+  childType: 'Entity'
+  childDiscoveryRuleName: 'vmrule'
+}

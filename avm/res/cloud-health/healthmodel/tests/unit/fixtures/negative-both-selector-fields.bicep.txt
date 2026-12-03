@@ -1,0 +1,12 @@
+// Compile-negative fixture: setting both childEntityName and childDiscoveryRuleName on the same relationship
+// must fail Bicep compilation itself (sealed branch rejects the extra property), not just a deploy-time
+// fail(). Expected: BCP037.
+import { relationshipType } from '../../../main.bicep'
+
+param bad relationshipType = {
+  name: 'bad'
+  parentEntityName: 'root'
+  childType: 'Entity'
+  childEntityName: 'authoredChild'
+  childDiscoveryRuleName: 'vmrule'
+}

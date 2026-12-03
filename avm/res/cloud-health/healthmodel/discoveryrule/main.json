@@ -1,0 +1,138 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "3130562210601232707"
+    },
+    "name": "Health Model - Discovery Rule",
+    "description": "Deploys a discovery rule for an Azure Monitor health model."
+  },
+  "parameters": {
+    "healthModelName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. Sets the parent health model name. Needed when the template runs alone."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets a unique discovery rule name."
+      }
+    },
+    "displayName": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Sets the display name."
+      }
+    },
+    "authenticationSettingName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 260,
+      "metadata": {
+        "description": "Required. Sets the authentication setting name used for discovery."
+      }
+    },
+    "specification": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.CloudHealth/healthmodels/discoveryrules@2026-11-01#properties/properties/properties/specification"
+        },
+        "description": "Required. Sets an Azure Resource Graph query or Application Insights topology specification."
+      }
+    },
+    "addRecommendedSignals": {
+      "type": "string",
+      "allowedValues": [
+        "Disabled",
+        "Enabled"
+      ],
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Controls recommended signal creation."
+      }
+    },
+    "addResourceHealthSignal": {
+      "type": "string",
+      "allowedValues": [
+        "Disabled",
+        "Enabled"
+      ],
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Controls Azure Resource Health signal creation."
+      }
+    },
+    "discoverRelationships": {
+      "type": "string",
+      "allowedValues": [
+        "Disabled",
+        "Enabled"
+      ],
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Controls relationship discovery."
+      }
+    }
+  },
+  "resources": {
+    "healthModel": {
+      "existing": true,
+      "type": "Microsoft.CloudHealth/healthmodels",
+      "apiVersion": "2026-11-01",
+      "name": "[parameters('healthModelName')]"
+    },
+    "discoveryRule": {
+      "type": "Microsoft.CloudHealth/healthmodels/discoveryrules",
+      "apiVersion": "2026-11-01",
+      "name": "[format('{0}/{1}', parameters('healthModelName'), parameters('name'))]",
+      "properties": {
+        "displayName": "[parameters('displayName')]",
+        "authenticationSetting": "[parameters('authenticationSettingName')]",
+        "addRecommendedSignals": "[coalesce(parameters('addRecommendedSignals'), 'Enabled')]",
+        "addResourceHealthSignal": "[parameters('addResourceHealthSignal')]",
+        "discoverRelationships": "[coalesce(parameters('discoverRelationships'), 'Disabled')]",
+        "specification": "[parameters('specification')]"
+      }
+    }
+  },
+  "outputs": {
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the discovery rule."
+      },
+      "value": "[resourceId('Microsoft.CloudHealth/healthmodels/discoveryrules', parameters('healthModelName'), parameters('name'))]"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the discovery rule."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource group name of the discovery rule."
+      },
+      "value": "[resourceGroup().name]"
+    },
+    "entityName": {
+      "type": "string",
+      "metadata": {
+        "description": "The provider-assigned entity name. The service can set it after deployment. The value is empty until then."
+      },
+      "value": "[coalesce(tryGet(reference('discoveryRule'), 'entityName'), '')]"
+    }
+  }
+}
