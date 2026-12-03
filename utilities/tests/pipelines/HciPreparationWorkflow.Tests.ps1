@@ -57,11 +57,34 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.on.workflow_dispatch.inputs.recreate.default | Should -BeFalse
         $prepare.on.workflow_call.inputs.recreate.default | Should -BeFalse
         $consumer.jobs.Contains('job_prepare_environment') | Should -BeFalse
-        @($prepare.on.workflow_call.inputs.Keys | Sort-Object) | Should -Be @('recreate', 'testCase')
-        @($manual.jobs.job_prepare_environment.with.Keys | Sort-Object) | Should -Be @('recreate', 'testCase')
+        @($prepare.on.workflow_call.inputs.Keys | Sort-Object) | Should -Be @('recreate', 'reset', 'testCase')
+        @($manual.jobs.job_prepare_environment.with.Keys | Sort-Object) | Should -Be @('recreate', 'reset', 'testCase')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded preparation operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.recreate && env.HCI_STAGE == ''Begin'' }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
+    }
+
+    It 'Offers reset only through manual preparation, runs it in the first job and skips every later stage' {
+        $manual.on.workflow_dispatch.inputs.reset.default | Should -BeFalse
+        $prepare.on.workflow_call.inputs.reset.default | Should -BeFalse
+        $manual.jobs.job_prepare_environment.with.reset | Should -Be '${{ inputs.reset }}'
+        $prepare.jobs.job_begin.Contains('if') | Should -BeFalse
+        foreach ($name in @($prepare.jobs.Keys | Where-Object { $_ -cne 'job_begin' })) {
+            $prepare.jobs[$name].if | Should -Be '${{ !inputs.reset }}'
+        }
+        $select = $manual.jobs.job_select_subscription.steps | Where-Object id -EQ select
+        $select.env.HCI_RESET | Should -Be '${{ inputs.reset }}'
+        $saved = @{ recreate = $env:HCI_RECREATE; reset = $env:HCI_RESET; index = $env:SUBSCRIPTION_INDEX }
+        try {
+            $env:HCI_RECREATE = 'true'
+            $env:HCI_RESET = 'true'
+            $env:SUBSCRIPTION_INDEX = '0'
+            { . ([scriptblock]::Create($select.run)) } | Should -Throw '*either reset or recreate*'
+        } finally {
+            $env:HCI_RECREATE = $saved.recreate
+            $env:HCI_RESET = $saved.reset
+            $env:SUBSCRIPTION_INDEX = $saved.index
+        }
     }
 
     It 'Checks cleanup in the consumer job before checkout, login or acquiring ownership' {
@@ -121,7 +144,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
             ($job.steps | ConvertTo-Json -Depth 20 -Compress) |
                 Should -Be ($prepareSteps | ConvertTo-Json -Depth 20 -Compress)
         }
-        $prepare.jobs.job_begin.env.HCI_STAGE | Should -Be 'Begin'
+        $prepare.jobs.job_begin.env.HCI_STAGE | Should -Be '${{ inputs.reset && ''Reset'' || ''Begin'' }}'
         $prepare.jobs.job_begin.Contains('needs') | Should -BeFalse
         $prepare.jobs.job_image_wait_1.needs | Should -Be 'job_begin'
         $prepare.jobs.job_foundation_wait_1.needs | Should -Be 'job_foundation_start'
@@ -158,7 +181,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         foreach ($workflow in @($consumer, $deployment, $action)) {
             ($workflow | ConvertTo-Json -Depth 30) | Should -Not -Match 'HCI_IMAGE_RECEIPT|HciImageReceipt|ReceiptStorageAccountName'
         }
-        @($prepare.on.workflow_call.inputs.Keys | Sort-Object) | Should -Be @('recreate', 'testCase')
+        @($prepare.on.workflow_call.inputs.Keys | Sort-Object) | Should -Be @('recreate', 'reset', 'testCase')
         ($prepare | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
     }
 

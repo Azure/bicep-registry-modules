@@ -14,6 +14,9 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         function New-AzSubscriptionDeployment { param ($Name, $Location, $TemplateFile, $TemplateParameterObject) }
         function Update-AzTag { param ($ResourceId, $Operation, $Tag) }
         function Get-AzResourceGroupDeployment { param ($ResourceGroupName, $Name, $DefaultProfile) }
+        function Get-AzResourceGroup { param ($Name) }
+        function Get-AzKeyVault { param ([switch] $InRemovedState) }
+        function Remove-AzKeyVault { param ($ResourceId, [switch] $InRemovedState, [switch] $Force, $Location) }
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
         function Add-Group($Id, $Tags) {
             $script:resources[$Id] = @{
@@ -439,6 +442,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         @{ stage = 'FoundationStart' }
         @{ stage = 'FoundationObserve' }
         @{ stage = 'Ready' }
+        @{ stage = 'Reset' }
     ) {
         { Invoke-HciPreparationStep -Stage $stage -RepoRootPath $RepoRootPath `
                 -ModulePath 'avm/res/azure-stack-hci/logical-network' -TestCase @{} -TestSubscriptionIds '[]' `
@@ -447,6 +451,174 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
         Should -Invoke New-AzResourceGroup -Times 0 -Exactly
         Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
+    Context 'Environment reset' {
+        BeforeAll {
+            function Set-OutdatedContract {
+                foreach ($id in @($context.GroupIds.control) + $context.OwnedGroupIds) {
+                    $script:resources[$id].tags['avm-contract'] = 'f' * 64
+                    $script:resources[$id].tags['avm-image-key'] = 'e' * 64
+                }
+            }
+        }
+
+        BeforeEach {
+            Mock Get-AzResourceGroup {
+                foreach ($key in @($script:resources.Keys)) {
+                    if ($key -match '^/subscriptions/[^/]+/resourceGroups/([^/]+)$') {
+                        [pscustomobject] @{ ResourceGroupName = $Matches[1]; ResourceId = $key }
+                    }
+                }
+            }
+            $script:testGroup = "/subscriptions/$($context.SubscriptionId)/resourceGroups/dep-avm-hci-0123456789abcdef0123"
+            $script:otherGroups = @(
+                "/subscriptions/$($context.SubscriptionId)/resourceGroups/dep-avm-hci-not-a-test-group"
+                "/subscriptions/$($context.SubscriptionId)/resourceGroups/rg-unrelated"
+            )
+            $script:rejectFoundationDelete = $false
+            Mock Invoke-AzRestMethod -ParameterFilter {
+                $script:rejectFoundationDelete -and $Method -eq 'DELETE' -and $Path -like "$($context.GroupIds.foundation)?*"
+            } { [pscustomobject] @{ StatusCode = 409; Content = '{}' } }
+            $script:deletedVaults = @()
+            Mock Get-AzKeyVault { $script:deletedVaults }
+            Mock Remove-AzKeyVault {}
+        }
+
+        It 'Runs only through dedicated maintenance' {
+            { Reset-HciEnvironment -Context $context } | Should -Throw '*platform.hci.prepare.yml*'
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
+        }
+
+        It 'Returns a stuck environment with an outdated contract to an empty, idle registry' {
+            Add-Registry -State Preparing -ImageState Submitting
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'c' * 64
+            Set-OutdatedContract
+            Add-ReceiptStore
+            Add-Group $script:testGroup @{}
+            foreach ($id in $script:otherGroups) { Add-Group $id @{} }
+            { Get-HciEnvironmentRegistry -Context $context } | Should -Throw '*mismatched*'
+
+            $result = Reset-HciEnvironment -Context $context -Maintenance:$true
+
+            @($script:deleted) | Should -Be (@($script:testGroup) + $context.OwnedGroupIds)
+            @($result.RemovedResourceGroupIds) | Should -Be (@($script:testGroup) + $context.OwnedGroupIds)
+            $result.RegistryReset | Should -BeTrue
+            foreach ($id in $script:otherGroups) { $script:resources.ContainsKey($id) | Should -BeTrue }
+            @($script:resources.Keys | Where-Object { $_ -like "$($context.GroupIds.control)/providers/Microsoft.Storage/*" }).Count |
+                Should -BeGreaterThan 0
+            foreach ($id in $context.OwnedGroupIds) { { Get-HciOwnedGroup -Context $context -ResourceId $id } | Should -Not -Throw }
+            $tags = (Get-HciEnvironmentRegistry -Context $context).tags
+            $tags['avm-state'] | Should -BeExactly 'Idle'
+            $tags['avm-active-owner'] | Should -BeExactly ''
+            $tags['avm-image-state'] | Should -BeExactly 'None'
+            $tags['avm-foundation-state'] | Should -BeExactly 'None'
+            $tags['avm-generation'] | Should -Match '^[a-f0-9]{32}$'
+            $tags['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        }
+
+        It 'Purges soft-deleted test vaults only, and skips purge-protected ones' {
+            Add-Registry -State Idle
+            $sub = "/subscriptions/$($context.SubscriptionId)"
+            $script:deletedVaults = @(
+                [pscustomobject] @{ VaultName = 'dep-test-kv-a'; Id = "$sub/providers/Microsoft.KeyVault/locations/$($context.Config.location)/deletedVaults/dep-test-kv-a"; Location = $context.Config.location; EnablePurgeProtection = $false; ResourceId = "$sub/resourceGroups/dep-avm-hci-0123456789abcdef0123/providers/Microsoft.KeyVault/vaults/dep-test-kv-a" }
+                [pscustomobject] @{ VaultName = 'dep-test-kv-b'; Id = "$sub/providers/Microsoft.KeyVault/locations/$($context.Config.location)/deletedVaults/dep-test-kv-b"; Location = $context.Config.location; EnablePurgeProtection = $true; ScheduledPurgeDate = '2026-12-31'; ResourceId = "$sub/resourceGroups/dep-avm-hci-abcdef0123456789abcd/providers/Microsoft.KeyVault/vaults/dep-test-kv-b" }
+                [pscustomobject] @{ VaultName = 'other-kv'; Id = "$sub/providers/Microsoft.KeyVault/locations/$($context.Config.location)/deletedVaults/other-kv"; Location = $context.Config.location; EnablePurgeProtection = $false; ResourceId = "$sub/resourceGroups/rg-unrelated/providers/Microsoft.KeyVault/vaults/other-kv" }
+            )
+
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true -WarningVariable warnings -WarningAction SilentlyContinue
+
+            Should -Invoke Remove-AzKeyVault -Times 1 -Exactly -ParameterFilter { $ResourceId -like '*/deletedVaults/dep-test-kv-a' -and $InRemovedState -and $Force }
+            Should -Invoke Remove-AzKeyVault -Times 1 -Exactly
+            @($warnings) -join ' ' | Should -Match 'dep-test-kv-b'
+        }
+
+        It 'Still leaves an idle environment when test vaults cannot be listed or purged' {
+            Add-Registry -State Preparing -ImageState Submitting
+            Set-OutdatedContract
+            $sub = "/subscriptions/$($context.SubscriptionId)"
+            $script:deletedVaults = @(
+                [pscustomobject] @{ VaultName = 'dep-test-kv-a'; Id = "$sub/providers/Microsoft.KeyVault/locations/$($context.Config.location)/deletedVaults/dep-test-kv-a"; Location = $context.Config.location; EnablePurgeProtection = $false; ResourceId = "$sub/resourceGroups/dep-avm-hci-0123456789abcdef0123/providers/Microsoft.KeyVault/vaults/dep-test-kv-a" }
+            )
+            Mock Remove-AzKeyVault { throw 'purge denied' }
+
+            $result = Reset-HciEnvironment -Context $context -Maintenance:$true -WarningVariable warnings -WarningAction SilentlyContinue
+
+            $result.RegistryReset | Should -BeTrue
+            (Get-HciEnvironmentRegistry -Context $context).tags['avm-state'] | Should -BeExactly 'Idle'
+            @($warnings) -join ' ' | Should -Match 'dep-test-kv-a.*could not be purged'
+
+            Mock Get-AzKeyVault { throw 'list denied' }
+            Add-Registry -State Preparing -ImageState Submitting
+            Set-OutdatedContract
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true -WarningVariable warnings -WarningAction SilentlyContinue
+            (Get-HciEnvironmentRegistry -Context $context).tags['avm-state'] | Should -BeExactly 'Idle'
+            @($warnings) -join ' ' | Should -Match 'could not be listed'
+        }
+
+        It 'Refuses a group without this environment''s identity before changing anything' {
+            Add-Registry -State Idle
+            $script:resources[$context.GroupIds.foundation].tags['avm-owner'] = 'someone-else'
+            { Reset-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*not owned by this Azure Local test environment*'
+            $script:deleted.Count | Should -Be 0
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+        }
+
+        It 'Blocks reset while a deployment is still running' {
+            Add-Registry -State Preparing
+            Set-OutdatedContract
+            Mock Get-AzResourceGroupDeployment { [pscustomobject] @{ ProvisioningState = 'Running' } }
+            { Reset-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*unfinished deployment*'
+            $script:deleted.Count | Should -Be 0
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Blocks reset while an image build runs, but not for a template that never started one' {
+            Add-Registry -State Preparing -ImageState Running
+            $script:resources[$context.ImageTemplateResourceId] = @{
+                id = $context.ImageTemplateResourceId
+                properties = @{ provisioningState = 'Succeeded'; lastRunStatus = @{ runState = 'Running' } }
+            }
+            { Reset-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*image build*'
+            $script:deleted.Count | Should -Be 0
+
+            $script:resources[$context.ImageTemplateResourceId].properties.Remove('lastRunStatus')
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true
+            $script:deleted | Should -Contain $context.GroupIds.image
+        }
+
+        It 'Completes on a second run after a partly finished reset' {
+            Add-Registry -State Preparing
+            Set-OutdatedContract
+            $script:rejectFoundationDelete = $true
+            { Reset-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*not accepted*'
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Recreating'
+            { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) -Maintenance:$true } | Should -Throw
+
+            $script:rejectFoundationDelete = $false
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true
+            (Get-HciEnvironmentRegistry -Context $context).tags['avm-state'] | Should -BeExactly 'Idle'
+        }
+
+        It 'Removes orphaned owned groups without inventing a registry when the control group is missing' {
+            foreach ($id in $context.OwnedGroupIds) { Add-Group $id $context.Tags }
+            $result = Reset-HciEnvironment -Context $context -Maintenance:$true
+            @($script:deleted) | Should -Be @($context.OwnedGroupIds)
+            $result.RegistryReset | Should -BeFalse
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Leaves an external image and its gallery groups untouched' {
+            $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
+            $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
+            Add-Registry -State Preparing
+            Add-Group $context.GroupIds.image $context.Tags
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true
+            @($script:deleted) | Should -Be @($context.GroupIds.foundation)
+            $script:resources.ContainsKey($context.GroupIds.image) | Should -BeTrue
+        }
     }
 
     Context 'Begin provider registration' {

@@ -9,6 +9,9 @@ on:
       recreate:
         type: boolean
         default: false
+      reset:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     env:
-      HCI_STAGE: Begin
+      HCI_STAGE: ${{ inputs.reset && 'Reset' || 'Begin' }}
     steps: &preparation-steps
       - name: "Checkout"
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -90,9 +93,13 @@ jobs:
             if ($env:HCI_STAGE -ceq 'Ready') {
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
             }
+            if ($env:HCI_STAGE -ceq 'Reset') {
+              "Environment reset: $(@($result.RemovedResourceGroupIds).Count) resource group(s) removed; the environment is idle and empty. Run the preparation again to rebuild it." >> $env:GITHUB_STEP_SUMMARY
+            }
 
   job_image_wait_1:
     needs: job_begin
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -102,6 +109,7 @@ jobs:
 
   job_image_wait_2:
     needs: job_image_wait_1
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -111,6 +119,7 @@ jobs:
 
   job_image_wait_3:
     needs: job_image_wait_2
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -120,6 +129,7 @@ jobs:
 
   job_foundation_start:
     needs: job_image_wait_3
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -129,6 +139,7 @@ jobs:
 
   job_foundation_wait_1:
     needs: job_foundation_start
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -138,6 +149,7 @@ jobs:
 
   job_foundation_wait_2:
     needs: job_foundation_wait_1
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -147,6 +159,7 @@ jobs:
 
   job_foundation_wait_3:
     needs: job_foundation_wait_2
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -156,6 +169,7 @@ jobs:
 
   job_ready:
     needs: job_foundation_wait_3
+    if: ${{ !inputs.reset }}
     environment: avm-validation
     runs-on: ubuntu-latest
     timeout-minutes: 330

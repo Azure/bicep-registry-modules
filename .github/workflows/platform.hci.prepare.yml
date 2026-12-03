@@ -12,6 +12,10 @@ on:
         description: "Destroy and recreate only the idle environment's exact registered owned groups"
         type: boolean
         default: false
+      reset:
+        description: "Unblock a stuck or outdated environment: delete its working and leftover test groups, then mark it idle and empty. Run a normal preparation afterwards."
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -33,9 +37,14 @@ jobs:
         shell: pwsh
         env:
           SUBSCRIPTION_INDEX: ${{ inputs.subscriptionIndex }}
+          HCI_RECREATE: ${{ inputs.recreate }}
+          HCI_RESET: ${{ inputs.reset }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if ($env:HCI_RECREATE -ceq 'true' -and $env:HCI_RESET -ceq 'true') {
+            throw 'Choose either reset or recreate, not both.'
+          }
           $index = 0
           if (-not [int]::TryParse($env:SUBSCRIPTION_INDEX, [ref] $index) -or $index -lt 0) {
             throw 'The subscription index must be a nonnegative integer from the original pool.'
@@ -68,4 +77,5 @@ jobs:
     with:
       testCase: ${{ needs.job_select_subscription.outputs.testCase }}
       recreate: ${{ inputs.recreate }}
+      reset: ${{ inputs.reset }}
     secrets: inherit

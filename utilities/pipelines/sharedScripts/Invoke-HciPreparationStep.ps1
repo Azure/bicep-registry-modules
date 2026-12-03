@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Reset')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -82,6 +82,9 @@
             $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes
             Exit-HciEnvironment -Context $context -Maintenance:$true
             return $result
+        }
+        'Reset' {
+            return Reset-HciEnvironment -Context $context -Maintenance:$Maintenance
         }
     }
 }
