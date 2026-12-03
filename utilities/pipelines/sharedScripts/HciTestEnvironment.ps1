@@ -281,13 +281,32 @@ function Set-HciEnvironmentState {
         [Parameter(Mandatory)] [hashtable] $Context,
         [Parameter(Mandatory)] [hashtable] $Values,
         [switch] $Acquire,
-        [switch] $AllowStaleContract
+        [switch] $AllowStaleContract,
+        [switch] $AllowRecoveredOwner
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner:(-not $Acquire) `
         -AllowStaleContract:$AllowStaleContract
     if ($Acquire -and ($registry.tags['avm-state'] -cnotin @('Idle', 'Down') -or $registry.tags['avm-active-owner'])) {
-        throw 'The environment is not idle or down. Unfinished tests, preparation or uncertain cleanup block reuse and recreation.'
+        $sameDesiredOwner = $registry.tags['avm-state'] -ceq 'InUse' -and
+            $Values['avm-state'] -ceq 'InUse' -and
+            $registry.tags['avm-active-owner'] -ceq $Context.Owner -and
+            $Values['avm-active-owner'] -ceq $Context.Owner
+        if ($sameDesiredOwner) {
+            foreach ($entry in $Values.GetEnumerator()) {
+                if ($registry.tags[$entry.Key] -cne [string] $entry.Value) {
+                    throw 'Environment ownership retry does not match the exact committed state.'
+                }
+            }
+            return
+        }
+        $recoveredOwner = $AllowRecoveredOwner -and
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown') -and
+            $Values['avm-state'] -ceq 'Recreating' -and
+            $Values['avm-active-owner'] -ceq $Context.Owner
+        if (-not $recoveredOwner) {
+            throw 'The environment is not idle or down. Unfinished tests, preparation or uncertain cleanup block reuse and recreation.'
+        }
     }
     if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Update the environment ownership record')) {
         throw 'The environment ownership update was not performed.'
@@ -352,8 +371,9 @@ function Initialize-HciEnvironmentBootstrap {
             -Location $Context.Config.location -Tag $tags -ErrorAction Stop
     } elseif (($registry.tags['avm-state'] -cnotin @('Idle', 'Down') -or $registry.tags['avm-active-owner']) -and
         -not ($registry.tags['avm-active-owner'] -ceq $Context.Owner -and
-            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating'))) {
-        throw 'Bootstrap requires an existing idle/down environment or the exact same active run resuming.'
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) -and
+        -not ($Recreate -and $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown'))) {
+        throw 'Bootstrap requires an idle/down environment, the exact same run resuming, or an explicit Re-create of abandoned lifecycle state.'
     }
 
     $store = Get-HciImageReceiptStore -Context $Context -StorageAccountName $StorageAccountName `
@@ -476,6 +496,7 @@ function Start-HciEnvironmentPreparation {
         [string] $RunIdentity,
         [string] $ReceiptStorageAccountName,
         [bool] $Recreate = $false,
+        [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
     )
 
@@ -519,7 +540,7 @@ function Start-HciEnvironmentPreparation {
             Set-HciEnvironmentState -Context $Context -Acquire -Values @{
                 'avm-active-owner' = $Context.Owner
                 'avm-state'        = $Recreate -and -not $wasDown ? 'Recreating' : 'Preparing'
-            } -AllowStaleContract:$Recreate
+            } -AllowStaleContract:$Recreate -AllowRecoveredOwner:$AllowOwnerRecovery
         }
         if ($Recreate -and -not $wasDown) {
             if (-not $canResume -or $registry.tags['avm-state'] -ceq 'Recreating') {
@@ -1015,7 +1036,10 @@ function Enter-HciEnvironmentTest {
     try {
         $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
         if ($null -eq $registry) { throw 'The reserved environment has not been set up.' }
-        if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
+        $isSameOwnerRetry = $registry.tags['avm-state'] -ceq 'InUse' -and
+            $registry.tags['avm-active-owner'] -ceq $Context.Owner
+        if (($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) -and
+            -not $isSameOwnerRetry) {
             throw 'The reserved environment is not idle; unfinished setup, tests or cleanup must be resolved first.'
         }
         if ($registry.tags['avm-image-state'] -cne 'Ready' -or

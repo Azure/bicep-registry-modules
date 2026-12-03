@@ -137,6 +137,10 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_bootstrap.needs | Should -Be 'job_select_subscription'
         $manual.jobs.job_begin.needs | Should -Contain 'job_select_subscription'
         $manual.jobs.job_begin.needs | Should -Contain 'job_bootstrap'
+        $manual.jobs.job_bootstrap.outputs.environmentLeaseAcquired |
+            Should -Be '${{ steps.hci-lease-bootstrap.outputs.acquired }}'
+        $manual.jobs.job_begin.env.HCI_ALLOW_OWNER_RECOVERY |
+            Should -Be '${{ inputs.operation == ''recreate'' && needs.job_bootstrap.outputs.environmentLeaseAcquired == ''true'' }}'
         $manual.jobs.job_image_wait_1.needs | Should -Contain 'job_begin'
         $manual.jobs.job_foundation_wait_1.needs | Should -Contain 'job_foundation_start'
         $manual.jobs.job_foundation_start.needs | Should -Contain 'job_image_wait_3'
@@ -176,6 +180,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-KeyVaultName $env:CI_KEY_VAULT_NAME'))
         $invoke.id | Should -Be 'lifecycle'
         $invoke.with.inlineScript | Should -Match '-ClientId \$env:VALIDATE_CLIENT_ID'
+        $invoke.with.inlineScript | Should -Match '-AllowOwnerRecovery:\(\$env:HCI_ALLOW_OWNER_RECOVERY -eq ''true''\)'
         $invoke.env.VALIDATE_CLIENT_ID | Should -Be '${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}'
         $invoke.with.inlineScript | Should -Match 'environmentGeneration=\$\(\$result\.Generation\)'
         $invoke.with.inlineScript | Should -Match 'environmentState=\$\(\$result\.State\)'

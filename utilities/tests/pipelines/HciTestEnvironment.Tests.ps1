@@ -618,6 +618,38 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
+    It 'Allows Bootstrap for an explicit Re-create of abandoned lifecycle ownership' {
+        $clientId = [guid] '66666666-6666-6666-6666-666666666666'
+        $principalId = [guid] '77777777-7777-7777-7777-777777777777'
+        Add-Registry -State TearingDown -ImageState Ready -FoundationState Ready
+        Add-ReceiptStore
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+        Mock Get-HciWorkflowIdentity {
+            @{ ClientId = $clientId.ToString('D'); PrincipalId = $principalId.ToString('D') }
+        }
+        Mock bicep {
+            $global:LASTEXITCODE = 0
+            @{ resources = @() } | ConvertTo-Json
+        }
+        Mock New-AzResourceGroupDeployment {
+            [pscustomobject] @{
+                ProvisioningState = 'Succeeded'
+                Outputs = @{
+                    roleAssignmentResourceId = @{ value = $script:receiptRoleAssignmentId }
+                    readerRoleAssignmentResourceId = @{ value = $script:receiptReaderRoleAssignmentId }
+                }
+            }
+        }
+
+        $status = Initialize-HciEnvironmentBootstrap -Context $context -ClientId $clientId `
+            -StorageAccountName 'sthcircpabcdefghijklm' -Recreate:$true -Maintenance:$true
+
+        $status.State | Should -Be 'TearingDown'
+        $status.ActiveOwner | Should -Be ('d' * 64)
+        Should -Invoke New-AzResourceGroupDeployment -Times 1 -Exactly
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
     It 'Refuses a persistent store bound to another identity' {
         Add-Registry -State Down -ImageState None
         Add-ReceiptStore
@@ -932,6 +964,39 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:resources[$context.GroupIds.control].tags['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
         Should -Invoke New-AzResourceGroup -Times 0 -Exactly
         $script:deleted.Count | Should -Be 0
+    }
+
+    It 'Recovers abandoned Preparing ownership only after Re-create lease proof' {
+        $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
+        $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
+        Add-Registry -State Preparing -ImageState Ready -FoundationState Ready
+        Add-ReadyImage
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -Maintenance:$true } | Should -Throw '*not idle*'
+
+        Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+            -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $context.Owner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        @($script:deleted) | Should -Be @($context.GroupIds.foundation)
+        $script:resources.ContainsKey($external) | Should -BeTrue
+    }
+
+    It 'Does not recover an InUse consumer owner even for Re-create' {
+        Add-Registry -State InUse -FoundationState Ready
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*not idle*'
+
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
     It 'Tears down only an idle environment and records Down' {
@@ -1554,7 +1619,12 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         ) {
             if ($state -ne 'Missing') {
                 if ($state -eq 'Unready') { Add-Registry -State Idle -ImageState Running -FoundationState Ready }
-                else { Add-Registry -State $state -FoundationState Ready }
+                else {
+                    Add-Registry -State $state -FoundationState Ready
+                    if ($state -ceq 'InUse') {
+                        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'c' * 64
+                    }
+                }
             }
             { Initialize-HciTestConsumer @consumerInput } | Should -Throw '*dedicated setup workflow*'
             Should -Invoke Update-AzTag -Times 0 -Exactly
@@ -1616,6 +1686,19 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
             Test-Path (Join-Path $runnerTemp 'avm-module-deployment-data.json') | Should -BeFalse
             Test-Path (Join-Path $runnerTemp 'avm-hci-test-context.json') | Should -BeFalse
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Retries an exact same-owner InUse acquisition after readback failure' {
+            Add-Registry -State InUse -FoundationState Ready
+            Add-ReadyImage
+            Add-ReadyFoundation
+
+            $result = Enter-HciEnvironmentTest -Context $context
+
+            $result.Foundation.customLocationResourceId | Should -Match '/Microsoft.ExtendedLocation/customLocations/'
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'InUse'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -Be $context.Owner
             Should -Invoke Update-AzTag -Times 0 -Exactly
         }
 

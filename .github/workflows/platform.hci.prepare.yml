@@ -81,6 +81,7 @@ jobs:
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}
       storageAccountResourceId: ${{ steps.lifecycle.outputs.storageAccountResourceId }}
       storageContainerResourceId: ${{ steps.lifecycle.outputs.storageContainerResourceId }}
+      environmentLeaseAcquired: ${{ steps.hci-lease-bootstrap.outputs.acquired }}
     steps: &preparation-steps
       - name: "Checkout"
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -173,7 +174,8 @@ jobs:
               -RunIdentity $env:HCI_RUN_IDENTITY -SourceCommit $commit `
               -GitHubVariables $env:AVM_CI_VARIABLES -GitHubSecrets $env:AVM_CI_SECRETS -KeyVaultName $env:CI_KEY_VAULT_NAME `
               -ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT `
-              -Recreate:([bool]::Parse($env:HCI_RECREATE)) -Maintenance:$true
+              -Recreate:([bool]::Parse($env:HCI_RECREATE)) `
+              -AllowOwnerRecovery:($env:HCI_ALLOW_OWNER_RECOVERY -eq 'true') -Maintenance:$true
             if ($env:HCI_STAGE -ceq 'Ready') {
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -cin @('Status', 'Bootstrap', 'Teardown')) {
@@ -190,6 +192,7 @@ jobs:
               }
             }
       - name: "Acquire the lease after bootstrap"
+        id: hci-lease-bootstrap
         if: ${{ env.HCI_STAGE == 'Bootstrap' && success() }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b3f332b45853822969019931239de26ebc584a8
         with:
@@ -246,6 +249,7 @@ jobs:
       queue: max
     env:
       HCI_STAGE: Begin
+      HCI_ALLOW_OWNER_RECOVERY: ${{ inputs.operation == 'recreate' && needs.job_bootstrap.outputs.environmentLeaseAcquired == 'true' }}
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}

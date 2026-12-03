@@ -15,6 +15,7 @@
         [string] $KeyVaultName,
         [string] $ReceiptStorageAccountName,
         [bool] $Recreate = $false,
+        [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
     )
 
@@ -72,7 +73,8 @@
         }
         'Begin' {
             Start-HciEnvironmentPreparation -Context $context -SourceCommit $SourceCommit -RunIdentity $RunIdentity `
-                -ReceiptStorageAccountName $ReceiptStorageAccountName -Recreate:$Recreate -Maintenance:$Maintenance
+                -ReceiptStorageAccountName $ReceiptStorageAccountName -Recreate:$Recreate `
+                -AllowOwnerRecovery:$AllowOwnerRecovery -Maintenance:$Maintenance
             return Get-HciEnvironmentStatus -Context $context
         }
         'ImageObserve' {
