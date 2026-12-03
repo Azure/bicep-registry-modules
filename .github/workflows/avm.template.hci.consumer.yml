@@ -118,7 +118,7 @@ jobs:
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
         if: ${{ !fromJson(inputs.testCase).e2eIgnore }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@f4bb01dbcefddc37d39dfdcd24297d1e3e775e9c
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b3f332b45853822969019931239de26ebc584a8
         with:
           operation: status
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -129,7 +129,7 @@ jobs:
       - name: "Acquire the shared environment lease"
         id: hci-lease-acquire
         if: ${{ !fromJson(inputs.testCase).e2eIgnore }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@f4bb01dbcefddc37d39dfdcd24297d1e3e775e9c
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b3f332b45853822969019931239de26ebc584a8
         with:
           operation: acquire
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -216,7 +216,7 @@ jobs:
           "release=$($release.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: "Release the shared environment lease"
         if: ${{ always() && steps.hci-lease-acquire.outcome == 'success' && ((steps.hci-consumer.outcome == 'success' && steps.hci-consumer-complete.outcome == 'success') || steps.hci-initializer-lease.outputs.release == 'true') }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@f4bb01dbcefddc37d39dfdcd24297d1e3e775e9c
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b3f332b45853822969019931239de26ebc584a8
         with:
           operation: release
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
