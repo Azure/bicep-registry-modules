@@ -245,6 +245,68 @@ function Invoke-HciImageReceiptRequest {
     }
 }
 
+function ConvertTo-HciCanonicalJson {
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [string] $Json)
+
+    $document = [Text.Json.JsonDocument]::Parse($Json)
+    $serialize = {
+        param ([Text.Json.JsonElement] $Value)
+
+        if ($Value.ValueKind -eq [Text.Json.JsonValueKind]::Object) {
+            $names = @($Value.EnumerateObject() | ForEach-Object Name)
+            [array]::Sort($names, [StringComparer]::Ordinal)
+            $members = foreach ($name in $names) {
+                "$($name | ConvertTo-Json -Compress):$(& $serialize $Value.GetProperty($name))"
+            }
+            return "{$($members -join ',')}"
+        }
+        if ($Value.ValueKind -eq [Text.Json.JsonValueKind]::Array) {
+            $items = foreach ($item in $Value.EnumerateArray()) { & $serialize $item }
+            return "[$($items -join ',')]"
+        }
+        return $Value.GetRawText()
+    }
+    try {
+        return & $serialize $document.RootElement
+    } finally {
+        $document.Dispose()
+    }
+}
+
+function Assert-HciImageReceiptRecord {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [System.Collections.IDictionary] $Record,
+        [Parameter(Mandatory)] [System.Collections.IDictionary] $Binding
+    )
+
+    $recordNames = @($Record.Keys | Sort-Object)
+    $expectedRecordNames = $Record.state -ceq 'Pending' ? @('binding', 'state') : @('binding', 'operation', 'state')
+    $expectedRecordNames = @($expectedRecordNames | Sort-Object)
+    if ($Record.state -cnotin @('Pending', 'Accepted') -or
+        ($recordNames -join ',') -cne ($expectedRecordNames -join ',')) {
+        throw 'The HCI receipt has an unexpected state or fields.'
+    }
+    if ($Record.binding -isnot [System.Collections.IDictionary] -or
+        ((ConvertTo-HciCanonicalJson -Json ($Record.binding | ConvertTo-Json -Depth 10 -Compress)) -cne
+            (ConvertTo-HciCanonicalJson -Json ($Binding | ConvertTo-Json -Depth 10 -Compress)))) {
+        throw 'The HCI receipt owner, generation, run, resources, source or original deadline changed.'
+    }
+    if ($Record.state -ceq 'Accepted') {
+        $operationNames = @($Record.operation.Keys | Sort-Object)
+        $expectedOperationNames = @(
+            'completionMode', 'deadline', 'imageTemplateResourceId', 'imageVersionResourceId',
+            'observedRunStartTime', 'operationId', 'operationUri', 'operationUriHash',
+            'pollNotBeforeUtc', 'previousRunStartTime', 'requiredRegions', 'responseStatus', 'retryAfterSeconds'
+        ) | Sort-Object
+        if ($Record.operation -isnot [System.Collections.IDictionary] -or
+            ($operationNames -join ',') -cne ($expectedOperationNames -join ',')) {
+            throw 'The accepted HCI receipt has unexpected operation fields.'
+        }
+    }
+}
+
 function Confirm-HciImageReceipt {
     [CmdletBinding()]
     param (
@@ -256,12 +318,11 @@ function Confirm-HciImageReceipt {
     $readback = Invoke-HciImageReceiptRequest -Store $Store -Operation Read -ETag $ETag
     try {
         $plain = [pscredential]::new('receipt', $readback.Body).GetNetworkCredential().Password
-        if ((Get-HciEnvironmentKey -Value $plain) -cne $Hash) {
-            throw 'The HCI receipt content changed; no build may be submitted or resumed.'
-        }
         $record = ConvertFrom-HciPrivateJson -Value $readback.Body
-        if (($record.binding | ConvertTo-Json -Depth 10 -Compress) -cne ($Store.Binding | ConvertTo-Json -Depth 10 -Compress)) {
-            throw 'The HCI receipt owner, generation, run, resources, source or original deadline changed.'
+        Assert-HciImageReceiptRecord -Record $record -Binding $Store.Binding
+        $canonicalHash = Get-HciEnvironmentKey -Value (ConvertTo-HciCanonicalJson -Json $plain)
+        if ($Hash -cne (Get-HciEnvironmentKey -Value $plain) -and $Hash -cne $canonicalHash) {
+            throw 'The HCI receipt content changed; no build may be submitted or resumed.'
         }
         return $readback.Body.Copy()
     } finally {
@@ -278,7 +339,9 @@ function New-HciImageReceipt {
     if (-not $PSCmdlet.ShouldProcess($Store.Key, 'Create and verify the private Pending HCI receipt')) {
         throw 'The private Pending receipt was not created; no image build may be submitted.'
     }
-    $json = @{ binding = $Store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+    $json = ConvertTo-HciCanonicalJson -Json (
+        @{ binding = $Store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+    )
     $body = ConvertTo-HciPrivateValue $json
     $confirmed = $null
     try {
@@ -321,7 +384,9 @@ function Set-HciImageReceipt {
     if (-not $PSCmdlet.ShouldProcess($Store.Key, 'Persist and verify the accepted private HCI receipt')) {
         throw 'The accepted receipt was not persisted. Do not resubmit the image build.'
     }
-    $json = @{ binding = $Store.Binding; state = 'Accepted'; operation = $operation } | ConvertTo-Json -Depth 10 -Compress
+    $json = ConvertTo-HciCanonicalJson -Json (
+        @{ binding = $Store.Binding; state = 'Accepted'; operation = $operation } | ConvertTo-Json -Depth 10 -Compress
+    )
     $hash = Get-HciEnvironmentKey -Value $json
     $body = ConvertTo-HciPrivateValue $json
     $confirmed = $null

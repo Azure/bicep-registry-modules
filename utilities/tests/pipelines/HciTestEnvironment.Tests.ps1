@@ -1831,14 +1831,24 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $store.Key | Should -Match '^[a-f0-9]{64}$'
     }
 
-    It 'Reuses an exact Pending receipt after a proven pre-submission retry' {
+    It 'Reuses an exact Pending receipt with alternate property order after a proven pre-submission retry' {
         Add-Registry -ImageState Submitting
         Add-ReceiptStore
         $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
             [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
         $store = Get-HciImageReceiptContext -Context $context -SourceCommit ('b' * 40) `
             -RunIdentity 'offline/repository|123' -StorageAccountName 'sthcircpabcdefghijklm'
-        $pendingJson = @{ binding = $store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+        $alternateBinding = [ordered] @{}
+        $bindingNames = @($store.Binding.Keys)
+        [array]::Reverse($bindingNames)
+        foreach ($name in $bindingNames) {
+            $alternateBinding[$name] = $store.Binding[$name]
+        }
+        $pendingJson = [ordered] @{ state = 'Pending'; binding = $alternateBinding } | ConvertTo-Json -Depth 10 -Compress
+        $expectedJson = ConvertTo-HciCanonicalJson -Json (
+            @{ binding = $store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+        )
+        $pendingJson | Should -Not -BeExactly $expectedJson
         $pendingBody = ConvertTo-HciPrivateValue $pendingJson
         Mock Invoke-HciImageReceiptRequest {
             if ($Operation -ceq 'Create') {
@@ -1852,6 +1862,34 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $result.ETag | Should -BeExactly '"0xPENDING"'
             Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Create' }
             Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Open' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Read' }
+        } finally {
+            $pendingBody.Dispose()
+        }
+    }
+
+    It 'Rejects an existing Pending receipt with an unknown field' {
+        Add-Registry -ImageState Submitting
+        Add-ReceiptStore
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        $store = Get-HciImageReceiptContext -Context $context -SourceCommit ('b' * 40) `
+            -RunIdentity 'offline/repository|123' -StorageAccountName 'sthcircpabcdefghijklm'
+        $pendingJson = [ordered] @{
+            binding = $store.Binding
+            state = 'Pending'
+            unexpected = 'not-part-of-the-receipt'
+        } | ConvertTo-Json -Depth 10 -Compress
+        $pendingBody = ConvertTo-HciPrivateValue $pendingJson
+        Mock Invoke-HciImageReceiptRequest {
+            if ($Operation -ceq 'Create') {
+                throw 'HCI receipt Create failed (HTTP 409).'
+            }
+            @{ ETag = '"0xPENDING"'; Body = $pendingBody.Copy() }
+        }
+
+        try {
+            { New-HciImageReceipt -Store $store } | Should -Throw '*unexpected state or fields*'
             Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Read' }
         } finally {
             $pendingBody.Dispose()

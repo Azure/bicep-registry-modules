@@ -318,9 +318,18 @@ Describe 'HCI immutable private receipt references' {
             binding = $store.Binding
             state = 'Accepted'
             operation = @{
+                imageVersionResourceId = '/test/version'
+                imageTemplateResourceId = '/test/template'
                 operationId = '55555555-5555-5555-5555-555555555555'
+                operationUriHash = 'f' * 64
                 observedRunStartTime = '2026-10-01T10:00:00.0000000+00:00'
                 previousRunStartTime = '2026-09-30T10:00:00.0000000+00:00'
+                deadline = '2026-10-01T19:00:00.0000000+00:00'
+                requiredRegions = @('australiaeast')
+                completionMode = 'Asynchronous'
+                responseStatus = 202
+                retryAfterSeconds = 15
+                pollNotBeforeUtc = '2026-10-01T10:00:15.0000000+00:00'
                 operationUri = 'https://management.azure.com/private-sentinel'
             }
         } | ConvertTo-Json -Depth 10 -Compress
@@ -334,7 +343,7 @@ Describe 'HCI immutable private receipt references' {
         }
         Mock Invoke-HciImageReceiptRequest {
             if ($Operation -cne 'Read' -or $ETag -cne '"0xABC2"') { throw 'Exact offline ETag is required.' }
-            @{ Body = ConvertTo-SecureString $script:record -AsPlainText -Force; ETag = '"0xABC2"' }
+            @{ Body = ConvertTo-HciPrivateValue $script:record; ETag = '"0xABC2"' }
         }
     }
 
