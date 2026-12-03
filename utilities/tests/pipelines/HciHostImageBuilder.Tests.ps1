@@ -571,6 +571,36 @@ Describe 'HCI host image builder' {
             }
         }
 
+        It 'Records submission evidence immediately before the image POST' {
+            $script:submissionEvidence = 'NotStarted'
+            Mock Invoke-HciImageOperationRequest {
+                $script:submissionEvidence | Should -Be 'MayBeSubmitted'
+                $uriValue = [uri] [pscredential]::new('operation', $Uri).GetNetworkCredential().Password
+                $response = Invoke-AzRestMethod -Method $Method -Path $uriValue.PathAndQuery
+                @{ StatusCode = $response.StatusCode; RetryAfterSeconds = 15 }
+            }
+
+            $result = . $buildScript -BeforeImageSubmission {
+                $script:submissionEvidence = 'MayBeSubmitted'
+            }
+
+            Assert-TestResult -Result $result -Status 'Succeeded' -Started $true
+            $script:submissionEvidence | Should -Be 'MayBeSubmitted'
+            Should -Invoke Invoke-HciImageOperationRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
+        }
+
+        It 'Does not record submission evidence when template provisioning fails before POST' {
+            $script:submissionBoundaryReached = $false
+            Mock New-AzSubscriptionDeployment { throw 'Template deployment timed out before submission.' }
+
+            { . $buildScript -BeforeImageSubmission { $script:submissionBoundaryReached = $true } } |
+                Should -Throw '*Template deployment timed out*'
+
+            $script:submissionBoundaryReached | Should -BeFalse
+            Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
+        }
+
         It 'Threads explicit regions and a new template name without moving existing assets' {
             Set-TestRegions @('southeastasia', 'australiaeast', 'eastus')
             $script:templateResource.location = 'australiaeast'

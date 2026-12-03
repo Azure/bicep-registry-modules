@@ -462,7 +462,11 @@ function Remove-HciOwnedResourceGroup {
     }
     if (-not $Context.ExternalImage) {
         $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId -ApiVersion '2025-10-01' -AllowNotFound
-        if ($template -and $template.properties.lastRunStatus.runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
+        $durablyUnstarted = $registry.tags['avm-image-state'] -ceq 'None' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted' -and
+            -not $template.properties.lastRunStatus.runState
+        if ($template -and -not $durablyUnstarted -and
+            $template.properties.lastRunStatus.runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
             throw 'An unfinished or unknown image build blocks recreation.'
         }
     }
@@ -492,7 +496,8 @@ function Resolve-HciAbandonedPreparation {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
-        [Parameter(Mandatory)] [hashtable] $Registry
+        [Parameter(Mandatory)] [hashtable] $Registry,
+        [switch] $AllowStaleContract
     )
 
     $oldOwner = [string] $Registry.tags['avm-active-owner']
@@ -508,7 +513,7 @@ function Resolve-HciAbandonedPreparation {
             Set-HciEnvironmentState -Context $oldContext -Values @{
                 'avm-image-state' = 'Ready'
                 'avm-image-submission-state' = 'NotRequired'
-            }
+            } -AllowStaleContract:$AllowStaleContract
         } else {
             $image = Get-HciArmResource -ResourceId $Context.ImageVersionResourceId -ApiVersion '2024-03-03' -AllowNotFound
             if ($null -ne $image) {
@@ -516,22 +521,26 @@ function Resolve-HciAbandonedPreparation {
                 Set-HciEnvironmentState -Context $oldContext -Values @{
                     'avm-image-state' = 'Ready'
                     'avm-image-submission-state' = 'Submitted'
-                }
+                } -AllowStaleContract:$AllowStaleContract
             } else {
                 $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId `
                     -ApiVersion '2025-10-01' -AllowNotFound
-                if ($null -eq $template -and
-                    $Registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+                if ($Registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+                    $runState = [string] $template.properties.lastRunStatus.runState
+                    if ($runState -and $runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
+                        throw 'The abandoned image operation contradicts its durable pre-submission evidence; no reconciliation was performed.'
+                    }
                     Set-HciEnvironmentState -Context $oldContext -Values @{
                         'avm-image-state' = 'None'
-                        'avm-image-submission-state' = ''
-                    }
+                    } -AllowStaleContract:$AllowStaleContract
                 } elseif ($null -eq $template) {
                     throw 'The abandoned image operation lacks durable pre-submission evidence; absence cannot prove that no build is in flight.'
                 } else {
                     $runState = [string] $template.properties.lastRunStatus.runState
                     if ($runState -cin @('Failed', 'Canceled', 'Cancelled')) {
-                        Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-image-state' = 'None' }
+                        Set-HciEnvironmentState -Context $oldContext -Values @{
+                            'avm-image-state' = 'None'
+                        } -AllowStaleContract:$AllowStaleContract
                     } elseif ($runState -ceq 'Running') {
                         throw 'The abandoned image operation is still running; no owner takeover was performed.'
                     } elseif ($runState -ceq 'Succeeded') {
@@ -544,13 +553,16 @@ function Resolve-HciAbandonedPreparation {
         }
     }
 
-    $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+    $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+        -AllowStaleContract:$AllowStaleContract
     if ($Registry.tags['avm-foundation-state'] -cin @('Submitting', 'Running')) {
         $deployment = Get-HciArmResource -ResourceId $Context.DeploymentResourceId `
             -ApiVersion '2022-09-01' -AllowNotFound
         if ($null -eq $deployment) {
             if ($Registry.tags['avm-foundation-state'] -ceq 'Submitting') {
-                Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-foundation-state' = 'None' }
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'None'
+                } -AllowStaleContract:$AllowStaleContract
             } else {
                 throw 'The recorded abandoned foundation operation no longer exists and cannot be reconciled.'
             }
@@ -570,21 +582,25 @@ function Resolve-HciAbandonedPreparation {
                 Set-HciEnvironmentState -Context $oldContext -Values @{
                     'avm-foundation-state' = 'Provisioned'
                     'avm-foundation-operation' = $correlationId.ToString('D')
-                }
+                } -AllowStaleContract:$AllowStaleContract
             } elseif ($provisioningState -cin @('Failed', 'Canceled', 'Cancelled')) {
-                Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-foundation-state' = 'None' }
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'None'
+                } -AllowStaleContract:$AllowStaleContract
             } else {
                 Set-HciEnvironmentState -Context $oldContext -Values @{
                     'avm-foundation-state' = 'Running'
                     'avm-foundation-operation' = $correlationId.ToString('D')
-                }
+                } -AllowStaleContract:$AllowStaleContract
                 throw 'The abandoned foundation operation is still nonterminal; no owner takeover was performed.'
             }
         }
-        $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+        $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+            -AllowStaleContract:$AllowStaleContract
     }
 
-    return Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+    return Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+        -AllowStaleContract:$AllowStaleContract
 }
 
 function Start-HciEnvironmentPreparation {
@@ -632,7 +648,8 @@ function Start-HciEnvironmentPreparation {
         if ($Recreate -and $AllowOwnerRecovery -and -not $wasDown -and
             $registry.tags['avm-active-owner'] -cne $Context.Owner -and
             $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) {
-            $registry = Resolve-HciAbandonedPreparation -Context $Context -Registry $registry
+            $registry = Resolve-HciAbandonedPreparation -Context $Context -Registry $registry `
+                -AllowStaleContract:$Recreate
         }
         $canResume = $registry.tags['avm-active-owner'] -ceq $Context.Owner -and (
             $registry.tags['avm-state'] -ceq 'Preparing' -or
@@ -707,7 +724,7 @@ function Start-HciEnvironmentPreparation {
     }
     $store = Get-HciImageReceiptContext -Context $Context -SourceCommit $SourceCommit -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
     $pending = New-HciImageReceipt -Store $store
-    Set-HciEnvironmentState -Context $Context -Values @{ 'avm-image-submission-state' = 'MayBeSubmitted' }
+    $setEnvironmentState = Get-Command Set-HciEnvironmentState -CommandType Function
     $build = @{
         TemplateFile              = Join-Path $Context.AssetRoot 'hciHostGalleryBuilder.bicep'
         SubscriptionId            = $Context.SubscriptionId
@@ -729,6 +746,11 @@ function Start-HciEnvironmentPreparation {
         BuildDeadlineUtc          = $deadline
         BuildTimeoutInMinutes     = $Context.Config.imageTimeoutMinutes
         Operation                 = 'Start'
+        BeforeImageSubmission     = {
+            & $setEnvironmentState -Context $Context -Values @{
+                'avm-image-submission-state' = 'MayBeSubmitted'
+            }
+        }.GetNewClosure()
     }
     $result = . (Join-Path $Context.AssetRoot 'Invoke-HciHostImageBuild.ps1') @build
     if ($result.BuildStatus -eq 'Skipped') {

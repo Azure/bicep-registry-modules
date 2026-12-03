@@ -1061,13 +1061,23 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be 'Submitting'
     }
 
-    It 'Recovers a proven pre-submission image state without an ambiguous ARM 404' {
+    It 'Recovers a proven pre-submission image state with <kind> template evidence' -ForEach @(
+        @{ kind = 'no'; templateExists = $false }
+        @{ kind = 'template-only'; templateExists = $true }
+    ) {
         Add-Registry -State Preparing -ImageState Submitting -FoundationState Ready
         $oldOwner = 'd' * 64
         $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
         $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
             [datetimeoffset]::UtcNow.AddMinutes(-1).ToString('o')
         $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = 'NotStarted'
+        if ($templateExists) {
+            $script:resources[$context.ImageTemplateResourceId] = @{
+                id = $context.ImageTemplateResourceId
+                location = $context.Config.location
+                properties = @{ lastRunStatus = @{} }
+            }
+        }
         Add-ReceiptStore
 
         { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
@@ -1079,7 +1089,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-active-owner'] | Should -Be $context.Owner
         $tags['avm-state'] | Should -Be 'Preparing'
         $tags['avm-image-state'] | Should -Be 'Submitting'
-        $tags['avm-image-submission-state'] | Should -Be 'MayBeSubmitted'
+        $tags['avm-image-submission-state'] | Should -Be 'NotStarted'
     }
 
     It 'Rejects a missing image resource when pre-submission was not durably proven' -ForEach @(
@@ -1106,12 +1116,39 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
+    It 'Rejects NotStarted evidence contradicted by a running image template' {
+        Add-Registry -State Preparing -ImageState Submitting -FoundationState Ready
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = 'NotStarted'
+        $script:resources[$context.ImageTemplateResourceId] = @{
+            id = $context.ImageTemplateResourceId
+            location = $context.Config.location
+            properties = @{ lastRunStatus = @{ runState = 'Running' } }
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*contradicts*'
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $oldOwner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-image-state'] | Should -Be 'Submitting'
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
     It 'Recovers abandoned Preparing ownership only after Re-create lease proof' {
         $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
         $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
         Add-Registry -State Preparing -ImageState Ready -FoundationState Ready
         Add-ReadyImage
         $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+        foreach ($id in @($context.GroupIds.control, $context.GroupIds.foundation)) {
+            $script:resources[$id].tags['avm-contract'] = 'old-contract'
+            $script:resources[$id].tags['avm-image-key'] = 'old-image-key'
+        }
 
         { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
                 -Recreate:$true -Maintenance:$true } | Should -Throw '*not idle*'
@@ -1123,6 +1160,8 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-active-owner'] | Should -Be $context.Owner
         $tags['avm-state'] | Should -Be 'Preparing'
         $tags['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $tags['avm-contract'] | Should -Be $context.Tags['avm-contract']
+        $tags['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
         @($script:deleted) | Should -Be @($context.GroupIds.foundation)
         $script:resources.ContainsKey($external) | Should -BeTrue
     }
@@ -1668,6 +1707,33 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
         $store.Binding.runIdentity | Should -Be 'offline/repository|123'
         $store.Key | Should -Match '^[a-f0-9]{64}$'
+    }
+
+    It 'Reuses an exact Pending receipt after a proven pre-submission retry' {
+        Add-Registry -ImageState Submitting
+        Add-ReceiptStore
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        $store = Get-HciImageReceiptContext -Context $context -SourceCommit ('b' * 40) `
+            -RunIdentity 'offline/repository|123' -StorageAccountName 'sthcircpabcdefghijklm'
+        $pendingJson = @{ binding = $store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+        $pendingBody = ConvertTo-HciPrivateValue $pendingJson
+        Mock Invoke-HciImageReceiptRequest {
+            if ($Operation -ceq 'Create') {
+                throw 'HCI receipt Create failed (HTTP 409).'
+            }
+            @{ ETag = '"0xPENDING"'; Body = $pendingBody.Copy() }
+        }
+
+        try {
+            $result = New-HciImageReceipt -Store $store
+            $result.ETag | Should -BeExactly '"0xPENDING"'
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Create' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Open' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -ceq 'Read' }
+        } finally {
+            $pendingBody.Dispose()
+        }
     }
 
     Context 'Dedicated test consumer boundary' {

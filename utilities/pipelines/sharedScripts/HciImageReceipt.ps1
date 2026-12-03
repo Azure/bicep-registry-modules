@@ -167,15 +167,15 @@ function Invoke-HciImageReceiptRequest {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Store,
-        [Parameter(Mandatory)] [ValidateSet('Create', 'Replace', 'Read')] [string] $Operation,
+        [Parameter(Mandatory)]         [ValidateSet('Create', 'Replace', 'Read', 'Open')] [string] $Operation,
         [string] $ETag,
         [securestring] $Body
     )
 
     if ($Store.Endpoint -cnotmatch '^https://sthcircp[a-z0-9]{13}\.blob\.core\.windows\.net/hci-operation-receipts$' -or
         $Store.Key -cnotmatch '^[a-f0-9]{64}$' -or
-        ($Operation -ne 'Create' -and $ETag -cnotmatch '^"0x[0-9a-fA-F]+"$') -or
-        ($Operation -ne 'Read' -and $null -eq $Body)) {
+        ($Operation -in @('Replace', 'Read') -and $ETag -cnotmatch '^"0x[0-9a-fA-F]+"$') -or
+        ($Operation -in @('Create', 'Replace') -and $null -eq $Body)) {
         throw 'Invalid exact HCI receipt request.'
     }
     $token = $null
@@ -195,7 +195,7 @@ function Invoke-HciImageReceiptRequest {
             throw 'The receipt request is not authenticated as the configured existing CI identity.'
         }
         $client = New-HciHttpClient -TimeoutSeconds 60
-        $method = $Operation -eq 'Read' ? [Net.Http.HttpMethod]::Get : [Net.Http.HttpMethod]::Put
+        $method = $Operation -in @('Read', 'Open') ? [Net.Http.HttpMethod]::Get : [Net.Http.HttpMethod]::Put
         $request = [Net.Http.HttpRequestMessage]::new($method, "$($Store.Endpoint)/runs/$($Store.Key).json")
         $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $plainToken)
         $plainToken = $null
@@ -203,8 +203,8 @@ function Invoke-HciImageReceiptRequest {
         $request.Headers.Add('x-ms-date', [datetime]::UtcNow.ToString('R', [Globalization.CultureInfo]::InvariantCulture))
         $request.Headers.Add('x-ms-client-request-id', [guid]::NewGuid().ToString('D'))
         if ($Operation -eq 'Create') { $request.Headers.Add('If-None-Match', '*') }
-        else { $request.Headers.Add('If-Match', $ETag) }
-        if ($Operation -ne 'Read') {
+        elseif ($Operation -ne 'Open') { $request.Headers.Add('If-Match', $ETag) }
+        if ($Operation -notin @('Read', 'Open')) {
             $bytes = [Text.Encoding]::UTF8.GetBytes([pscredential]::new('receipt', $Body).GetNetworkCredential().Password)
             if ($bytes.Length -gt 65536) { throw 'Receipt exceeds the bounded payload size.' }
             $request.Content = [Net.Http.ByteArrayContent]::new($bytes)
@@ -212,7 +212,7 @@ function Invoke-HciImageReceiptRequest {
             $request.Headers.Add('x-ms-blob-type', 'BlockBlob')
         }
         $response = $client.SendAsync($request).GetAwaiter().GetResult()
-        $expectedStatus = $Operation -eq 'Read' ? 200 : 201
+        $expectedStatus = $Operation -in @('Read', 'Open') ? 200 : 201
         if ([int] $response.StatusCode -ne $expectedStatus) {
             throw "Receipt $Operation returned HTTP $([int] $response.StatusCode)."
         }
@@ -221,7 +221,7 @@ function Invoke-HciImageReceiptRequest {
             throw 'The receipt ETag changed or is missing.'
         }
         $result = @{ ETag = $responseETag }
-        if ($Operation -eq 'Read') {
+        if ($Operation -in @('Read', 'Open')) {
             $content = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
             if ([string]::IsNullOrWhiteSpace($content) -or [Text.Encoding]::UTF8.GetByteCount($content) -gt 65536) {
                 throw 'The receipt body is empty or exceeds its bounded payload size.'
@@ -282,7 +282,17 @@ function New-HciImageReceipt {
     $body = ConvertTo-HciPrivateValue $json
     $confirmed = $null
     try {
-        $created = Invoke-HciImageReceiptRequest -Store $Store -Operation Create -Body $body
+        try {
+            $created = Invoke-HciImageReceiptRequest -Store $Store -Operation Create -Body $body
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 409') { throw }
+            $existing = Invoke-HciImageReceiptRequest -Store $Store -Operation Open
+            try {
+                $created = @{ ETag = $existing.ETag }
+            } finally {
+                if ($existing.Body -is [securestring]) { $existing.Body.Dispose() }
+            }
+        }
         $confirmed = Confirm-HciImageReceipt -Store $Store -ETag $created.ETag -Hash (Get-HciEnvironmentKey -Value $json)
         $record = ConvertFrom-HciPrivateJson -Value $confirmed
         if ($record.state -cne 'Pending') { throw 'The HCI receipt is not the newly created Pending record.' }

@@ -44,6 +44,10 @@ fixes the resource identities, original run and absolute deadline across jobs.
 Recorded Retry-After boundary from the preceding observation job. Observe cannot
 poll before this time or the original receipt's boundary.
 
+.PARAMETER BeforeImageSubmission
+Optional callback invoked exactly after template preparation and immediately
+before the image-template POST request. A failed callback prevents submission.
+
 .EXAMPLE
 . .\Invoke-HciHostImageBuild.ps1 -BuildLocation australiaeast -ReplicationRegions australiaeast -ImageTemplateName hci-host-image-builder-australiaeast
 
@@ -136,6 +140,10 @@ param (
 
     [Parameter()]
     [datetimeoffset] $BuildDeadlineUtc,
+
+    [Parameter()]
+    [scriptblock] $BeforeImageSubmission,
+
     [Parameter()]
     [bool] $UseScopedContributorRole = $false
 )
@@ -377,6 +385,9 @@ try {
         }
         $runUri = ConvertTo-HciPrivateValue "https://management.azure.com$imageTemplateResourceId/run?api-version=$imageTemplateApiVersion"
         try {
+            if ($null -ne $BeforeImageSubmission) {
+                & $BeforeImageSubmission
+            }
             $runResponse = Invoke-HciImageOperationRequest -Method POST -Uri $runUri
         } finally {
             $runUri.Dispose()
