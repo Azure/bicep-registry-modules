@@ -966,7 +966,10 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:deleted.Count | Should -Be 0
     }
 
-    It 'Observes abandoned foundation submission before taking over the old owner' {
+    It 'Observes abandoned foundation submission to terminal <terminalState> before taking over the old owner' -ForEach @(
+        @{ terminalState = 'Succeeded' }
+        @{ terminalState = 'Failed' }
+    ) {
         $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
         $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
         Add-Registry -State Preparing -ImageState Ready -FoundationState Submitting
@@ -974,12 +977,13 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Add-ReadyFoundation
         $oldOwner = 'd' * 64
         $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(-1).ToString('o')
         $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Running'
-        Mock Wait-HciEnvironmentFoundation { throw 'The abandoned foundation is still running.' }
 
         { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
                 -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
-            Should -Throw '*still running*'
+            Should -Throw '*nonterminal*'
 
         $tags = $script:resources[$context.GroupIds.control].tags
         $tags['avm-active-owner'] | Should -Be $oldOwner
@@ -987,10 +991,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-foundation-state'] | Should -Be 'Running'
         $script:deleted.Count | Should -Be 0
 
-        Mock Wait-HciEnvironmentFoundation {
-            param($Context)
-            Set-HciEnvironmentState -Context $Context -Values @{ 'avm-foundation-state' = 'Provisioned' }
-        }
+        $script:resources[$context.DeploymentResourceId].properties.provisioningState = $terminalState
         Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
             -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true
 
@@ -1000,6 +1001,28 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-foundation-state'] | Should -Be 'None'
         @($script:deleted) | Should -Be @($context.GroupIds.foundation)
         $script:resources.ContainsKey($external) | Should -BeTrue
+    }
+
+    It 'Rejects an abandoned foundation Running operation with a different correlation ID' {
+        $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
+        $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
+        Add-Registry -State Preparing -ImageState Ready -FoundationState Running
+        Add-ReadyImage
+        Add-ReadyFoundation
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+            '66666666-6666-6666-6666-666666666666'
+        $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Succeeded'
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*does not match the recorded operation*'
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $oldOwner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $script:deleted.Count | Should -Be 0
     }
 
     It 'Observes abandoned image <imageState> before taking over the old owner' -ForEach @(
@@ -1036,6 +1059,51 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -Be $context.Owner
         $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Preparing'
         $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be 'Submitting'
+    }
+
+    It 'Recovers a proven pre-submission image state without an ambiguous ARM 404' {
+        Add-Registry -State Preparing -ImageState Submitting -FoundationState Ready
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(-1).ToString('o')
+        $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = 'NotStarted'
+        Add-ReceiptStore
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -RunIdentity 'offline/repository|123' -ReceiptStorageAccountName 'sthcircpabcdefghijklm' `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*Unexpected image deployment*'
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $context.Owner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-image-state'] | Should -Be 'Submitting'
+        $tags['avm-image-submission-state'] | Should -Be 'MayBeSubmitted'
+    }
+
+    It 'Rejects a missing image resource when pre-submission was not durably proven' -ForEach @(
+        @{ marker = $null }
+        @{ marker = 'MayBeSubmitted' }
+        @{ marker = 'Submitted' }
+    ) {
+        Add-Registry -State Preparing -ImageState Submitting -FoundationState Ready
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        if ($null -ne $marker) {
+            $script:resources[$context.GroupIds.control].tags['avm-image-submission-state'] = $marker
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*durable pre-submission evidence*'
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $oldOwner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-image-state'] | Should -Be 'Submitting'
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
     It 'Recovers abandoned Preparing ownership only after Re-create lease proof' {
