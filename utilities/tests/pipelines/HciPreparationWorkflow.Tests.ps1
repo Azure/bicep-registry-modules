@@ -226,6 +226,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $consumerSteps = @($consumer.jobs.job_module_deploy_validation.steps)
         $consumerLease = @($consumerSteps | Where-Object uses -EQ $actionRef)
         @($consumerLease.with.operation) | Should -Be @('status', 'acquire', 'release')
+        ($consumerSteps | Where-Object id -EQ 'hci-lease-acquire').with.operation | Should -Be 'acquire'
         $consumerStatus = $consumerSteps | Where-Object id -EQ 'hci-lease-status'
         $consumerStatus.with.mode | Should -Be 'consumer'
         $consumerStatus.if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
@@ -238,11 +239,46 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $consumerPreflight.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
         $consumerRelease = $consumerLease[-1]
         $consumerRelease.with.cleanupConfirmed | Should -Be 'true'
-        $consumerRelease.if | Should -Be '${{ success() && steps.hci-consumer.outcome == ''success'' }}'
+        $consumerRelease.if | Should -Match 'steps\.hci-consumer-complete\.outcome.*success'
+        $consumerRelease.if | Should -Match 'steps\.hci-initializer-lease\.outputs\.release.*true'
+        $initializerRelease = $consumerSteps | Where-Object id -EQ 'hci-initializer-lease'
+        $initializerRelease.if | Should -Match "steps\.hci-lease-acquire\.outcome == 'success'"
+        $initializerRelease.if | Should -Match "steps\.hci-consumer\.outcome == 'failure'"
         [array]::IndexOf($consumerSteps, $consumerLease[1]) |
             Should -BeLessThan ([array]::IndexOf($consumerSteps, ($consumerSteps | Where-Object id -EQ hci-consumer)))
         [array]::IndexOf($consumerSteps, ($consumerSteps | Where-Object name -EQ 'Release only a successfully cleaned test environment')) |
             Should -BeLessThan ([array]::IndexOf($consumerSteps, $consumerRelease))
+        ($consumerSteps | Where-Object name -EQ 'Release only a successfully cleaned test environment').id |
+            Should -Be 'hci-consumer-complete'
+
+        $savedContextFile = $env:CONTEXT_FILE
+        $savedOutputFile = $env:GITHUB_OUTPUT
+        try {
+            $contextFile = Join-Path $TestDrive 'initializer-context.json'
+            $outputFile = Join-Path $TestDrive 'initializer-output.txt'
+            $env:CONTEXT_FILE = $contextFile
+            $env:GITHUB_OUTPUT = $outputFile
+            . ([scriptblock]::Create($initializerRelease.run))
+            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
+
+            @{} | ConvertTo-Json | Set-Content -LiteralPath $contextFile
+            Remove-Item -LiteralPath $outputFile
+            . ([scriptblock]::Create($initializerRelease.run))
+            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
+
+            @{ EnvironmentAcquireAttempted = $true } | ConvertTo-Json | Set-Content -LiteralPath $contextFile
+            Remove-Item -LiteralPath $outputFile
+            . ([scriptblock]::Create($initializerRelease.run))
+            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=false'
+
+            '{invalid' | Set-Content -LiteralPath $contextFile
+            Remove-Item -LiteralPath $outputFile
+            . ([scriptblock]::Create($initializerRelease.run))
+            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
+        } finally {
+            $env:CONTEXT_FILE = $savedContextFile
+            $env:GITHUB_OUTPUT = $savedOutputFile
+        }
 
         $history = Get-Content (Join-Path $workflowRoot 'platform.deployment.history.cleanup.yml') -Raw | ConvertFrom-Yaml
         $historySteps = @($history.jobs.job_cleanup_reserved_deployments.steps)

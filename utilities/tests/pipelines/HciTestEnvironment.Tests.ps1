@@ -951,7 +951,55 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
     It 'Blocks teardown while the environment is not idle' {
         Add-Registry -State InUse -FoundationState Ready
-        { Stop-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*idle environment*'
+        { Stop-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw '*idle state*'
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
+    It 'Resumes teardown for the same owner after some exact groups were deleted' {
+        Add-Registry -State TearingDown -ImageState Ready -FoundationState Ready
+        Add-ReadyImage
+        $script:resources.Remove($context.GroupIds.foundation)
+
+        $status = Stop-HciEnvironment -Context $context -Maintenance:$true
+
+        $status.State | Should -Be 'Down'
+        @($script:deleted | Sort-Object) | Should -Be @($context.OwnedGroupIds | Where-Object { $_ -ne $context.GroupIds.foundation } | Sort-Object)
+        foreach ($id in $context.OwnedGroupIds) { $script:resources.ContainsKey($id) | Should -BeFalse }
+        Should -Invoke Update-AzTag -Times 1 -Exactly -ParameterFilter { $Tag['avm-state'] -ceq 'Down' }
+    }
+
+    It 'Returns idempotently when Down and all exact groups are already absent' {
+        Add-Registry -State Down -ImageState None -FoundationState None
+        foreach ($id in $context.OwnedGroupIds) { $script:resources.Remove($id) }
+
+        $status = Stop-HciEnvironment -Context $context -Maintenance:$true
+
+        $status.State | Should -Be 'Down'
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
+    It 'Rejects Down completion when an exact owned group still exists' {
+        Add-Registry -State Down -ImageState None -FoundationState None
+        $script:resources.Remove($context.GroupIds.image)
+        $script:resources.Remove($context.GroupIds.staging)
+
+        { Stop-HciEnvironment -Context $context -Maintenance:$true } |
+            Should -Throw '*registered owned groups*'
+
+        $script:resources.ContainsKey($context.GroupIds.foundation) | Should -BeTrue
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
+    It 'Rejects teardown resume from a different owner' {
+        Add-Registry -State TearingDown -ImageState Ready -FoundationState Ready
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+
+        { Stop-HciEnvironment -Context $context -Maintenance:$true } |
+            Should -Throw '*same owner resuming*'
+
         $script:deleted.Count | Should -Be 0
         Should -Invoke Update-AzTag -Times 0 -Exactly
     }
@@ -1528,6 +1576,36 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Test-Path (Join-Path $runnerTemp 'avm-hci-test-context.json') | Should -BeFalse
             $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Idle'
             Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Validates generated overrides before marking the fixture InUse' {
+            Add-Registry -State Idle -FoundationState Ready
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $script:consumerDefinitions.resourceGroupName = @{ type = 'int' }
+
+            { Initialize-HciTestConsumer @consumerInput } | Should -Throw '*type*int*'
+
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Idle'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -BeNullOrEmpty
+            $contextFile = Join-Path $runnerTemp 'avm-hci-test-context.json'
+            $contextFile | Should -Exist
+            $savedContext = Get-Content -LiteralPath $contextFile -Raw | ConvertFrom-Json -AsHashtable
+            $savedContext.EnvironmentAcquireAttempted | Should -BeFalse
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Marks an ownership acquisition attempt before calling Enter-HciEnvironmentTest' {
+            Add-Registry -State Idle -FoundationState Ready
+            Add-ReadyImage
+            Add-ReadyFoundation
+            Mock Enter-HciEnvironmentTest { throw 'Uncertain fixture acquisition.' }
+
+            { Initialize-HciTestConsumer @consumerInput } | Should -Throw '*Uncertain fixture acquisition*'
+
+            $savedContext = Get-Content -LiteralPath (Join-Path $runnerTemp 'avm-hci-test-context.json') -Raw |
+                ConvertFrom-Json -AsHashtable
+            $savedContext.EnvironmentAcquireAttempted | Should -BeTrue
         }
 
         It 'Rejects a Down fixture during preflight without acquiring or writing consumer state' {

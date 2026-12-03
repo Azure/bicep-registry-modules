@@ -127,6 +127,7 @@ jobs:
           blobName: ${{ fromJson(inputs.testCase).environmentConcurrencyGroup }}
           mode: consumer
       - name: "Acquire the shared environment lease"
+        id: hci-lease-acquire
         if: ${{ !fromJson(inputs.testCase).e2eIgnore }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@f4bb01dbcefddc37d39dfdcd24297d1e3e775e9c
         with:
@@ -182,6 +183,7 @@ jobs:
           VALIDATE_SUBSCRIPTION_ID: ${{ vars.VALIDATE_SUBSCRIPTION_ID || secrets.VALIDATE_SUBSCRIPTION_ID }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
       - name: "Release only a successfully cleaned test environment"
+        id: hci-consumer-complete
         if: ${{ (success() || failure()) && steps.hci-consumer.outcome == 'success' }}
         uses: azure/powershell@53dd145408794f7e80f97cfcca04155c85234709 # v2
         env:
@@ -194,8 +196,26 @@ jobs:
             . (Join-Path $env:GITHUB_WORKSPACE 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciTestConsumer.ps1')
             Complete-HciTestConsumer -ContextFile (Join-Path $env:RUNNER_TEMP 'avm-hci-test-context.json') `
               -DeploymentOutcome $env:DEPLOYMENT_OUTCOME -CleanupStatus $env:CLEANUP_STATUS
+      - name: "Decide whether an initializer failure changed fixture ownership"
+        id: hci-initializer-lease
+        if: ${{ always() && steps.hci-lease-acquire.outcome == 'success' && steps.hci-consumer.outcome == 'failure' }}
+        shell: pwsh
+        env:
+          CONTEXT_FILE: ${{ runner.temp }}/avm-hci-test-context.json
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = $true
+          if (Test-Path -LiteralPath $env:CONTEXT_FILE -PathType Leaf) {
+            try {
+              $context = Get-Content -LiteralPath $env:CONTEXT_FILE -Raw | ConvertFrom-Json -AsHashtable
+              $release = $context.EnvironmentAcquireAttempted -ne $true
+            } catch {
+              $release = $true
+            }
+          }
+          "release=$($release.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: "Release the shared environment lease"
-        if: ${{ success() && steps.hci-consumer.outcome == 'success' }}
+        if: ${{ always() && steps.hci-lease-acquire.outcome == 'success' && ((steps.hci-consumer.outcome == 'success' && steps.hci-consumer-complete.outcome == 'success') || steps.hci-initializer-lease.outputs.release == 'true') }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@f4bb01dbcefddc37d39dfdcd24297d1e3e775e9c
         with:
           operation: release

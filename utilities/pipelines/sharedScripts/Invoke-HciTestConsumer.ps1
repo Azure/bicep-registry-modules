@@ -3,6 +3,24 @@
 . (Join-Path $PSScriptRoot 'Get-ModuleDeploymentData.ps1')
 . (Join-Path $PSScriptRoot '..' 'e2eValidation' 'resourceRemoval' 'helper' 'Remove-Deployment.ps1')
 
+function Write-HciConsumerContext {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [string] $Path,
+        [Parameter(Mandatory)] [hashtable] $Context
+    )
+
+    $temporaryPath = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        $Context | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $temporaryPath -Encoding utf8NoBOM
+        [IO.File]::Move($temporaryPath, $Path, $true)
+    } finally {
+        if (Test-Path -LiteralPath $temporaryPath -PathType Leaf) {
+            Remove-Item -LiteralPath $temporaryPath -Force
+        }
+    }
+}
+
 function Initialize-HciTestConsumer {
     [CmdletBinding()]
     param (
@@ -72,13 +90,17 @@ function Initialize-HciTestConsumer {
         throw 'Reserved Azure Local tests cannot override their per-run disposable resource group.'
     }
     $context.TestResourceGroupId = "/subscriptions/$($context.SubscriptionId)/resourceGroups/$testGroupName"
+    try {
+        $result = Get-HciEnvironmentReadiness -Context $context -ImageOnly:$imageOnly
+    } catch [System.Management.Automation.RuntimeException] {
+        throw [System.InvalidOperationException]::new(
+            "The shared Azure Local environment cannot be used. Run the dedicated setup workflow [platform.hci.prepare.yml] after resolving this state: $($_.Exception.Message)",
+            $_.Exception
+        )
+    }
     if ($PreflightOnly) {
-        $null = Get-HciEnvironmentReadiness -Context $context -ImageOnly:$imageOnly
         return
     }
-    $context | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $contextFile -Encoding utf8NoBOM
-
-    $result = Enter-HciEnvironmentTest -Context $context -ImageOnly:$imageOnly
     $overrides = @{ resourceGroupName = $testGroupName }
     if ($definitions.ContainsKey('hciHostImageReferenceId')) {
         $overrides.hciHostImageReferenceId = $result.ImageVersionResourceId
@@ -94,9 +116,14 @@ function Initialize-HciTestConsumer {
         parameterOverrides = $overrides
         protectedResourceIds = @($context.GroupIds.control) + $context.OwnedGroupIds + @($context.ImageVersionResourceId)
     } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $dataFile -Encoding utf8NoBOM
+    $context.EnvironmentAcquireAttempted = $false
+    Write-HciConsumerContext -Path $contextFile -Context $context
     $data = Get-ModuleDeploymentData -FilePath $dataFile
     $null = Resolve-ModuleDeploymentParameterOverride -ParameterOverrides $data.ParameterOverrides `
         -TemplateParameters $definitions -TemplateDefinitions ($template.definitions ?? @{})
+    $context.EnvironmentAcquireAttempted = $true
+    Write-HciConsumerContext -Path $contextFile -Context $context
+    $null = Enter-HciEnvironmentTest -Context $context -ImageOnly:$imageOnly
 }
 
 function Complete-HciTestConsumer {

@@ -970,17 +970,32 @@ function Stop-HciEnvironment {
     }
     $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
     if ($null -eq $registry) { throw 'The reserved environment has not been set up.' }
-    if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
-        throw 'Teardown requires an idle environment with no active consumer or lifecycle operation.'
+    if ($registry.tags['avm-state'] -ceq 'Down') {
+        if ($registry.tags['avm-active-owner']) {
+            throw 'Down environment state still has an active owner; teardown completion is uncertain.'
+        }
+        foreach ($id in $Context.OwnedGroupIds) {
+            if ($null -ne (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound)) {
+                throw 'Down environment state still has registered owned groups; teardown will not be treated as complete.'
+            }
+        }
+        return Get-HciEnvironmentStatus -Context $Context
+    }
+    $canResume = $registry.tags['avm-state'] -ceq 'TearingDown' -and
+        $registry.tags['avm-active-owner'] -ceq $Context.Owner
+    if (-not $canResume -and ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner'])) {
+        throw 'Teardown requires idle state or the exact same owner resuming teardown.'
     }
     if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Acquire the idle environment and tear down its exact registered owned groups')) {
         throw 'Environment teardown was not performed.'
     }
-    Set-HciEnvironmentState -Context $Context -Acquire -Values @{
-        'avm-active-owner' = $Context.Owner
-        'avm-state' = 'TearingDown'
+    if (-not $canResume) {
+        Set-HciEnvironmentState -Context $Context -Acquire -Values @{
+            'avm-active-owner' = $Context.Owner
+            'avm-state' = 'TearingDown'
+        }
     }
-    Remove-HciOwnedResourceGroup -Context $Context
+    Remove-HciOwnedResourceGroup -Context $Context -AllowMissing
     Set-HciEnvironmentState -Context $Context -Values @{
         'avm-state' = 'Down'
         'avm-active-owner' = ''
