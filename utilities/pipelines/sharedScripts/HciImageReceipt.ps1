@@ -127,9 +127,9 @@ function Get-HciImageReceiptContext {
     )
 
     if ($StorageAccountName -cnotmatch '^sthcircp[a-z0-9]{13}$' -or
-        $RunIdentity -cnotmatch '^[^|]+\|[1-9][0-9]*\|[1-9][0-9]*$' -or
+        $RunIdentity -cnotmatch '^[^|]+\|[1-9][0-9]*(?:\|[1-9][0-9]*)?$' -or
         $SourceCommit -cnotmatch '^[a-f0-9]{40}$') {
-        throw 'Configure the separate HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT binding and use an explicit workflow run/attempt before starting an image.'
+        throw 'Configure the separate HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT binding and use an explicit workflow run identity before starting an image.'
     }
     $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
     $generation = $registry.tags['avm-generation']

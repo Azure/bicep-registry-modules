@@ -67,13 +67,35 @@ log 'Waiting up to two hours for HCI Arc Machine extensions to be installed...'
 $requiredExtensionTypes = @('TelemetryAndDiagnostics', 'DeviceManagementExtension', 'LcmController', 'EdgeRemoteSupport')
 $edgeDeviceRequestTimes = @{}
 
+Function Test-HciEdgeDeviceRequestNeeded {
+    Param (
+        [Parameter(Mandatory)]
+        [string[]]$RequiredExtensionTypes,
+
+        [object[]]$Extensions = @(),
+
+        [Parameter(Mandatory)]
+        [bool]$Due
+    )
+
+    $presentTypes = @($RequiredExtensionTypes | Where-Object { $Extensions.MachineExtensionType -contains $_ })
+    $failedTypes = @($Extensions | Where-Object {
+            $_.MachineExtensionType -in $RequiredExtensionTypes -and $_.ProvisioningState -eq 'Failed'
+        })
+    return $Due -and (
+        $presentTypes.Count -lt $RequiredExtensionTypes.Count -or $failedTypes.Count -gt 0
+    )
+}
+
 # On 24H2 and later images, Arc initialization leaves the node extensions to the edge device resource, which the
 # Azure Stack HCI resource provider reconciles. Create it when no extension arrived, and again when it failed, for
 # example while new role assignments propagate. The cluster module later updates the same resource.
 Function Initialize-EdgeDevice {
     Param (
         [Parameter(Mandatory)]
-        [object]$ArcMachine
+        [object]$ArcMachine,
+
+        [switch]$Force
     )
 
     $path = "$($ArcMachine.Id)/providers/Microsoft.AzureStackHCI/edgeDevices/default?api-version=2026-10-01"
@@ -81,7 +103,7 @@ Function Initialize-EdgeDevice {
         $current = Invoke-AzRestMethod -Method GET -Path $path
         If ($current.StatusCode -eq 200) {
             $state = ($current.Content | ConvertFrom-Json).properties.provisioningState
-            If ($state -ne 'Failed') {
+            If ($state -ne 'Failed' -and -not $Force) {
                 log "Edge device of HCI Arc Machine '$($ArcMachine.Name)' is in state '$state'"
                 return
             }
@@ -102,13 +124,11 @@ while (!$allExtensionsReady -and $timer.Elapsed.TotalMinutes -lt 120) {
     foreach ($arcMachine in $arcMachines) {
         $extensions = Get-AzConnectedMachineExtension -ResourceGroupName $resourceGroupName -MachineName $arcMachine.Name
         if ($ensureEdgeDevices -eq 'True' -and $timer.Elapsed.TotalMinutes -ge 5) {
-            $presentTypes = @($requiredExtensionTypes | Where-Object { $extensions.MachineExtensionType -contains $_ })
-            $failedTypes = @($extensions | Where-Object { $_.MachineExtensionType -in $requiredExtensionTypes -and $_.ProvisioningState -eq 'Failed' })
             $requested = $edgeDeviceRequestTimes.ContainsKey($arcMachine.Name)
             $due = !$requested -or ($timer.Elapsed.TotalMinutes - $edgeDeviceRequestTimes[$arcMachine.Name]) -ge 5
-            # request first only when no extension arrived on its own, then repeat while extensions are missing or failed
-            if ($due -and ($presentTypes.Count -eq 0 -or ($requested -and ($presentTypes.Count -lt $requiredExtensionTypes.Count -or $failedTypes.Count -gt 0)))) {
-                Initialize-EdgeDevice -ArcMachine $arcMachine
+            if (Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $requiredExtensionTypes `
+                    -Extensions $extensions -Due $due) {
+                Initialize-EdgeDevice -ArcMachine $arcMachine -Force
                 $edgeDeviceRequestTimes[$arcMachine.Name] = $timer.Elapsed.TotalMinutes
             }
         }

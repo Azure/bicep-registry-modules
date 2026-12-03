@@ -310,7 +310,7 @@ Describe 'Test subscription workflow integration' {
                 $groupBindings++
             }
         }
-        $poolBindings | Should -Be 15
+        $poolBindings | Should -Be 16
         $groupBindings | Should -Be 6
     }
 

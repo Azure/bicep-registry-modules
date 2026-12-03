@@ -68,7 +68,7 @@
                 throw 'Bootstrap requires the exact configured workflow client ID.'
             }
             return Initialize-HciEnvironmentBootstrap -Context $context -ClientId $ClientId `
-                -StorageAccountName $ReceiptStorageAccountName -Maintenance:$Maintenance
+                -StorageAccountName $ReceiptStorageAccountName -Recreate:$Recreate -Maintenance:$Maintenance
         }
         'Begin' {
             Start-HciEnvironmentPreparation -Context $context -SourceCommit $SourceCommit -RunIdentity $RunIdentity `

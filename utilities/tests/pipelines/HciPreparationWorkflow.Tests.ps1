@@ -65,7 +65,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'subscriptionIndex')
         $consumer.jobs.Keys | Should -Not -Contain 'job_prepare_environment'
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
-        $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && env.HCI_STAGE == ''Begin'' }}'
+        $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
     }
 
@@ -169,7 +169,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('Invoke-HciPreparationStep -Stage $env:HCI_STAGE'))
         $invoke.with.inlineScript | Should -Match ([regex]::Escape("-ModulePath 'avm/res/azure-stack-hci/logical-network'"))
         $invoke.with.inlineScript | Should -Match 'git rev-parse HEAD'
-        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}|${{ github.run_attempt }}'
+        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
         $invoke.env.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT | Should -Be '${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}'
         $invoke.env.CI_KEY_VAULT_NAME | Should -Be '${{ vars.CI_KEY_VAULT_NAME }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'))
@@ -211,10 +211,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $postBootstrap = $lifecycleLeaseSteps | Where-Object { $_.if -Match "HCI_STAGE == 'Bootstrap'" }
         $postBootstrap.with.mode | Should -Be 'lifecycle'
         $postBootstrap.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
+        $postBootstrap.with.refreshGeneration | Should -Be 'true'
         $lifecycleRefresh = $lifecycleLeaseSteps | Where-Object { $_.with.refreshGeneration -ceq 'true' }
-        $lifecycleRefresh.with.ownerHash | Should -Be '${{ steps.subscription.outputs.ownerHash }}'
-        $lifecycleRefresh.if | Should -Match "HCI_STAGE == 'Begin'"
-        $lifecycleRefresh.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
+        $lifecycleRefresh.Count | Should -Be 3
+        $lifecycleRefresh | ForEach-Object {
+            $_.with.ownerHash | Should -Be '${{ steps.subscription.outputs.ownerHash }}'
+            $_.with.mode | Should -Be 'lifecycle'
+        }
+        @($lifecycleRefresh | Where-Object { $_.if -Match "HCI_STAGE == 'Begin'" }).Count | Should -Be 1
         $lifecycleRelease = $lifecycleLeaseSteps | Where-Object { $_.with.operation -ceq 'release' }
         $lifecycleRelease.with.cleanupConfirmed | Should -Be 'true'
         $lifecycleRelease.with.mode | Should -Be 'lifecycle'
@@ -226,6 +230,12 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $consumerStatus.with.mode | Should -Be 'consumer'
         $consumerStatus.if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
         $consumerLease[1].if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
+        $consumerPreflight = $consumerSteps | Where-Object name -EQ 'Preflight the prepared environment before acquiring the lease'
+        $consumerPreflight.if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
+        $consumerPreflight.with.inlineScript | Should -Match '-PreflightOnly'
+        [array]::IndexOf($consumerSteps, $consumerPreflight) |
+            Should -BeLessThan ([array]::IndexOf($consumerSteps, $consumerStatus))
+        $consumerPreflight.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
         $consumerRelease = $consumerLease[-1]
         $consumerRelease.with.cleanupConfirmed | Should -Be 'true'
         $consumerRelease.if | Should -Be '${{ success() && steps.hci-consumer.outcome == ''success'' }}'
@@ -506,6 +516,46 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $cluster.properties.template.parameters.clusterADName.maxLength | Should -Be 15
         @($cluster.properties.parameters.Keys) | Should -Not -Contain 'clusterADName'
         $environment.clusterName.Length | Should -BeLessOrEqual 15
+    }
+
+    It 'Requests edge devices for partial or failed extension sets, not only an empty set' {
+        $scriptPath = Join-Path $RepoRootPath 'utilities' 'e2e-template-assets' 'module-specific' 'azure-stack-hci' 'azureStackHCIHost' 'scripts' 'hciHostStage7.ps1'
+        $tokens = $null
+        $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref] $tokens, [ref] $errors)
+        $errors | Should -BeNullOrEmpty
+        $functionAst = $ast.Find({
+                param($node)
+                $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+                $node.Name -ceq 'Test-HciEdgeDeviceRequestNeeded'
+            }, $true)
+        $functionAst | Should -Not -BeNullOrEmpty
+        . ([scriptblock]::Create($functionAst.Extent.Text))
+        $initializeAst = $ast.Find({
+                param($node)
+                $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+                $node.Name -ceq 'Initialize-EdgeDevice'
+            }, $true)
+        $initializeAst | Should -Not -BeNullOrEmpty
+        $required = @('TelemetryAndDiagnostics', 'DeviceManagementExtension', 'LcmController', 'EdgeRemoteSupport')
+        $succeeded = @($required | ForEach-Object {
+                [pscustomobject]@{ MachineExtensionType = $_; ProvisioningState = 'Succeeded' }
+            })
+
+        Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $required -Extensions @() -Due $true |
+            Should -BeTrue
+        Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $required -Extensions $succeeded[0..1] -Due $true |
+            Should -BeTrue
+        $failed = @($succeeded | ForEach-Object { $_ | Select-Object * })
+        $failed[2].ProvisioningState = 'Failed'
+        Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $required -Extensions $failed -Due $true |
+            Should -BeTrue
+        Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $required -Extensions $succeeded -Due $true |
+            Should -BeFalse
+        Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $required -Extensions $succeeded[0..1] -Due $false |
+            Should -BeFalse
+        $initializeAst.Body.Extent.Text | Should -Match "if.*-not.*Force"
+        $initializeAst.Body.Extent.Text | Should -Match 'Invoke-AzRestMethod -Method PUT'
     }
 
     It 'Keeps the foundation host from installing updates and restarting in a maintenance window' {

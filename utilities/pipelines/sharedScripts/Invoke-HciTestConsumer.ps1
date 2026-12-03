@@ -15,7 +15,8 @@ function Initialize-HciTestConsumer {
         [Parameter(Mandatory)] [string] $RunnerTempPath,
         [string] $GitHubVariables = '{}',
         [string] $GitHubSecrets = '{}',
-        [string] $KeyVaultName
+        [string] $KeyVaultName,
+        [switch] $PreflightOnly
     )
 
     if ($TestCase.e2eIgnore -eq $true) { throw 'An ignored test cannot acquire shared environment ownership.' }
@@ -71,6 +72,10 @@ function Initialize-HciTestConsumer {
         throw 'Reserved Azure Local tests cannot override their per-run disposable resource group.'
     }
     $context.TestResourceGroupId = "/subscriptions/$($context.SubscriptionId)/resourceGroups/$testGroupName"
+    if ($PreflightOnly) {
+        $null = Get-HciEnvironmentReadiness -Context $context -ImageOnly:$imageOnly
+        return
+    }
     $context | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $contextFile -Encoding utf8NoBOM
 
     $result = Enter-HciEnvironmentTest -Context $context -ImageOnly:$imageOnly

@@ -72,7 +72,7 @@ jobs:
           MODULE_PATH: ${{ inputs.modulePath }}
           TEST_CASE: ${{ inputs.testCase }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
-          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}|${{ github.run_attempt }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
           HCI_LOG_MASKS: ${{ secrets.HCI_LOG_MASKS }}
@@ -94,6 +94,27 @@ jobs:
           tenant-id: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           subscription-id: ${{ steps.subscription.outputs.subscriptionId }}
           enable-AzPSSession: true
+      - name: "Preflight the prepared environment before acquiring the lease"
+        if: ${{ !fromJson(inputs.testCase).e2eIgnore }}
+        uses: azure/powershell@53dd145408794f7e80f97cfcca04155c85234709 # v2
+        env:
+          MODULE_PATH: ${{ inputs.modulePath }}
+          TEST_CASE: ${{ inputs.testCase }}
+          TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
+          VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
+          AVM_CI_VARIABLES: ${{ toJSON(vars) }}
+          AVM_CI_SECRETS: ${{ toJSON(secrets) }}
+        with:
+          azPSVersion: "latest"
+          inlineScript: |
+            $ErrorActionPreference = 'Stop'
+            . (Join-Path $env:GITHUB_WORKSPACE 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciTestConsumer.ps1')
+            Initialize-HciTestConsumer -RepoRootPath $env:GITHUB_WORKSPACE -ModulePath $env:MODULE_PATH `
+              -TestCase (ConvertFrom-Json $env:TEST_CASE -AsHashtable) -TestSubscriptionIds $env:TEST_SUBSCRIPTION_IDS `
+              -TenantId $env:VALIDATE_TENANT_ID -RunIdentity $env:HCI_RUN_IDENTITY -RunnerTempPath $env:RUNNER_TEMP `
+              -GitHubVariables $env:AVM_CI_VARIABLES -GitHubSecrets $env:AVM_CI_SECRETS -KeyVaultName $env:CI_KEY_VAULT_NAME `
+              -PreflightOnly
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
         if: ${{ !fromJson(inputs.testCase).e2eIgnore }}
@@ -126,7 +147,7 @@ jobs:
           TEST_CASE: ${{ inputs.testCase }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
-          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}|${{ github.run_attempt }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           AVM_CI_VARIABLES: ${{ toJSON(vars) }}
           AVM_CI_SECRETS: ${{ toJSON(secrets) }}
         with:

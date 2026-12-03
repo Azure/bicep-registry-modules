@@ -554,6 +554,70 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
+    It 'Allows explicit recreate bootstrap when control contract fingerprints are stale' {
+        $clientId = [guid] '66666666-6666-6666-6666-666666666666'
+        $principalId = [guid] '77777777-7777-7777-7777-777777777777'
+        Add-Registry -State Idle -FoundationState Ready
+        Add-ReceiptStore
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] = 'old-contract'
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] = 'old-image-key'
+        Mock Get-HciWorkflowIdentity {
+            @{ ClientId = $clientId.ToString('D'); PrincipalId = $principalId.ToString('D') }
+        }
+        Mock bicep {
+            $global:LASTEXITCODE = 0
+            @{ resources = @() } | ConvertTo-Json
+        }
+        Mock New-AzResourceGroupDeployment {
+            [pscustomobject] @{
+                ProvisioningState = 'Succeeded'
+                Outputs = @{
+                    roleAssignmentResourceId = @{ value = $script:receiptRoleAssignmentId }
+                    readerRoleAssignmentResourceId = @{ value = $script:receiptReaderRoleAssignmentId }
+                }
+            }
+        }
+
+        $status = Initialize-HciEnvironmentBootstrap -Context $context -ClientId $clientId `
+            -StorageAccountName 'sthcircpabcdefghijklm' -Recreate:$true -Maintenance:$true
+
+        $status.State | Should -Be 'Idle'
+        $status.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        Should -Invoke New-AzResourceGroupDeployment -Times 1 -Exactly
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
+    It 'Allows Bootstrap to resume the same run after interrupted preparation or recreation' {
+        $clientId = [guid] '66666666-6666-6666-6666-666666666666'
+        $principalId = [guid] '77777777-7777-7777-7777-777777777777'
+        Add-Registry -State Recreating -ImageState Ready -FoundationState Ready
+        Add-ReceiptStore
+        Mock Get-HciWorkflowIdentity {
+            @{ ClientId = $clientId.ToString('D'); PrincipalId = $principalId.ToString('D') }
+        }
+        Mock bicep {
+            $global:LASTEXITCODE = 0
+            @{ resources = @() } | ConvertTo-Json
+        }
+        Mock New-AzResourceGroupDeployment {
+            [pscustomobject] @{
+                ProvisioningState = 'Succeeded'
+                Outputs = @{
+                    roleAssignmentResourceId = @{ value = $script:receiptRoleAssignmentId }
+                    readerRoleAssignmentResourceId = @{ value = $script:receiptReaderRoleAssignmentId }
+                }
+            }
+        }
+
+        $status = Initialize-HciEnvironmentBootstrap -Context $context -ClientId $clientId `
+            -StorageAccountName 'sthcircpabcdefghijklm' -Recreate:$true -Maintenance:$true
+
+        $status.State | Should -Be 'Recreating'
+        $status.ActiveOwner | Should -Be $context.Owner
+        Should -Invoke New-AzResourceGroupDeployment -Times 1 -Exactly
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+    }
+
     It 'Refuses a persistent store bound to another identity' {
         Add-Registry -State Down -ImageState None
         Add-ReceiptStore
@@ -828,6 +892,46 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         foreach ($id in $context.OwnedGroupIds) { $script:resources.ContainsKey($id) | Should -BeTrue }
         Should -Invoke New-AzResourceGroup -Times 1 -Exactly
         $script:resources.ContainsKey($external) | Should -BeTrue
+    }
+
+    It 'Resumes recreate after partial exact-group deletion without rotating twice' {
+        $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
+        $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
+        Add-Registry -State Recreating -ImageState Ready -FoundationState Ready
+        Add-ReadyImage
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] = 'old-contract'
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] = 'old-image-key'
+        $script:resources.Remove($context.GroupIds.foundation)
+
+        Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+            -Recreate:$true -Maintenance:$true
+
+        $script:deleted.Count | Should -Be 0
+        $script:resources.ContainsKey($context.GroupIds.foundation) | Should -BeTrue
+        $script:resources.ContainsKey($external) | Should -BeTrue
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $tags['avm-contract'] | Should -Be $context.Tags['avm-contract']
+        $tags['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
+    }
+
+    It 'Resumes after generation rotation without creating another generation' {
+        Add-Registry -State Preparing -FoundationState None
+        Add-ReadyImage
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] = 'old-contract'
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] = 'old-image-key'
+
+        Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+            -Recreate:$true -Maintenance:$true
+
+        $script:resources[$context.GroupIds.control].tags['avm-generation'] |
+            Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Preparing'
+        $script:resources[$context.GroupIds.control].tags['avm-contract'] | Should -Be $context.Tags['avm-contract']
+        $script:resources[$context.GroupIds.control].tags['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
+        Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+        $script:deleted.Count | Should -Be 0
     }
 
     It 'Tears down only an idle environment and records Down' {
@@ -1197,7 +1301,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $tags = $script:resources[$context.GroupIds.control].tags
             $tags['avm-image-state'] | Should -Be 'Submitting'
             $deadline = $tags['avm-image-deadline']
-            { Start-HciEnvironmentPreparation @startInput } | Should -Throw '*not idle*'
+            Start-HciEnvironmentPreparation @startInput
             $tags['avm-image-deadline'] | Should -Be $deadline
             Should -Invoke New-AzSubscriptionDeployment -Times 1 -Exactly
             Should -Invoke Invoke-HciImageOperationRequest -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
@@ -1300,6 +1404,19 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
     }
 
+    It 'Accepts a stable workflow run identity for image receipt recovery' {
+        Add-Registry -ImageState Submitting
+        Add-ReceiptStore
+        $script:resources[$context.GroupIds.control].tags['avm-image-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+
+        $store = Get-HciImageReceiptContext -Context $context -SourceCommit ('b' * 40) `
+            -RunIdentity 'offline/repository|123' -StorageAccountName 'sthcircpabcdefghijklm'
+
+        $store.Binding.runIdentity | Should -Be 'offline/repository|123'
+        $store.Key | Should -Match '^[a-f0-9]{64}$'
+    }
+
     Context 'Dedicated test consumer boundary' {
         BeforeEach {
             $runnerTemp = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -1385,7 +1502,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         }
 
         It 'Fails a <state> environment without provisioning or acquiring ownership' -ForEach @(
-            @{ state = 'Missing' }, @{ state = 'Preparing' }, @{ state = 'InUse' }, @{ state = 'Recreating' }, @{ state = 'Unready' }
+            @{ state = 'Missing' }, @{ state = 'Down' }, @{ state = 'Preparing' }, @{ state = 'InUse' }, @{ state = 'Recreating' }, @{ state = 'Unready' }
         ) {
             if ($state -ne 'Missing') {
                 if ($state -eq 'Unready') { Add-Registry -State Idle -ImageState Running -FoundationState Ready }
@@ -1398,6 +1515,30 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
             Test-Path (Join-Path $runnerTemp 'avm-module-deployment-data.json') | Should -BeFalse
+        }
+
+        It 'Preflights the fixture without acquiring or writing consumer state' {
+            Add-Registry -State Idle -FoundationState Ready
+            Add-ReadyImage
+            Add-ReadyFoundation
+
+            Initialize-HciTestConsumer @consumerInput -PreflightOnly
+
+            Test-Path (Join-Path $runnerTemp 'avm-module-deployment-data.json') | Should -BeFalse
+            Test-Path (Join-Path $runnerTemp 'avm-hci-test-context.json') | Should -BeFalse
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Idle'
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Rejects a Down fixture during preflight without acquiring or writing consumer state' {
+            Add-Registry -State Down -FoundationState None
+            Add-ReadyImage
+
+            { Initialize-HciTestConsumer @consumerInput -PreflightOnly } | Should -Throw
+
+            Test-Path (Join-Path $runnerTemp 'avm-module-deployment-data.json') | Should -BeFalse
+            Test-Path (Join-Path $runnerTemp 'avm-hci-test-context.json') | Should -BeFalse
+            Should -Invoke Update-AzTag -Times 0 -Exactly
         }
 
         It 'Retains ownership for <case>' -ForEach @(

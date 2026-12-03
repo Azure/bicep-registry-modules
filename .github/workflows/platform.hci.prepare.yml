@@ -99,7 +99,7 @@ jobs:
         env:
           TEST_CASE: ${{ needs.job_select_subscription.outputs.testCase }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
-          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}|${{ github.run_attempt }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
           HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT: ${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -145,13 +145,14 @@ jobs:
           ownerHash: ${{ steps.subscription.outputs.ownerHash }}
           expectedGeneration: ${{ steps.hci-lease-status.outputs.fixtureGeneration }}
           mode: lifecycle
+          refreshGeneration: "true"
       - name: "Advance the recorded lifecycle operation"
         id: lifecycle
         uses: azure/powershell@53dd145408794f7e80f97cfcca04155c85234709 # v2
         env:
           TEST_CASE: ${{ needs.job_select_subscription.outputs.testCase }}
-          HCI_RECREATE: ${{ inputs.operation == 'recreate' && env.HCI_STAGE == 'Begin' }}
-          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}|${{ github.run_attempt }}
+          HCI_RECREATE: ${{ inputs.operation == 'recreate' && (env.HCI_STAGE == 'Bootstrap' || env.HCI_STAGE == 'Begin') }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
@@ -200,6 +201,7 @@ jobs:
           ownerHash: ${{ steps.subscription.outputs.ownerHash }}
           expectedGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
           mode: lifecycle
+          refreshGeneration: "true"
       - name: "Refresh the lease after generation change"
         if: ${{ env.HCI_STAGE == 'Begin' && success() }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@ed65b1e2c6168c366be694fa13fb8a07c85b1dff
