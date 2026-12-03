@@ -313,6 +313,26 @@ function Remove-HciOwnedResourceGroup {
     }
 }
 
+function Get-HciResourceGroupContentSummary {
+    <#
+    .SYNOPSIS
+    Describes what is left in a resource group by resource type and provisioning state, without resource names.
+    #>
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [string] $ResourceId)
+
+    try {
+        $response = Invoke-AzRestMethod -Method GET -Path "${ResourceId}/resources?api-version=2021-04-01&`$expand=provisioningState" -ErrorAction Stop
+        if ($response.StatusCode -ne 200) { return 'unknown' }
+        $items = @((ConvertFrom-Json -InputObject $response.Content -AsHashtable -ErrorAction Stop).value)
+    } catch {
+        return 'unknown'
+    }
+    if ($items.Count -eq 0) { return 'none' }
+    return (@($items | Group-Object { '{0} ({1})' -f $_.type, ($_.provisioningState ?? 'unknown') } | Sort-Object Name |
+                ForEach-Object { '{0} x{1}' -f $_.Name, $_.Count }) -join ', ')
+}
+
 function Reset-HciEnvironment {
     <#
     .SYNOPSIS
@@ -322,10 +342,11 @@ function Reset-HciEnvironment {
     Recovers from a failed preparation or test run, or from a changed environment contract, without operator access
     to Azure. Groups are recognised by their registered names and AVM identity tags rather than by the full contract,
     because an outdated contract is one of the states this repairs. Nothing is removed while a deployment or image
-    build is still running. Leftover test groups and the owned groups are deleted, the owned groups are re-created
-    empty, and the registry is marked idle with a new generation, so the next preparation rebuilds everything.
-    Soft-deleted test vaults are then purged where possible. The control group, and the receipt store inside it, are
-    kept. Callers must hold the shared-environment lock.
+    build is still running. Leftover test groups and the owned groups are deleted one at a time, the owned groups are
+    re-created empty, and the registry is marked idle with a new generation, so the next preparation rebuilds
+    everything. A group that an earlier reset is still deleting is waited for again, and a group that does not go away
+    in time is reported with what is left in it. Soft-deleted test vaults are then purged where possible. The control
+    group, and the receipt store inside it, are kept. Callers must hold the shared-environment lock.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param (
@@ -344,6 +365,7 @@ function Reset-HciEnvironment {
 
     $identityTags = @('lifecycle', 'avm-owner', 'avm-environment', 'avm-tenant', 'avm-subscription')
     $existing = [ordered] @{}
+    $deleting = @{}
     foreach ($id in @($Context.GroupIds.control) + @($Context.OwnedGroupIds)) {
         $group = Get-HciArmResource -ResourceId $id -ApiVersion '2024-03-01' -AllowNotFound
         if ($null -eq $group) { continue }
@@ -353,24 +375,32 @@ function Reset-HciEnvironment {
                 throw "Resource group [$id] is not owned by this Azure Local test environment (tag [$name]); reset will not touch it."
             }
         }
-        if ($group.location -cne $Context.Config.location -or $group.properties.provisioningState -cne 'Succeeded') {
+        # An owned group that an earlier reset is still deleting is waited for again instead of being refused.
+        $state = $group.properties.provisioningState
+        if ($group.location -cne $Context.Config.location -or
+            ($state -cne 'Succeeded' -and -not ($state -ceq 'Deleting' -and $id -cne $Context.GroupIds.control))) {
             throw "Resource group [$id] is not provisioned in the registered location; reset will not touch it."
         }
+        if ($state -ceq 'Deleting') { $deleting[$id] = $true }
         $existing[$id] = $group
     }
     # Test groups carry no tags; consumers name them dep-avm-hci-<first 20 characters of the owner key>.
-    $testGroupIds = @(Get-AzResourceGroup -ErrorAction Stop |
-            Where-Object { $_.ResourceGroupName -cmatch '^dep-avm-hci-[0-9a-f]{20}$' } | ForEach-Object { $_.ResourceId })
+    $testGroups = @(Get-AzResourceGroup -ErrorAction Stop | Where-Object { $_.ResourceGroupName -cmatch '^dep-avm-hci-[0-9a-f]{20}$' })
+    $testGroupIds = @($testGroups | ForEach-Object { $_.ResourceId })
+    foreach ($group in $testGroups) {
+        if ($group.ProvisioningState -ceq 'Deleting') { $deleting[$group.ResourceId] = $true }
+    }
     $ownedGroupIds = @($Context.OwnedGroupIds | Where-Object { $existing.Contains($_) })
 
     foreach ($id in @($existing.Keys) + $testGroupIds) {
+        if ($deleting.ContainsKey($id)) { continue }
         foreach ($deployment in @(Get-AzResourceGroupDeployment -ResourceGroupName ($id -split '/')[-1] -ErrorAction Stop)) {
             if ($deployment.ProvisioningState -cnotin @('Succeeded', 'Failed', 'Canceled')) {
                 throw "Resource group [$id] has an unfinished deployment; reset is blocked until it ends."
             }
         }
     }
-    if (-not $Context.ExternalImage -and $existing.Contains($Context.GroupIds.image)) {
+    if (-not $Context.ExternalImage -and $existing.Contains($Context.GroupIds.image) -and -not $deleting.ContainsKey($Context.GroupIds.image)) {
         $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId -ApiVersion '2025-10-01' -AllowNotFound
         if ($template) {
             # lastRunStatus appears only after a build has been started.
@@ -393,23 +423,29 @@ function Reset-HciEnvironment {
         $marker['avm-active-owner'] = $Context.Owner
         $null = Update-AzTag -ResourceId $Context.GroupIds.control -Operation Merge -Tag $marker -ErrorAction Stop
     }
-    # Test groups use the foundation's custom location, so they go first.
+    # Groups go one at a time in the order a recreation uses: test groups first, because they use the foundation's
+    # custom location, then foundation, image and staging, so the image template is gone before its staging group.
     $deadline = (Get-Date).ToUniversalTime().AddMinutes(120)
-    foreach ($batch in @(, $testGroupIds) + @(, $ownedGroupIds)) {
-        foreach ($id in $batch) {
+    foreach ($id in @($testGroupIds) + $ownedGroupIds) {
+        $name = ($id -split '/')[-1]
+        $started = Get-Date
+        if ($deleting.ContainsKey($id)) {
+            Write-Verbose "Waiting for resource group [$name], which an earlier reset is still deleting." -Verbose
+        } else {
+            Write-Verbose "Deleting resource group [$name]." -Verbose
             $response = Invoke-AzRestMethod -Method DELETE -Path "${id}?api-version=2024-03-01" -ErrorAction Stop
             if ($response.StatusCode -notin @(200, 202, 204)) {
-                throw "Deletion of resource group [$id] was not accepted; run the reset again."
+                throw "Deletion of resource group [$name] was not accepted; run the reset again."
             }
         }
-        foreach ($id in $batch) {
-            while ($null -ne (Get-HciArmResource -ResourceId $id -ApiVersion '2024-03-01' -AllowNotFound)) {
-                if ((Get-Date).ToUniversalTime() -ge $deadline) {
-                    throw 'Resource-group deletion is not confirmed; run the reset again once Azure has finished deleting.'
-                }
-                Start-Sleep -Seconds 30
+        while ($null -ne ($group = Get-HciArmResource -ResourceId $id -ApiVersion '2024-03-01' -AllowNotFound)) {
+            if ((Get-Date).ToUniversalTime() -ge $deadline) {
+                throw ("Resource group [$name] (state [$($group.properties.provisioningState)]) was not deleted in time; " +
+                    "remaining resources: $(Get-HciResourceGroupContentSummary -ResourceId $id). Run the reset again once Azure has finished deleting.")
             }
+            Start-Sleep -Seconds 30
         }
+        Write-Verbose ('Resource group [{0}] deleted after {1:N0} minute(s).' -f $name, ((Get-Date) - $started).TotalMinutes) -Verbose
     }
     if ($registryExists) {
         # A registered environment must keep its owned groups, so they are re-created empty with the current contract.

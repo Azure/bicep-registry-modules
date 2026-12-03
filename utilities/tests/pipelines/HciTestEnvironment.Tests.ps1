@@ -483,6 +483,37 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $script:deletedVaults = @()
             Mock Get-AzKeyVault { $script:deletedVaults }
             Mock Remove-AzKeyVault {}
+            # Slow deletion: a deleted group reads as Deleting once before it is gone, unless it is stuck.
+            $script:slowDelete = $false
+            $script:stuck = $false
+            $script:pendingReads = @{}
+            $script:events = [System.Collections.Generic.List[string]]::new()
+            Mock Invoke-AzRestMethod -ParameterFilter {
+                $script:slowDelete -and ($Path -split '\?')[0] -match '^/subscriptions/[^/]+/resourceGroups/[^/]+$'
+            } {
+                $id = ($Path -split '\?')[0]
+                $name = ($id -split '/')[-1]
+                if ($Method -eq 'DELETE') {
+                    $script:events.Add("delete $name")
+                    $script:deleted.Add($id)
+                    $script:resources[$id].properties.provisioningState = 'Deleting'
+                    return [pscustomobject] @{ StatusCode = 202; Content = '{}' }
+                }
+                $group = $script:resources[$id]
+                if ($null -ne $group -and $group.properties.provisioningState -ceq 'Deleting' -and -not $script:stuck) {
+                    if ($script:pendingReads[$id]) {
+                        $script:resources.Remove($id)
+                        $script:events.Add("gone $name")
+                        $group = $null
+                    } else {
+                        $script:pendingReads[$id] = $true
+                    }
+                }
+                if ($null -eq $group) {
+                    return [pscustomobject] @{ StatusCode = 404; Content = @{ error = @{ code = 'ResourceGroupNotFound'; target = $id } } | ConvertTo-Json }
+                }
+                return [pscustomobject] @{ StatusCode = 200; Content = $group | ConvertTo-Json -Depth 40 }
+            }
         }
 
         It 'Runs only through dedicated maintenance' {
@@ -586,6 +617,60 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $script:resources[$context.ImageTemplateResourceId].properties.Remove('lastRunStatus')
             $null = Reset-HciEnvironment -Context $context -Maintenance:$true
             $script:deleted | Should -Contain $context.GroupIds.image
+        }
+
+        It 'Deletes one group at a time and logs each group' {
+            Add-Registry -State Preparing -ImageState Submitting
+            Set-OutdatedContract
+            Add-Group $script:testGroup @{}
+            $script:slowDelete = $true
+
+            $output = Reset-HciEnvironment -Context $context -Maintenance:$true 4>&1
+
+            $names = @(@($script:testGroup) + $context.OwnedGroupIds | ForEach-Object { ($_ -split '/')[-1] })
+            @($script:events) | Should -Be @($names | ForEach-Object { "delete $_"; "gone $_" })
+            $log = @($output | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] }) -join "`n"
+            foreach ($name in $names) { $log | Should -Match ([regex]::Escape("[$name] deleted after")) }
+            (Get-HciEnvironmentRegistry -Context $context).tags['avm-state'] | Should -BeExactly 'Idle'
+        }
+
+        It 'Keeps waiting for a group that an earlier reset is still deleting' {
+            Add-Registry -State Recreating
+            Set-OutdatedContract
+            $script:resources[$context.GroupIds.foundation].properties.provisioningState = 'Deleting'
+            $script:slowDelete = $true
+
+            $null = Reset-HciEnvironment -Context $context -Maintenance:$true
+
+            $script:deleted | Should -Not -Contain $context.GroupIds.foundation
+            $script:events | Should -Contain "gone $(($context.GroupIds.foundation -split '/')[-1])"
+            Should -Invoke Get-AzResourceGroupDeployment -Times 0 -Exactly -ParameterFilter { $ResourceGroupName -eq ($context.GroupIds.foundation -split '/')[-1] }
+            (Get-HciEnvironmentRegistry -Context $context).tags['avm-state'] | Should -BeExactly 'Idle'
+        }
+
+        It 'Names a group that is not deleted in time and what is left in it' {
+            Add-Registry -State Preparing
+            Set-OutdatedContract
+            $script:slowDelete = $true
+            $script:stuck = $true
+            $script:clock = [datetime]::UtcNow
+            Mock Get-Date { $script:clock }
+            Mock Start-Sleep { $script:clock = $script:clock.AddMinutes(60) }
+            $script:resources["$($context.GroupIds.foundation)/resources"] = @{
+                value = @(
+                    @{ type = 'Microsoft.AzureStackHCI/clusters'; provisioningState = 'Deleting' }
+                    @{ type = 'Microsoft.AzureStackHCI/clusters'; provisioningState = 'Deleting' }
+                    @{ type = 'Microsoft.Compute/virtualMachines' }
+                )
+            }
+
+            $failure = { Reset-HciEnvironment -Context $context -Maintenance:$true } | Should -Throw -PassThru
+
+            $name = ($context.GroupIds.foundation -split '/')[-1]
+            $failure.Exception.Message | Should -Match ([regex]::Escape("[$name] (state [Deleting]) was not deleted in time"))
+            $failure.Exception.Message | Should -Match ([regex]::Escape('Microsoft.AzureStackHCI/clusters (Deleting) x2, Microsoft.Compute/virtualMachines (unknown) x1'))
+            @($script:deleted) | Should -Be @($context.GroupIds.foundation)
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Recreating'
         }
 
         It 'Completes on a second run after a partly finished reset' {
