@@ -720,7 +720,7 @@ module managedCluster_agentPools 'agent-pool/main.bicep' = [
   }
 ]
 
-module managedCluster_extension 'br/public:avm/res/kubernetes-configuration/extension:0.3.8' = if (!empty(fluxExtension)) {
+module managedCluster_extension 'br/public:avm/res/kubernetes-configuration/extension:0.4.0' = if (!empty(fluxExtension)) {
   name: '${uniqueString(deployment().name, location)}-ManagedCluster-FluxExtension'
   params: {
     clusterName: managedCluster.name
@@ -1061,6 +1061,37 @@ type agentPoolType = {
   enableDefaultTelemetry: bool?
 }
 
+// Keep this aligned with extension:0.4.0; Bicep 0.49.2's ArmDeclarationToExpressionConverter crashes when re-exporting its imported `*: any` schema.
+@export()
+@description('The type of a Flux configuration.')
+type fluxConfigurationType = {
+  @description('Required. The namespace to which this configuration is installed to.')
+  namespace: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.namespace
+
+  @description('Required. Scope at which the configuration will be installed.')
+  scope: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.scope
+
+  @description('Optional. Parameters to reconcile to the Bucket source kind type.')
+  bucket: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.bucket?
+
+  @description('Optional. Key-value pairs of protected configuration settings for the configuration.')
+  @secure()
+  configurationProtectedSettings: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.configurationProtectedSettings?
+
+  @description('Optional. Parameters to reconcile to the GitRepository source kind type.')
+  gitRepository: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.gitRepository?
+
+  @description('Required. Kustomizations used to reconcile the artifact pulled by the source type on the cluster.')
+  kustomizations: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.kustomizations
+
+  @description('Optional. Whether this configuration should suspend its reconciliation of its kustomizations and sources.')
+  suspend: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.suspend?
+
+  @description('Optional. Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded.')
+  #disable-next-line no-explicit-any // Keep accepting provider fields that this module does not forward.
+  *: any
+}
+
 @export()
 @description('The type for an extension.')
 type extensionType = {
@@ -1077,6 +1108,7 @@ type extensionType = {
   releaseTrain: string?
 
   @description('Optional. The configuration protected settings of the extension.')
+  @secure()
   configurationProtectedSettings: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.configurationProtectedSettings?
 
   @description('Optional. The configuration settings of the extension.')
@@ -1086,7 +1118,7 @@ type extensionType = {
   version: string?
 
   @description('Optional. The flux configurations of the extension.')
-  fluxConfigurations: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties[]?
+  fluxConfigurations: fluxConfigurationType[]?
 }
 
 @export()
