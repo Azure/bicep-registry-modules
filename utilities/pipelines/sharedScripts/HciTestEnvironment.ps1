@@ -488,6 +488,81 @@ function Remove-HciOwnedResourceGroup {
     }
 }
 
+function Resolve-HciAbandonedPreparation {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry
+    )
+
+    $oldOwner = [string] $Registry.tags['avm-active-owner']
+    if ($oldOwner -cnotmatch '^[a-f0-9]{64}$' -or $Context.Owner -ceq $oldOwner) {
+        throw 'The abandoned Azure Local lifecycle owner cannot be reconciled safely.'
+    }
+    $oldContext = $Context.Clone()
+    $oldContext.Owner = $oldOwner
+
+    if ($Registry.tags['avm-image-state'] -cin @('Submitting', 'Running')) {
+        if ($Context.ExternalImage) {
+            Assert-HciImageReady -Context $oldContext
+            Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-image-state' = 'Ready' }
+        } else {
+            $image = Get-HciArmResource -ResourceId $Context.ImageVersionResourceId -ApiVersion '2024-03-03' -AllowNotFound
+            if ($null -ne $image) {
+                Assert-HciImageReady -Context $oldContext
+                Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-image-state' = 'Ready' }
+            } else {
+                $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId `
+                    -ApiVersion '2025-10-01' -AllowNotFound
+                $runState = [string] $template.properties.lastRunStatus.runState
+                if ($runState -cin @('Failed', 'Canceled', 'Cancelled')) {
+                    Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-image-state' = 'None' }
+                } elseif ($runState -ceq 'Running') {
+                    throw 'The abandoned image operation is still running; no owner takeover was performed.'
+                } elseif ($runState -ceq 'Succeeded') {
+                    throw 'The abandoned image operation succeeded but its immutable version is not yet observable; retry later.'
+                } else {
+                    throw 'The abandoned image operation cannot be reconciled from verified ARM state.'
+                }
+            }
+        }
+    }
+
+    $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+    if ($Registry.tags['avm-foundation-state'] -ceq 'Submitting') {
+        $deployment = Get-HciArmResource -ResourceId $Context.DeploymentResourceId `
+            -ApiVersion '2022-09-01' -AllowNotFound
+        if ($null -eq $deployment) {
+            Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-foundation-state' = 'None' }
+        } else {
+            $correlationId = [guid]::Empty
+            $provisioningState = [string] $deployment.properties.provisioningState
+            if (-not [guid]::TryParse([string] $deployment.properties.correlationId, [ref] $correlationId) -or
+                $correlationId -eq [guid]::Empty) {
+                throw 'The abandoned foundation deployment has no verifiable operation identity.'
+            }
+            if ($provisioningState -cin @('Failed', 'Canceled', 'Cancelled')) {
+                Set-HciEnvironmentState -Context $oldContext -Values @{ 'avm-foundation-state' = 'None' }
+            } else {
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'Running'
+                    'avm-foundation-operation' = $correlationId.ToString('D')
+                }
+            }
+        }
+        $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+    }
+    if ($Registry.tags['avm-foundation-state'] -ceq 'Running') {
+        Wait-HciEnvironmentFoundation -Context $oldContext
+        $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+        if ($Registry.tags['avm-foundation-state'] -ceq 'Running') {
+            throw 'The abandoned foundation operation is still running; no owner takeover was performed.'
+        }
+    }
+
+    return Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner
+}
+
 function Start-HciEnvironmentPreparation {
     [CmdletBinding(SupportsShouldProcess)]
     param (
@@ -529,6 +604,11 @@ function Start-HciEnvironmentPreparation {
         $null = New-AzResourceGroup -Name $Context.Config.controlResourceGroupName -Location $Context.Config.location -Tag $tags -ErrorAction Stop
     } else {
         $wasDown = $registry.tags['avm-state'] -ceq 'Down'
+        if ($Recreate -and $AllowOwnerRecovery -and -not $wasDown -and
+            $registry.tags['avm-active-owner'] -cne $Context.Owner -and
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) {
+            $registry = Resolve-HciAbandonedPreparation -Context $Context -Registry $registry
+        }
         $canResume = $registry.tags['avm-active-owner'] -ceq $Context.Owner -and (
             $registry.tags['avm-state'] -ceq 'Preparing' -or
             ($Recreate -and $registry.tags['avm-state'] -ceq 'Recreating')

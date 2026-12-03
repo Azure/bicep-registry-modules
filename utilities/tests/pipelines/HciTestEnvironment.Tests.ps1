@@ -966,6 +966,78 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:deleted.Count | Should -Be 0
     }
 
+    It 'Observes abandoned foundation submission before taking over the old owner' {
+        $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
+        $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
+        Add-Registry -State Preparing -ImageState Ready -FoundationState Submitting
+        Add-ReadyImage
+        Add-ReadyFoundation
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Running'
+        Mock Wait-HciEnvironmentFoundation { throw 'The abandoned foundation is still running.' }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*still running*'
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $oldOwner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-foundation-state'] | Should -Be 'Running'
+        $script:deleted.Count | Should -Be 0
+
+        Mock Wait-HciEnvironmentFoundation {
+            param($Context)
+            Set-HciEnvironmentState -Context $Context -Values @{ 'avm-foundation-state' = 'Provisioned' }
+        }
+        Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+            -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true
+
+        $tags = $script:resources[$context.GroupIds.control].tags
+        $tags['avm-active-owner'] | Should -Be $context.Owner
+        $tags['avm-state'] | Should -Be 'Preparing'
+        $tags['avm-foundation-state'] | Should -Be 'None'
+        @($script:deleted) | Should -Be @($context.GroupIds.foundation)
+        $script:resources.ContainsKey($external) | Should -BeTrue
+    }
+
+    It 'Observes abandoned image <imageState> before taking over the old owner' -ForEach @(
+        @{ imageState = 'Running' }
+        @{ imageState = 'Submitting' }
+    ) {
+        Add-Registry -State Preparing -ImageState $imageState -FoundationState Ready
+        Add-ReceiptStore
+        $oldOwner = 'd' * 64
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = $oldOwner
+        $script:resources[$context.ImageTemplateResourceId] = @{
+            id = $context.ImageTemplateResourceId
+            properties = @{ lastRunStatus = @{ runState = 'Running'; startTime = '2025-01-01T00:00:00Z' } }
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*still running*'
+
+        $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Preparing'
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -Be $oldOwner
+        $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be $imageState
+        $script:deleted.Count | Should -Be 0
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+
+        Add-ReadyImage
+        $script:resources[$context.ImageTemplateResourceId].properties.lastRunStatus.runState = 'Succeeded'
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -RunIdentity 'offline/repository|123' -ReceiptStorageAccountName 'sthcircpabcdefghijklm' `
+                -Recreate:$true -AllowOwnerRecovery:$true -Maintenance:$true } |
+            Should -Throw '*Unexpected image deployment*'
+
+        @($script:deleted | Sort-Object) | Should -Be @($context.OwnedGroupIds | Sort-Object)
+        $script:resources[$context.GroupIds.control].tags['avm-active-owner'] | Should -Be $context.Owner
+        $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -Be 'Preparing'
+        $script:resources[$context.GroupIds.control].tags['avm-image-state'] | Should -Be 'Submitting'
+    }
+
     It 'Recovers abandoned Preparing ownership only after Re-create lease proof' {
         $external = '/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/external/providers/Microsoft.Compute/galleries/external/images/host/versions/1.2.3'
         $context = Get-HciEnvironmentContext @inputObject -HciHostImageReferenceId $external
@@ -2025,6 +2097,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         }
 
         It 'Removes the grants after readiness and before releasing setup ownership' {
+            Add-Registry -FoundationState Ready
             $script:order = [System.Collections.Generic.List[string]]::new()
             Mock Get-HciEnvironmentReadiness { $script:order.Add('readiness'); @{ OwnedResourceIds = @() } }
             Mock Remove-HciClusterDeploymentAccess { $script:order.Add('remove') }
@@ -2037,6 +2110,31 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 -TestSubscriptionIds $pool -TenantId $context.TenantId -RunIdentity 'offline' -SourceCommit ('b' * 40) -Maintenance:$true
 
             @($script:order) | Should -Be @('readiness', 'remove', 'release')
+        }
+
+        It 'Replays committed Ready after a failed lease release without refreshing Kubernetes' {
+            Add-Registry -State Idle -FoundationState Ready
+            $script:refreshKubernetes = $null
+            Mock Get-HciEnvironmentReadiness {
+                param([switch] $RefreshKubernetes)
+                $script:refreshKubernetes = [bool] $RefreshKubernetes
+                @{ OwnedResourceIds = @(); Foundation = @{} }
+            }
+            Mock Remove-HciClusterDeploymentAccess { throw 'Committed Idle replay must not remove grants again.' }
+            Mock Exit-HciEnvironment { throw 'Committed Idle replay must not release setup ownership twice.' }
+            $key = Get-HciEnvironmentKey -Value $context.SubscriptionId
+            $pool = ConvertTo-Json -InputObject @(@{ id = $context.SubscriptionId; name = 'offline-reserved'; tag = 'Azure Local' }) -Compress
+
+            $result = Invoke-HciPreparationStep -Stage Ready -RepoRootPath $RepoRootPath `
+                -ModulePath 'avm/res/azure-stack-hci/logical-network' `
+                -TestCase @{ path = 'tests/e2e/defaults'; subscriptionIndex = 0; subscriptionKey = $key; environmentConcurrencyGroup = "avm-hci-$key" } `
+                -TestSubscriptionIds $pool -TenantId $context.TenantId -RunIdentity 'offline' `
+                -SourceCommit ('b' * 40) -Maintenance:$true
+
+            $script:refreshKubernetes | Should -BeFalse
+            $result.State | Should -Be 'Idle'
+            Should -Invoke Remove-HciClusterDeploymentAccess -Times 0 -Exactly
+            Should -Invoke Exit-HciEnvironment -Times 0 -Exactly
         }
     }
 }

@@ -97,9 +97,16 @@
             return Get-HciEnvironmentStatus -Context $context
         }
         'Ready' {
-            $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes
-            Remove-HciClusterDeploymentAccess -Context $context
-            Exit-HciEnvironment -Context $context -Maintenance:$true
+            $registry = Get-HciEnvironmentRegistry -Context $context
+            if ($registry.tags['avm-state'] -ceq 'Idle' -and
+                [string]::IsNullOrEmpty([string] $registry.tags['avm-active-owner']) -and
+                $registry.tags['avm-foundation-state'] -ceq 'Ready') {
+                $result = Get-HciEnvironmentReadiness -Context $context
+            } else {
+                $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes
+                Remove-HciClusterDeploymentAccess -Context $context
+                Exit-HciEnvironment -Context $context -Maintenance:$true
+            }
             $status = Get-HciEnvironmentStatus -Context $context
             $result.State = $status.State
             $result.Generation = $status.Generation
