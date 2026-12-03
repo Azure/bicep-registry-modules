@@ -488,6 +488,19 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
             Should -Not -Match "reference\((variables\('arcNodeResourceIds'\)|resourceId\('Microsoft\.HybridCompute/machines')"
     }
 
+    It 'Allows Azure Local node creation and Arc onboarding run commands three hours' {
+        $hostTemplate = $compiled['foundation.bicep'].resources.dependencies.properties.template.resources.hciHostDeployment.properties.template
+        $hostResources = $hostTemplate.resources -is [System.Collections.IDictionary] ? @($hostTemplate.resources.Values) : @($hostTemplate.resources)
+        foreach ($name in @('runCommand5', 'runCommand6')) {
+            $command = @($hostResources | Where-Object {
+                    $_.type -eq 'Microsoft.Compute/virtualMachines/runCommands' -and $_.name -match $name
+                })
+            $command.Count | Should -Be 1
+            $command[0].properties.timeoutInSeconds | Should -Be 10800
+            $command[0].properties.treatFailureAsDeploymentFailure | Should -BeTrue
+        }
+    }
+
     It 'Gives the cluster resource the same name as its Active Directory name, within 15 characters' {
         $cluster = $compiled['foundation.bicep'].resources.cluster
         $cluster.properties.template.parameters.clusterADName.maxLength | Should -Be 15
