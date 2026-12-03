@@ -228,7 +228,8 @@ function Get-HciOwnedGroup {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [Parameter(Mandatory)] [string] $ResourceId,
-        [switch] $AllowNotFound
+        [switch] $AllowNotFound,
+        [switch] $AllowStaleContract
     )
 
     if ($ResourceId -notin @($Context.GroupIds.control) + $Context.OwnedGroupIds) {
@@ -237,6 +238,9 @@ function Get-HciOwnedGroup {
     $group = Get-HciArmResource -ResourceId $ResourceId -ApiVersion '2024-03-01' -AllowNotFound:$AllowNotFound
     if ($null -eq $group) { return $null }
     foreach ($tag in $Context.Tags.GetEnumerator()) {
+        if ($AllowStaleContract -and $tag.Key -in @('avm-contract', 'avm-image-key')) {
+            continue
+        }
         if ($group.tags[$tag.Key] -cne $tag.Value) {
             throw "Resource group [$ResourceId] has missing or mismatched ownership/version tag [$($tag.Key)]. It will not be adopted."
         }
@@ -252,7 +256,8 @@ function Get-HciEnvironmentRegistry {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [switch] $RequireOwner,
-        [switch] $AllowNotFound
+        [switch] $AllowNotFound,
+        [switch] $AllowStaleContract
     )
 
     $azureContext = Get-AzContext -ErrorAction Stop
@@ -260,7 +265,8 @@ function Get-HciEnvironmentRegistry {
         [guid] $azureContext.Tenant.Id -ne [guid] $Context.TenantId -or $azureContext.Environment.Name -cne 'AzureCloud') {
         throw 'The Azure context changed; environment ownership cannot be used in another tenant, subscription or cloud.'
     }
-    $registry = Get-HciOwnedGroup -Context $Context -ResourceId $Context.GroupIds.control -AllowNotFound:$AllowNotFound
+    $registry = Get-HciOwnedGroup -Context $Context -ResourceId $Context.GroupIds.control `
+        -AllowNotFound:$AllowNotFound -AllowStaleContract:$AllowStaleContract
     if ($null -ne $registry -and $RequireOwner -and
         ($registry.tags['avm-active-owner'] -cne $Context.Owner -or
             $registry.tags['avm-state'] -cnotin @('Preparing', 'InUse', 'Recreating', 'TearingDown'))) {
@@ -274,19 +280,23 @@ function Set-HciEnvironmentState {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [Parameter(Mandatory)] [hashtable] $Values,
-        [switch] $Acquire
+        [switch] $Acquire,
+        [switch] $AllowStaleContract
     )
 
-    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner:(-not $Acquire)
+    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner:(-not $Acquire) `
+        -AllowStaleContract:$AllowStaleContract
     if ($Acquire -and ($registry.tags['avm-state'] -cnotin @('Idle', 'Down') -or $registry.tags['avm-active-owner'])) {
         throw 'The environment is not idle or down. Unfinished tests, preparation or uncertain cleanup block reuse and recreation.'
     }
     if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Update the environment ownership record')) {
         throw 'The environment ownership update was not performed.'
     }
-    $null = Update-AzTag -ResourceId $Context.GroupIds.control -Operation Merge -Tag $Values -ErrorAction Stop
+    $updatedValues = $AllowStaleContract ? $Context.Tags.Clone() : @{}
+    foreach ($entry in $Values.GetEnumerator()) { $updatedValues[$entry.Key] = $entry.Value }
+    $null = Update-AzTag -ResourceId $Context.GroupIds.control -Operation Merge -Tag $updatedValues -ErrorAction Stop
     $updated = Get-HciEnvironmentRegistry -Context $Context
-    foreach ($entry in $Values.GetEnumerator()) {
+    foreach ($entry in $updatedValues.GetEnumerator()) {
         if ($updated.tags[$entry.Key] -cne [string] $entry.Value) {
             throw 'The environment ownership record changed concurrently; no further action is safe.'
         }
@@ -404,7 +414,10 @@ function Initialize-HciEnvironmentBootstrap {
 
 function Remove-HciOwnedResourceGroup {
     [CmdletBinding(SupportsShouldProcess)]
-    param ([Parameter(Mandatory)] [hashtable] $Context)
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [switch] $AllowStaleContract
+    )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
     if ($registry.tags['avm-state'] -cnotin @('Recreating', 'TearingDown') -or
@@ -413,7 +426,7 @@ function Remove-HciOwnedResourceGroup {
         throw 'Unfinished or uncertain preparation blocks recreation or teardown.'
     }
     foreach ($id in $Context.OwnedGroupIds) {
-        $null = Get-HciOwnedGroup -Context $Context -ResourceId $id
+        $null = Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowStaleContract:$AllowStaleContract
         foreach ($deployment in @(Get-AzResourceGroupDeployment -ResourceGroupName ($id -split '/')[-1] -ErrorAction Stop)) {
             if ($deployment.ProvisioningState -cnotin @('Succeeded', 'Failed', 'Canceled')) {
                 throw "Resource group [$id] has an unfinished deployment; recreation is blocked."
@@ -431,7 +444,8 @@ function Remove-HciOwnedResourceGroup {
         throw 'Registered environment group removal was not performed.'
     }
     foreach ($id in $Context.OwnedGroupIds) {
-        if ($null -eq (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound)) {
+        if ($null -eq (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound `
+                    -AllowStaleContract:$AllowStaleContract)) {
             continue
         }
         $response = Invoke-AzRestMethod -Method DELETE -Path "${id}?api-version=2024-03-01" -ErrorAction Stop
@@ -467,7 +481,7 @@ function Start-HciEnvironmentPreparation {
     if ($Context.ExternalImage) {
         Assert-HciImageReady -Context $Context
     }
-    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
+    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound -AllowStaleContract:$Recreate
     if ($null -eq $registry) {
         if ($Recreate) { throw 'There is no registered environment to recreate.' }
         foreach ($id in $Context.OwnedGroupIds) {
@@ -486,15 +500,15 @@ function Start-HciEnvironmentPreparation {
         $null = New-AzResourceGroup -Name $Context.Config.controlResourceGroupName -Location $Context.Config.location -Tag $tags -ErrorAction Stop
     } else {
         $wasDown = $registry.tags['avm-state'] -ceq 'Down'
-        if (-not $wasDown) {
+        if (-not $wasDown -and -not $Recreate) {
             foreach ($id in $Context.OwnedGroupIds) { $null = Get-HciOwnedGroup -Context $Context -ResourceId $id }
         }
         Set-HciEnvironmentState -Context $Context -Acquire -Values @{
             'avm-active-owner' = $Context.Owner
             'avm-state'        = $Recreate -and -not $wasDown ? 'Recreating' : 'Preparing'
-        }
+        } -AllowStaleContract:$Recreate
         if ($Recreate -and -not $wasDown) {
-            Remove-HciOwnedResourceGroup -Context $Context
+            Remove-HciOwnedResourceGroup -Context $Context -AllowStaleContract:$true
             Set-HciEnvironmentState -Context $Context -Values @{
                 'avm-state'            = 'Preparing'
                 'avm-generation'       = [guid]::NewGuid().ToString('N')

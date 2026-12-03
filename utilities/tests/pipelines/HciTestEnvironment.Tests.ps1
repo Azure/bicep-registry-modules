@@ -868,6 +868,48 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:resources[$context.GroupIds.control].tags['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     }
 
+    It 'Recreates exact configured groups despite stale contract and image fingerprints' {
+        Add-Registry -State Idle -FoundationState Ready
+        Add-ReadyImage
+        Add-ReceiptStore
+        $unrelatedId = "/subscriptions/$($context.SubscriptionId)/resourceGroups/rg-unrelated-persistent"
+        Add-Group $unrelatedId @{ 'avm-contract' = 'old'; 'avm-image-key' = 'old' }
+        foreach ($id in @($context.GroupIds.control) + $context.OwnedGroupIds) {
+            $script:resources[$id].tags['avm-contract'] = 'old-contract'
+            $script:resources[$id].tags['avm-image-key'] = 'old-image-key'
+        }
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -RunIdentity 'offline/repository|123|1' -ReceiptStorageAccountName 'sthcircpabcdefghijklm' `
+                -Recreate:$true -Maintenance:$true } | Should -Throw '*Unexpected image deployment*'
+
+        @($script:deleted | Sort-Object) | Should -Be @($context.OwnedGroupIds | Sort-Object)
+        $script:resources.ContainsKey($unrelatedId) | Should -BeTrue
+        $control = $script:resources[$context.GroupIds.control].tags
+        $control['avm-contract'] | Should -Be $context.Tags['avm-contract']
+        $control['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
+        $control['avm-state'] | Should -Be 'Preparing'
+        $control['avm-image-state'] | Should -Be 'Submitting'
+        $control['avm-generation'] | Should -Not -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        foreach ($id in $context.OwnedGroupIds) {
+            $script:resources.ContainsKey($id) | Should -BeTrue
+            $script:resources[$id].tags['avm-contract'] | Should -Be $context.Tags['avm-contract']
+            $script:resources[$id].tags['avm-image-key'] | Should -Be $context.Tags['avm-image-key']
+        }
+    }
+
+    It 'Still rejects recreation when an exact configured group has a non-contract ownership mismatch' {
+        Add-Registry -State Idle -FoundationState Ready
+        Add-ReadyImage
+        $script:resources[$context.GroupIds.foundation].tags['avm-owner'] = 'unexpected'
+
+        { Start-HciEnvironmentPreparation -Context $context -SourceCommit ('b' * 40) `
+                -Recreate:$true -Maintenance:$true } | Should -Throw '*mismatched ownership/version tag*avm-owner*'
+
+        $script:deleted.Count | Should -Be 0
+        $script:resources.ContainsKey($context.GroupIds.foundation) | Should -BeTrue
+    }
+
     It 'Blocks recreation while an owned deployment is running' {
         Add-Registry -State Idle
         Mock Get-AzResourceGroupDeployment { [pscustomobject] @{ ProvisioningState = 'Running' } }
