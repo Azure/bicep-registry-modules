@@ -35,7 +35,7 @@ Describe 'Test subscription workflow integration' {
             'PRESELECTED_SUBSCRIPTION_INDEX', 'PRESELECTED_SUBSCRIPTION_KEY',
             'MODULE_PATH', 'MODULE_TEST_FILE_PATHS', 'DISPLAY_SUBSCRIPTION_NAMES',
             'EXPECTED_SUBSCRIPTION_TAG',
-            'TEST_SUBSCRIPTIONS', 'AVM_TEST_TENANT', 'SUBSCRIPTION_INDEX',
+            'TEST_SUBSCRIPTIONS', 'AVM_TEST_TENANT',
             'VALIDATE_CLIENT_ID', 'VALIDATE_TENANT_ID', 'MANAGEMENT_GROUP_ID', 'CI_KEY_VAULT_NAME'
         )
 
@@ -321,30 +321,39 @@ Describe 'Test subscription workflow integration' {
         Should -Invoke Get-AzKeyVaultSecret -Times 0 -Exactly -ParameterFilter { $Name -eq 'CI-adminSecret' -or $Name -eq 'CI-region' }
     }
 
-    It 'Rejects invalid or nonreserved manual original index [<index>] before acquiring an environment lock' -ForEach @(
-        @{ index = '-1' }
-        @{ index = '0.5' }
-        @{ index = '2147483648' }
-        @{ index = '' }
-        @{ index = '0' }
-    ) {
-        $env:TEST_SUBSCRIPTION_IDS = '[{"id":"11111111-1111-1111-1111-111111111111","name":"general"},{"id":"22222222-2222-2222-2222-222222222222","name":"reserved","tag":"Azure Local"}]'
-        $env:SUBSCRIPTION_INDEX = $index
-        $select = $hciPreparationWorkflow.jobs.job_select_subscription.steps | Where-Object id -EQ select
-        { . ([scriptblock]::Create($select.run)) } | Should -Throw
-        (Get-StepOutput).Count | Should -Be 0
-    }
-
-    It 'Uses the original index rather than the filtered position for manual preparation' {
-        $env:TEST_SUBSCRIPTION_IDS = '[{"id":"11111111-1111-1111-1111-111111111111","name":"general"},{"id":"22222222-2222-2222-2222-222222222222","name":"reserved","tag":"Azure Local"}]'
-        $env:SUBSCRIPTION_INDEX = '1'
+    It 'Selects the only Azure Local subscription and preserves its original index and key' {
+        $pool = @(
+            @{ id = $subscriptions[0].id; name = 'general' }
+            @{ id = $subscriptions[1].id; name = 'reserved'; tag = 'Azure Local' }
+            @{ id = $subscriptions[2].id; name = 'general-two' }
+        )
+        $env:TEST_SUBSCRIPTION_IDS = ConvertTo-Json -InputObject $pool -Compress
         $select = $hciPreparationWorkflow.jobs.job_select_subscription.steps | Where-Object id -EQ select
         . ([scriptblock]::Create($select.run))
-        $testCase = (Get-StepOutput).testCase | ConvertFrom-Json
-        $testCase.subscriptionIndex | Should -Be 1
+
+        $outputs = Get-StepOutput
+        $testCase = $outputs.testCase | ConvertFrom-Json
         $expected = @(Get-TestSubscriptionList -TestSubscriptionIds $env:TEST_SUBSCRIPTION_IDS)[1]
-        $testCase.subscriptionKey | Should -Be $expected.key
-        $testCase.environmentConcurrencyGroup | Should -Be "avm-hci-$($expected.key)"
+        $testCase.subscriptionIndex | Should -Be 1
+        $testCase.subscriptionKey | Should -BeExactly $expected.key
+        $testCase.environmentConcurrencyGroup | Should -BeExactly "avm-hci-$($expected.key)"
+        $outputs.environmentConcurrencyGroup | Should -BeExactly $testCase.environmentConcurrencyGroup
+    }
+
+    It 'Rejects a pool with <count> Azure Local subscriptions before emitting lock or identity outputs' -ForEach @(
+        @{ count = 0 }
+        @{ count = 2 }
+    ) {
+        $pool = @(
+            for ($index = 0; $index -lt $subscriptions.Count; $index++) {
+                @{ id = $subscriptions[$index].id; name = $subscriptions[$index].name; tag = ($index -lt $count ? 'Azure Local' : 'General') }
+            }
+        )
+        $env:TEST_SUBSCRIPTION_IDS = ConvertTo-Json -InputObject $pool -Compress
+        $select = $hciPreparationWorkflow.jobs.job_select_subscription.steps | Where-Object id -EQ select
+
+        { . ([scriptblock]::Create($select.run)) } | Should -Throw "*require exactly one subscription tagged*found $count*"
+        (Get-StepOutput).Count | Should -Be 0
     }
 
     It 'Uses the configured pool for both history cleanup logins' {
