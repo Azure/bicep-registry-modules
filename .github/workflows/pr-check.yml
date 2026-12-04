@@ -44,7 +44,7 @@ jobs:
       issues: read
     outputs:
       hasModules: ${{ steps.initialize.outputs.hasModules }}
-      moduleMatrix: ${{ steps.initialize.outputs.moduleMatrix }}
+      moduleMatrix: ${{ steps.route.outputs.moduleMatrix || steps.initialize.outputs.moduleMatrix }}
       baseCommit: ${{ steps.initialize.outputs.baseCommit }}
       targetCommit: ${{ steps.initialize.outputs.targetCommit }}
       workflowInput: ${{ steps.initialize.outputs.workflowInput }}
@@ -57,13 +57,30 @@ jobs:
     steps:
       - name: "Prepare module checks"
         id: initialize
-        uses: Azure/azure-verified-modules-tools/.github/actions/bicep-pr-check-initializer@9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+        uses: Azure/azure-verified-modules-tools/.github/actions/bicep-pr-check-initializer@74ab178084e5e7427862ff9e3dfeec1cb48889e1
         with:
           authoringSource: ${{ inputs.authoringSource || 'gallery' }}
           authoringRef: ${{ inputs.authoringRef || '' }}
           modulePaths: ${{ inputs.modulePaths || '' }}
           deploymentValidation: ${{ inputs.runE2E && 'true' || 'false' }}
           keepResources: ${{ github.event_name == 'workflow_dispatch' && inputs.runE2E && inputs.keepResources && 'true' || 'false' }}
+      - name: "Route Azure Local deployment tests"
+        id: route
+        if: steps.initialize.outputs.hasModules == 'true'
+        shell: pwsh
+        env:
+          MODULE_MATRIX: ${{ steps.initialize.outputs.moduleMatrix }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $matrix = ConvertFrom-Json -InputObject $env:MODULE_MATRIX -AsHashtable
+          $reserved = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE '.reserved-test-subscriptions.json') -Raw |
+            ConvertFrom-Json -AsHashtable
+          foreach ($module in $matrix.include) {
+            if ($module.e2eRoute -ceq 'native' -and $reserved[$module.modulePath] -ceq 'Azure Local') {
+              $module.e2eRoute = 'azure-local'
+            }
+          }
+          "moduleMatrix=$(ConvertTo-Json -InputObject $matrix -Depth 20 -Compress)" >> $env:GITHUB_OUTPUT
 
   check:
     name: "Module checks: ${{ matrix.modulePath }}"
@@ -75,9 +92,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.initialize.outputs.moduleMatrix) }}
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@74ab178084e5e7427862ff9e3dfeec1cb48889e1
     with:
-      tools-ref: 9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+      tools-ref: 74ab178084e5e7427862ff9e3dfeec1cb48889e1
       modulePath: ${{ matrix.modulePath }}
       moduleTestFilePaths: ${{ matrix.moduleTestFilePaths }}
       psRuleModuleTestFilePaths: ${{ matrix.psRuleModuleTestFilePaths }}
@@ -98,9 +115,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.initialize.outputs.moduleMatrix) }}
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@74ab178084e5e7427862ff9e3dfeec1cb48889e1
     with:
-      tools-ref: 9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+      tools-ref: 74ab178084e5e7427862ff9e3dfeec1cb48889e1
       modulePath: ${{ matrix.modulePath }}
       moduleTestFilePaths: ${{ matrix.moduleTestFilePaths }}
       psRuleModuleTestFilePaths: ${{ matrix.psRuleModuleTestFilePaths }}
@@ -130,7 +147,7 @@ jobs:
       pull-requests: write
     steps:
       - name: "Evaluate and report check status"
-        uses: Azure/azure-verified-modules-tools/.github/actions/report-check-status@9eda3ab73b06d72c6f0a9a764e9c118fba1a2585
+        uses: Azure/azure-verified-modules-tools/.github/actions/report-check-status@74ab178084e5e7427862ff9e3dfeec1cb48889e1
         with:
           ecosystem: bicep
           results: ${{ toJSON(needs) }}

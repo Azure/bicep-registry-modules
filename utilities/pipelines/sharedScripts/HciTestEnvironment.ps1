@@ -29,6 +29,39 @@ function Get-HciEnvironmentParameterMap {
     Get-CIParameterMap -TemplateParameters $definitions -GitHubVariables $GitHubVariables -GitHubSecrets $GitHubSecrets -KeyVaultName $KeyVaultName
 }
 
+function Get-HciArbServicePrincipalParameterName {
+    # Azure Local 2411.3 and earlier need all three resource-bridge service principal values; later releases need none.
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [hashtable] $Parameters)
+
+    $names = @('arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret')
+    $supplied = @($names | Where-Object { $Parameters.ContainsKey($_) -and $null -ne $Parameters[$_] -and $Parameters[$_].Length -gt 0 })
+    if ($supplied.Count -notin @(0, $names.Count)) {
+        throw "Supply all three resource-bridge service principal parameters [$($names -join ', ')] or none of them. Nothing was started or submitted."
+    }
+    return $supplied
+}
+
+function Register-HciLogMask {
+    # GitHub masks a secret only as its whole value, so each identifier inside a secret is registered on its own.
+    [CmdletBinding()]
+    param (
+        [string[]] $Value = @(),
+        [string] $AdditionalMasks
+    )
+
+    $entries = @($Value) + @(([string] $AdditionalMasks) -split '[\r\n;]')
+    foreach ($entry in $entries) {
+        if ([string]::IsNullOrWhiteSpace($entry)) { continue }
+        $text = $entry.Trim()
+        if ($text.Length -lt 4) {
+            throw 'Every log mask entry must have at least 4 characters; shorter entries would hide unrelated log text.'
+        }
+        @($text, $text.ToLowerInvariant(), $text.ToUpperInvariant()) | Select-Object -Unique |
+            ForEach-Object { Write-Output "::add-mask::$_" }
+    }
+}
+
 function Get-HciTestSubscription {
     [CmdletBinding()]
     param (
@@ -90,6 +123,10 @@ function Get-HciEnvironmentContext {
         if ($config[$name] -isnot [string] -or $config[$name] -cnotmatch '^[a-z][a-z0-9-]{0,63}$') {
             throw "Invalid explicit environment name [$name]."
         }
+    }
+    # Azure Local registers the cluster under its Active Directory name, so the Azure resource must use that same name.
+    if ($config.clusterName.Length -gt 15) {
+        throw 'The cluster name must be at most 15 characters: Azure Local registers the cluster under its Active Directory name.'
     }
     $subscriptionRoot = "/subscriptions/$($SubscriptionId.ToString('D'))"
     $groupIds = @{}
@@ -191,7 +228,8 @@ function Get-HciOwnedGroup {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [Parameter(Mandatory)] [string] $ResourceId,
-        [switch] $AllowNotFound
+        [switch] $AllowNotFound,
+        [switch] $AllowStaleContract
     )
 
     if ($ResourceId -notin @($Context.GroupIds.control) + $Context.OwnedGroupIds) {
@@ -200,6 +238,9 @@ function Get-HciOwnedGroup {
     $group = Get-HciArmResource -ResourceId $ResourceId -ApiVersion '2024-03-01' -AllowNotFound:$AllowNotFound
     if ($null -eq $group) { return $null }
     foreach ($tag in $Context.Tags.GetEnumerator()) {
+        if ($AllowStaleContract -and $tag.Key -in @('avm-contract', 'avm-image-key')) {
+            continue
+        }
         if ($group.tags[$tag.Key] -cne $tag.Value) {
             throw "Resource group [$ResourceId] has missing or mismatched ownership/version tag [$($tag.Key)]. It will not be adopted."
         }
@@ -215,7 +256,8 @@ function Get-HciEnvironmentRegistry {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [switch] $RequireOwner,
-        [switch] $AllowNotFound
+        [switch] $AllowNotFound,
+        [switch] $AllowStaleContract
     )
 
     $azureContext = Get-AzContext -ErrorAction Stop
@@ -223,10 +265,11 @@ function Get-HciEnvironmentRegistry {
         [guid] $azureContext.Tenant.Id -ne [guid] $Context.TenantId -or $azureContext.Environment.Name -cne 'AzureCloud') {
         throw 'The Azure context changed; environment ownership cannot be used in another tenant, subscription or cloud.'
     }
-    $registry = Get-HciOwnedGroup -Context $Context -ResourceId $Context.GroupIds.control -AllowNotFound:$AllowNotFound
+    $registry = Get-HciOwnedGroup -Context $Context -ResourceId $Context.GroupIds.control `
+        -AllowNotFound:$AllowNotFound -AllowStaleContract:$AllowStaleContract
     if ($null -ne $registry -and $RequireOwner -and
         ($registry.tags['avm-active-owner'] -cne $Context.Owner -or
-            $registry.tags['avm-state'] -cnotin @('Preparing', 'InUse', 'Recreating'))) {
+            $registry.tags['avm-state'] -cnotin @('Preparing', 'InUse', 'Recreating', 'TearingDown'))) {
         throw 'The environment is owned by another operation or is blocked pending operator investigation.'
     }
     return $registry
@@ -237,19 +280,42 @@ function Set-HciEnvironmentState {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [Parameter(Mandatory)] [hashtable] $Values,
-        [switch] $Acquire
+        [switch] $Acquire,
+        [switch] $AllowStaleContract,
+        [switch] $AllowRecoveredOwner
     )
 
-    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner:(-not $Acquire)
-    if ($Acquire -and ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner'])) {
-        throw 'The environment is not idle. Unfinished tests, preparation or uncertain cleanup block reuse and recreation.'
+    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner:(-not $Acquire) `
+        -AllowStaleContract:$AllowStaleContract
+    if ($Acquire -and ($registry.tags['avm-state'] -cnotin @('Idle', 'Down') -or $registry.tags['avm-active-owner'])) {
+        $sameDesiredOwner = $registry.tags['avm-state'] -ceq 'InUse' -and
+            $Values['avm-state'] -ceq 'InUse' -and
+            $registry.tags['avm-active-owner'] -ceq $Context.Owner -and
+            $Values['avm-active-owner'] -ceq $Context.Owner
+        if ($sameDesiredOwner) {
+            foreach ($entry in $Values.GetEnumerator()) {
+                if ($registry.tags[$entry.Key] -cne [string] $entry.Value) {
+                    throw 'Environment ownership retry does not match the exact committed state.'
+                }
+            }
+            return
+        }
+        $recoveredOwner = $AllowRecoveredOwner -and
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown') -and
+            $Values['avm-state'] -ceq 'Recreating' -and
+            $Values['avm-active-owner'] -ceq $Context.Owner
+        if (-not $recoveredOwner) {
+            throw 'The environment is not idle or down. Unfinished tests, preparation or uncertain cleanup block reuse and recreation.'
+        }
     }
     if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Update the environment ownership record')) {
         throw 'The environment ownership update was not performed.'
     }
-    $null = Update-AzTag -ResourceId $Context.GroupIds.control -Operation Merge -Tag $Values -ErrorAction Stop
+    $updatedValues = $AllowStaleContract ? $Context.Tags.Clone() : @{}
+    foreach ($entry in $Values.GetEnumerator()) { $updatedValues[$entry.Key] = $entry.Value }
+    $null = Update-AzTag -ResourceId $Context.GroupIds.control -Operation Merge -Tag $updatedValues -ErrorAction Stop
     $updated = Get-HciEnvironmentRegistry -Context $Context
-    foreach ($entry in $Values.GetEnumerator()) {
+    foreach ($entry in $updatedValues.GetEnumerator()) {
         if ($updated.tags[$entry.Key] -cne [string] $entry.Value) {
             throw 'The environment ownership record changed concurrently; no further action is safe.'
         }
@@ -268,17 +334,126 @@ function Assert-HciImageReady {
     }
 }
 
+function Initialize-HciEnvironmentBootstrap {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [guid] $ClientId,
+        [Parameter(Mandatory)] [string] $StorageAccountName,
+        [bool] $Recreate = $false,
+        [bool] $Maintenance = $false
+    )
+
+    if (-not $Maintenance) {
+        throw 'Shared Azure Local bootstrap is available only through the dedicated setup workflow [platform.hci.prepare.yml].'
+    }
+    . (Join-Path $PSScriptRoot 'HciImageReceipt.ps1')
+    $identity = Get-HciWorkflowIdentity -TenantId $Context.TenantId -ClientId $ClientId
+    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound -AllowStaleContract:$Recreate
+    if ($null -eq $registry) {
+        foreach ($id in $Context.OwnedGroupIds) {
+            if ($null -ne (Get-HciArmResource -ResourceId $id -ApiVersion '2024-03-01' -AllowNotFound)) {
+                throw "Unregistered resource group [$id] already exists. Bootstrap will not adopt it."
+            }
+        }
+        $tags = $Context.Tags.Clone()
+        $tags += @{
+            'avm-active-owner' = ''
+            'avm-state' = 'Down'
+            'avm-generation' = [guid]::NewGuid().ToString('N')
+            'avm-image-state' = 'None'
+            'avm-foundation-state' = 'None'
+        }
+        if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Create the exact persistent Azure Local control group')) {
+            throw 'The persistent control group was not created.'
+        }
+        $null = New-AzResourceGroup -Name $Context.Config.controlResourceGroupName `
+            -Location $Context.Config.location -Tag $tags -ErrorAction Stop
+    } elseif (($registry.tags['avm-state'] -cnotin @('Idle', 'Down') -or $registry.tags['avm-active-owner']) -and
+        -not ($registry.tags['avm-active-owner'] -ceq $Context.Owner -and
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) -and
+        -not ($Recreate -and $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown'))) {
+        throw 'Bootstrap requires an idle/down environment, the exact same run resuming, or an explicit Re-create of abandoned lifecycle state.'
+    }
+
+    $store = Get-HciImageReceiptStore -Context $Context -StorageAccountName $StorageAccountName `
+        -ExpectedClientId $ClientId -ExpectedPrincipalId $identity.PrincipalId -AllowNotFound -AllowIncomplete
+    $deploymentName = 'avm-ci-azure-local-control-store-v1'
+    $existing = @(Get-AzResourceGroupDeployment -ResourceGroupName $Context.Config.controlResourceGroupName `
+            -Name $deploymentName -ErrorAction SilentlyContinue)
+    if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and
+            $existing[0].ProvisioningState -cnotin @('Succeeded', 'Failed', 'Canceled'))) {
+        throw 'The persistent store deployment is in progress or uncertain; bootstrap will not submit another deployment.'
+    }
+    $compiled = bicep build (Join-Path $Context.AssetRoot 'hciImageReceiptStore.bicep') --stdout
+    if ($LASTEXITCODE -ne 0) { throw 'The persistent HCI store template did not compile.' }
+    $template = $compiled -join [Environment]::NewLine | ConvertFrom-Json -AsHashtable
+    $parameters = @{
+        storageAccountName = $StorageAccountName
+        principalId = $identity.PrincipalId
+        clientId = $ClientId.ToString('D')
+    }
+    if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Create or reconcile the exact persistent HCI receipt and lock store')) {
+        throw 'The persistent HCI store was not deployed.'
+    }
+    $deployment = New-AzResourceGroupDeployment -ResourceGroupName $Context.Config.controlResourceGroupName `
+        -Name $deploymentName -Mode Incremental -TemplateObject $template -TemplateParameterObject $parameters `
+        -ErrorAction Stop
+    if ($deployment.ProvisioningState -cne 'Succeeded') {
+        throw 'The persistent HCI store deployment did not succeed; fixture provisioning is blocked.'
+    }
+    $store = Get-HciImageReceiptStore -Context $Context -StorageAccountName $StorageAccountName `
+        -ExpectedClientId $ClientId -ExpectedPrincipalId $identity.PrincipalId
+    if (-not $store.Complete) { throw 'The persistent HCI store remains incomplete after its exact deployment succeeded.' }
+    $roleAssignmentId = $deployment.Outputs.roleAssignmentResourceId.Value
+    if ($roleAssignmentId -isnot [string] -or
+        $roleAssignmentId -notmatch "^$([regex]::Escape($store.ContainerResourceId))/providers/Microsoft\.Authorization/roleAssignments/[^/]+$") {
+        throw 'The persistent HCI store deployment returned no verifiable container role assignment.'
+    }
+    $roleAssignment = Get-HciArmResource -ResourceId $roleAssignmentId -ApiVersion '2022-04-01'
+    $blobContributorRoleId = "/subscriptions/$($Context.SubscriptionId)/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe"
+    if ($roleAssignment.properties.scope -ine $store.ContainerResourceId -or
+        $roleAssignment.properties.principalId -ine $identity.PrincipalId -or
+        $roleAssignment.properties.roleDefinitionId -ine $blobContributorRoleId) {
+        throw 'The persistent HCI store role assignment does not grant the exact container access to the workflow identity.'
+    }
+    $readerRoleAssignmentId = $deployment.Outputs.readerRoleAssignmentResourceId.Value
+    if ($readerRoleAssignmentId -isnot [string] -or
+        $readerRoleAssignmentId -notmatch "^$([regex]::Escape($Context.GroupIds.control))/providers/Microsoft\.Authorization/roleAssignments/[^/]+$") {
+        throw 'The persistent HCI store deployment returned no verifiable control-group Reader assignment.'
+    }
+    $readerRoleAssignment = Get-HciArmResource -ResourceId $readerRoleAssignmentId -ApiVersion '2022-04-01'
+    $readerRoleId = "/subscriptions/$($Context.SubscriptionId)/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+    if ($readerRoleAssignment.properties.scope -ine $Context.GroupIds.control -or
+        $readerRoleAssignment.properties.principalId -ine $identity.PrincipalId -or
+        $readerRoleAssignment.properties.roleDefinitionId -ine $readerRoleId) {
+        throw 'The persistent HCI store Reader assignment does not grant the exact control-group access to the workflow identity.'
+    }
+    $result = Get-HciEnvironmentStatus -Context $Context -AllowStaleContract:$Recreate
+    $result.StorageAccountResourceId = $store.AccountResourceId
+    $result.StorageContainerResourceId = $store.ContainerResourceId
+    return $result
+}
+
 function Remove-HciOwnedResourceGroup {
     [CmdletBinding(SupportsShouldProcess)]
-    param ([Parameter(Mandatory)] [hashtable] $Context)
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [switch] $AllowStaleContract,
+        [switch] $AllowMissing
+    )
 
-    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
-    if ($registry.tags['avm-state'] -cne 'Recreating' -or $registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
+    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner `
+        -AllowStaleContract:$AllowStaleContract
+    if ($registry.tags['avm-state'] -cnotin @('Recreating', 'TearingDown') -or
+        $registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
         $registry.tags['avm-foundation-state'] -cnotin @('None', 'Provisioned', 'Ready')) {
-        throw 'Unfinished or uncertain preparation blocks recreation.'
+        throw 'Unfinished or uncertain preparation blocks recreation or teardown.'
     }
     foreach ($id in $Context.OwnedGroupIds) {
-        $null = Get-HciOwnedGroup -Context $Context -ResourceId $id
+        $group = Get-HciOwnedGroup -Context $Context -ResourceId $id `
+            -AllowNotFound:$AllowMissing -AllowStaleContract:$AllowStaleContract
+        if ($null -eq $group) { continue }
         foreach ($deployment in @(Get-AzResourceGroupDeployment -ResourceGroupName ($id -split '/')[-1] -ErrorAction Stop)) {
             if ($deployment.ProvisioningState -cnotin @('Succeeded', 'Failed', 'Canceled')) {
                 throw "Resource group [$id] has an unfinished deployment; recreation is blocked."
@@ -287,7 +462,11 @@ function Remove-HciOwnedResourceGroup {
     }
     if (-not $Context.ExternalImage) {
         $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId -ApiVersion '2025-10-01' -AllowNotFound
-        if ($template -and $template.properties.lastRunStatus.runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
+        $durablyUnstarted = $registry.tags['avm-image-state'] -ceq 'None' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted' -and
+            -not $template.properties.lastRunStatus.runState
+        if ($template -and -not $durablyUnstarted -and
+            $template.properties.lastRunStatus.runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
             throw 'An unfinished or unknown image build blocks recreation.'
         }
     }
@@ -296,7 +475,8 @@ function Remove-HciOwnedResourceGroup {
         throw 'Registered environment group removal was not performed.'
     }
     foreach ($id in $Context.OwnedGroupIds) {
-        if ($null -eq (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound)) {
+        if ($null -eq (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound `
+                    -AllowStaleContract:$AllowStaleContract)) {
             continue
         }
         $response = Invoke-AzRestMethod -Method DELETE -Path "${id}?api-version=2024-03-01" -ErrorAction Stop
@@ -312,6 +492,125 @@ function Remove-HciOwnedResourceGroup {
     }
 }
 
+function Resolve-HciAbandonedPreparation {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry,
+        [switch] $AllowStaleContract
+    )
+
+    $oldOwner = [string] $Registry.tags['avm-active-owner']
+    if ($oldOwner -cnotmatch '^[a-f0-9]{64}$' -or $Context.Owner -ceq $oldOwner) {
+        throw 'The abandoned Azure Local lifecycle owner cannot be reconciled safely.'
+    }
+    $staleContract = $Registry.tags['avm-contract'] -cne $Context.Tags['avm-contract'] -or
+        $Registry.tags['avm-image-key'] -cne $Context.Tags['avm-image-key']
+    if ($staleContract -and (
+            $Registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
+            $Registry.tags['avm-foundation-state'] -cnotin @('None', 'Provisioned', 'Ready')
+        )) {
+        throw 'A stale contract cannot reconcile unfinished image or foundation work using new resource identities.'
+    }
+    $oldContext = $Context.Clone()
+    $oldContext.Owner = $oldOwner
+
+    if ($Registry.tags['avm-image-state'] -cin @('Submitting', 'Running')) {
+        if ($Context.ExternalImage) {
+            Assert-HciImageReady -Context $oldContext
+            Set-HciEnvironmentState -Context $oldContext -Values @{
+                'avm-image-state' = 'Ready'
+                'avm-image-submission-state' = 'NotRequired'
+            } -AllowStaleContract:$AllowStaleContract
+        } else {
+            $image = Get-HciArmResource -ResourceId $Context.ImageVersionResourceId -ApiVersion '2024-03-03' -AllowNotFound
+            if ($null -ne $image) {
+                Assert-HciImageReady -Context $oldContext
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-image-state' = 'Ready'
+                    'avm-image-submission-state' = 'Submitted'
+                } -AllowStaleContract:$AllowStaleContract
+            } else {
+                $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId `
+                    -ApiVersion '2025-10-01' -AllowNotFound
+                if ($Registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+                    $runState = [string] $template.properties.lastRunStatus.runState
+                    if ($runState -and $runState -cnotin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
+                        throw 'The abandoned image operation contradicts its durable pre-submission evidence; no reconciliation was performed.'
+                    }
+                    Set-HciEnvironmentState -Context $oldContext -Values @{
+                        'avm-image-state' = 'None'
+                    } -AllowStaleContract:$AllowStaleContract
+                } elseif ($null -eq $template) {
+                    throw 'The abandoned image operation lacks durable pre-submission evidence; absence cannot prove that no build is in flight.'
+                } else {
+                    $runState = [string] $template.properties.lastRunStatus.runState
+                    if ($runState -cin @('Failed', 'Canceled', 'Cancelled')) {
+                        Set-HciEnvironmentState -Context $oldContext -Values @{
+                            'avm-image-state' = 'None'
+                        } -AllowStaleContract:$AllowStaleContract
+                    } elseif ($runState -ceq 'Running') {
+                        throw 'The abandoned image operation is still running; no owner takeover was performed.'
+                    } elseif ($runState -ceq 'Succeeded') {
+                        throw 'The abandoned image operation succeeded but its immutable version is not yet observable; retry later.'
+                    } else {
+                        throw 'The abandoned image operation cannot be reconciled from verified ARM state.'
+                    }
+                }
+            }
+        }
+    }
+
+    $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+        -AllowStaleContract:$AllowStaleContract
+    if ($Registry.tags['avm-foundation-state'] -cin @('Submitting', 'Running')) {
+        $deployment = Get-HciArmResource -ResourceId $Context.DeploymentResourceId `
+            -ApiVersion '2022-09-01' -AllowNotFound
+        if ($null -eq $deployment) {
+            if ($Registry.tags['avm-foundation-state'] -ceq 'Submitting') {
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'None'
+                } -AllowStaleContract:$AllowStaleContract
+            } else {
+                throw 'The recorded abandoned foundation operation no longer exists and cannot be reconciled.'
+            }
+        } else {
+            $correlationId = [guid]::Empty
+            $provisioningState = [string] $deployment.properties.provisioningState
+            if (-not [guid]::TryParse([string] $deployment.properties.correlationId, [ref] $correlationId) -or
+                $correlationId -eq [guid]::Empty) {
+                throw 'The abandoned foundation deployment has no verifiable operation identity.'
+            }
+            $recordedOperation = [string] $Registry.tags['avm-foundation-operation']
+            if ($Registry.tags['avm-foundation-state'] -ceq 'Running' -and
+                (-not $recordedOperation -or $recordedOperation -ine $correlationId.ToString('D'))) {
+                throw 'The abandoned foundation deployment does not match the recorded operation.'
+            }
+            if ($provisioningState -ceq 'Succeeded') {
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'Provisioned'
+                    'avm-foundation-operation' = $correlationId.ToString('D')
+                } -AllowStaleContract:$AllowStaleContract
+            } elseif ($provisioningState -cin @('Failed', 'Canceled', 'Cancelled')) {
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'None'
+                } -AllowStaleContract:$AllowStaleContract
+            } else {
+                Set-HciEnvironmentState -Context $oldContext -Values @{
+                    'avm-foundation-state' = 'Running'
+                    'avm-foundation-operation' = $correlationId.ToString('D')
+                } -AllowStaleContract:$AllowStaleContract
+                throw 'The abandoned foundation operation is still nonterminal; no owner takeover was performed.'
+            }
+        }
+        $Registry = Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+            -AllowStaleContract:$AllowStaleContract
+    }
+
+    return Get-HciEnvironmentRegistry -Context $oldContext -RequireOwner `
+        -AllowStaleContract:$AllowStaleContract
+}
+
 function Start-HciEnvironmentPreparation {
     [CmdletBinding(SupportsShouldProcess)]
     param (
@@ -320,6 +619,7 @@ function Start-HciEnvironmentPreparation {
         [string] $RunIdentity,
         [string] $ReceiptStorageAccountName,
         [bool] $Recreate = $false,
+        [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
     )
 
@@ -332,7 +632,9 @@ function Start-HciEnvironmentPreparation {
     if ($Context.ExternalImage) {
         Assert-HciImageReady -Context $Context
     }
-    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
+    $canResume = $false
+    $resumePreSubmission = $false
+    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound -AllowStaleContract:$Recreate
     if ($null -eq $registry) {
         if ($Recreate) { throw 'There is no registered environment to recreate.' }
         foreach ($id in $Context.OwnedGroupIds) {
@@ -346,21 +648,57 @@ function Start-HciEnvironmentPreparation {
             'avm-state'            = 'Preparing'
             'avm-generation'       = [guid]::NewGuid().ToString('N')
             'avm-image-state'      = 'None'
+            'avm-image-submission-state' = 'NotStarted'
             'avm-foundation-state' = 'None'
         }
         $null = New-AzResourceGroup -Name $Context.Config.controlResourceGroupName -Location $Context.Config.location -Tag $tags -ErrorAction Stop
     } else {
-        foreach ($id in $Context.OwnedGroupIds) { $null = Get-HciOwnedGroup -Context $Context -ResourceId $id }
-        Set-HciEnvironmentState -Context $Context -Acquire -Values @{
-            'avm-active-owner' = $Context.Owner
-            'avm-state'        = $Recreate ? 'Recreating' : 'Preparing'
+        $wasDown = $registry.tags['avm-state'] -ceq 'Down'
+        $staleContract = $registry.tags['avm-contract'] -cne $Context.Tags['avm-contract'] -or
+            $registry.tags['avm-image-key'] -cne $Context.Tags['avm-image-key']
+        if ($Recreate -and $staleContract -and (
+                $registry.tags['avm-image-state'] -cnotin @('None', 'Ready') -or
+                $registry.tags['avm-foundation-state'] -cnotin @('None', 'Provisioned', 'Ready')
+            )) {
+            throw 'A stale contract cannot reconcile unfinished image or foundation work using new resource identities.'
         }
-        if ($Recreate) {
-            Remove-HciOwnedResourceGroup -Context $Context
+        if ($Recreate -and $AllowOwnerRecovery -and -not $wasDown -and
+            $registry.tags['avm-active-owner'] -cne $Context.Owner -and
+            $registry.tags['avm-state'] -cin @('Preparing', 'Recreating', 'TearingDown')) {
+            $registry = Resolve-HciAbandonedPreparation -Context $Context -Registry $registry `
+                -AllowStaleContract:$Recreate
+        }
+        $canResume = $registry.tags['avm-active-owner'] -ceq $Context.Owner -and (
+            $registry.tags['avm-state'] -ceq 'Preparing' -or
+            ($Recreate -and $registry.tags['avm-state'] -ceq 'Recreating')
+        )
+        if (-not $wasDown -and -not $Recreate -and -not $canResume) {
+            foreach ($id in $Context.OwnedGroupIds) { $null = Get-HciOwnedGroup -Context $Context -ResourceId $id }
+        }
+        if (-not $canResume) {
+            Set-HciEnvironmentState -Context $Context -Acquire -Values @{
+                'avm-active-owner' = $Context.Owner
+                'avm-state'        = $Recreate -and -not $wasDown ? 'Recreating' : 'Preparing'
+            } -AllowStaleContract:$Recreate -AllowRecoveredOwner:$AllowOwnerRecovery
+        }
+        if ($Recreate -and -not $wasDown) {
+            if (-not $canResume -or $registry.tags['avm-state'] -ceq 'Recreating') {
+                Remove-HciOwnedResourceGroup -Context $Context -AllowStaleContract:$true -AllowMissing
+                Set-HciEnvironmentState -Context $Context -Values @{
+                    'avm-state'            = 'Preparing'
+                    'avm-generation'       = [guid]::NewGuid().ToString('N')
+                    'avm-image-state'      = 'None'
+                    'avm-image-submission-state' = 'NotStarted'
+                    'avm-foundation-state' = 'None'
+                } -AllowStaleContract:$true
+            } elseif ($registry.tags['avm-state'] -ceq 'Preparing') {
+                Set-HciEnvironmentState -Context $Context -Values @{} -AllowStaleContract:$true
+            }
+        } elseif ($wasDown) {
             Set-HciEnvironmentState -Context $Context -Values @{
-                'avm-state'            = 'Preparing'
                 'avm-generation'       = [guid]::NewGuid().ToString('N')
-                'avm-image-state'      = 'None'
+                'avm-image-state'      = $Context.ExternalImage ? 'Ready' : 'None'
+                'avm-image-submission-state' = $Context.ExternalImage ? 'NotRequired' : 'NotStarted'
                 'avm-foundation-state' = 'None'
             }
         }
@@ -375,27 +713,66 @@ function Start-HciEnvironmentPreparation {
     }
     if ($registry.tags['avm-image-state'] -ceq 'Ready' -or $Context.ExternalImage) {
         Assert-HciImageReady -Context $Context
-        Set-HciEnvironmentState -Context $Context -Values @{ 'avm-image-state' = 'Ready' }
+        Set-HciEnvironmentState -Context $Context -Values @{
+            'avm-image-state' = 'Ready'
+            'avm-image-submission-state' = $Context.ExternalImage ? 'NotRequired' : 'Submitted'
+        }
         return
     }
-    if ($registry.tags['avm-image-state'] -cne 'None') {
+    if ($canResume -and $registry.tags['avm-image-state'] -cin @('Submitting', 'Running')) {
+        if ($registry.tags['avm-image-state'] -ceq 'Submitting' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+            $image = Get-HciArmResource -ResourceId $Context.ImageVersionResourceId `
+                -ApiVersion '2024-03-03' -AllowNotFound
+            if ($null -ne $image) {
+                Assert-HciImageReady -Context $Context
+                Set-HciEnvironmentState -Context $Context -Values @{
+                    'avm-image-state' = 'Ready'
+                    'avm-image-submission-state' = 'Submitted'
+                }
+                return
+            }
+            $template = Get-HciArmResource -ResourceId $Context.ImageTemplateResourceId `
+                -ApiVersion '2025-10-01' -AllowNotFound
+            if ($template.properties.lastRunStatus.runState -or $template.properties.lastRunStatus.startTime) {
+                throw 'The same-owner retry contradicts durable NotStarted evidence; no image request may be resubmitted.'
+            }
+            $resumePreSubmission = $true
+        } elseif ($registry.tags['avm-image-state'] -ceq 'Running' -and
+            $registry.tags['avm-image-submission-state'] -ceq 'NotStarted') {
+            throw 'The same-owner Running state contradicts durable NotStarted evidence; the image operation remains blocked.'
+        } else {
+            return
+        }
+    }
+    if (-not $resumePreSubmission -and $registry.tags['avm-image-state'] -cne 'None') {
         throw 'The image operation is unfinished or uncertain. A new build will not be submitted.'
     }
     if ($null -ne (Get-HciArmResource -ResourceId $Context.ImageVersionResourceId -ApiVersion '2024-03-03' -AllowNotFound)) {
         Assert-HciImageReady -Context $Context
-        Set-HciEnvironmentState -Context $Context -Values @{ 'avm-image-state' = 'Ready' }
+        Set-HciEnvironmentState -Context $Context -Values @{
+            'avm-image-state' = 'Ready'
+            'avm-image-submission-state' = 'Submitted'
+        }
         return
     }
-    $deadline = ([datetimeoffset] (Get-Date)).ToUniversalTime().AddMinutes($Context.Config.imageTimeoutMinutes)
-    Set-HciEnvironmentState -Context $Context -Values @{
-        'avm-image-state'    = 'Submitting'
-        'avm-image-deadline' = $deadline.ToString('o')
+    $deadline = if ($resumePreSubmission) {
+        ConvertTo-HciImageBuildTimestamp -Value $registry.tags['avm-image-deadline']
+    } else {
+        ([datetimeoffset] (Get-Date)).ToUniversalTime().AddMinutes($Context.Config.imageTimeoutMinutes)
+    }
+    if (-not $resumePreSubmission) {
+        Set-HciEnvironmentState -Context $Context -Values @{
+            'avm-image-state'    = 'Submitting'
+            'avm-image-deadline' = $deadline.ToString('o')
+            'avm-image-submission-state' = 'NotStarted'
+        }
     }
     $store = Get-HciImageReceiptContext -Context $Context -SourceCommit $SourceCommit -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
     $pending = New-HciImageReceipt -Store $store
+    $setEnvironmentState = Get-Command Set-HciEnvironmentState -CommandType Function
     $build = @{
         TemplateFile              = Join-Path $Context.AssetRoot 'hciHostGalleryBuilder.bicep'
-        AssetBaseUri              = "https://raw.githubusercontent.com/Azure/bicep-registry-modules/$SourceCommit/utilities/e2e-template-assets/module-specific/azure-stack-hci"
         SubscriptionId            = $Context.SubscriptionId
         Location                  = $Context.Config.location
         BuildLocation             = $Context.Config.location
@@ -415,11 +792,19 @@ function Start-HciEnvironmentPreparation {
         BuildDeadlineUtc          = $deadline
         BuildTimeoutInMinutes     = $Context.Config.imageTimeoutMinutes
         Operation                 = 'Start'
+        BeforeImageSubmission     = {
+            & $setEnvironmentState -Context $Context -Values @{
+                'avm-image-submission-state' = 'MayBeSubmitted'
+            }
+        }.GetNewClosure()
     }
     $result = . (Join-Path $Context.AssetRoot 'Invoke-HciHostImageBuild.ps1') @build
     if ($result.BuildStatus -eq 'Skipped') {
         Assert-HciImageReady -Context $Context
-        Set-HciEnvironmentState -Context $Context -Values @{ 'avm-image-state' = 'Ready' }
+        Set-HciEnvironmentState -Context $Context -Values @{
+            'avm-image-state' = 'Ready'
+            'avm-image-submission-state' = 'NotRequired'
+        }
     } elseif ($result.BuildStatus -in @('Running', 'Succeeded')) {
         try {
             $accepted = Set-HciImageReceipt -Store $store -PendingETag $pending.ETag -OperationReceipt $result.OperationReceipt
@@ -433,6 +818,7 @@ function Start-HciEnvironmentPreparation {
                 'avm-image-etag' = $accepted.ETag
                 'avm-image-hash' = $accepted.Hash
                 'avm-image-poll-after' = $result.PollNotBeforeUtc
+                'avm-image-submission-state' = 'Submitted'
             }
             if ($result.BuildStatus -eq 'Succeeded') {
                 Assert-HciImageReady -Context $Context
@@ -467,7 +853,6 @@ function Wait-HciEnvironmentImage {
     $store = Get-HciImageReceiptContext -Context $Context -SourceCommit $SourceCommit -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
     $receipt = Get-HciImageReceipt -Store $store -Tags $registry.tags
     $build = @{
-        AssetBaseUri             = "https://raw.githubusercontent.com/Azure/bicep-registry-modules/$SourceCommit/utilities/e2e-template-assets/module-specific/azure-stack-hci"
         SubscriptionId           = $Context.SubscriptionId
         Location                 = $Context.Config.location
         BuildLocation            = $Context.Config.location
@@ -519,11 +904,13 @@ function Start-HciEnvironmentFoundation {
     if (Get-HciArmResource -ResourceId $Context.DeploymentResourceId -ApiVersion '2022-09-01' -AllowNotFound) {
         throw 'An unrecorded foundation deployment already exists; it will not be adopted or overwritten.'
     }
-    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret', 'builtInServicePrincipalObjectId')) {
+    $requiredNames = @('arbLocalAdminAndDeploymentUserPass', 'builtInServicePrincipalObjectId')
+    foreach ($name in $requiredNames) {
         if (-not $Parameters.ContainsKey($name) -or $null -eq $Parameters[$name] -or $Parameters[$name].Length -eq 0) {
             throw "Required existing CI identity/credential parameter [$name] is missing. No foundation deployment was submitted."
         }
     }
+    $submittedNames = $requiredNames + @(Get-HciArbServicePrincipalParameterName -Parameters $Parameters)
     $compiled = bicep build (Join-Path $Context.AssetRoot 'foundation.bicep') --stdout
     if ($LASTEXITCODE -ne 0) { throw 'The Azure Local foundation did not compile.' }
     $template = $compiled -join [Environment]::NewLine | ConvertFrom-Json -AsHashtable
@@ -536,7 +923,7 @@ function Start-HciEnvironmentFoundation {
         generation              = $registry.tags['avm-generation']
         hciHostImageReferenceId  = $Context.ImageVersionResourceId
     }
-    foreach ($name in @('arbLocalAdminAndDeploymentUserPass', 'arbDeploymentAppId', 'arbDeploymentSPObjectId', 'arbDeploymentServicePrincipalSecret', 'builtInServicePrincipalObjectId')) {
+    foreach ($name in $submittedNames) {
         $value = $Parameters[$name]
         $values[$name] = $value -is [securestring] ? ([pscredential]::new('ci', $value)).GetNetworkCredential().Password : $value
     }
@@ -706,6 +1093,126 @@ function Get-HciEnvironmentReadiness {
     return $result
 }
 
+function Remove-HciClusterDeploymentAccess {
+    [CmdletBinding(SupportsShouldProcess)]
+    param ([Parameter(Mandatory)] [hashtable] $Context)
+
+    # The cluster module keeps its deployment identity's grants on the foundation group after the cluster is deployed.
+    $roleDefinitionIds = @(
+        'b24988ac-6180-42a0-ab88-20f7382dd24c' # Contributor
+        'acdd72a7-3385-48ef-bd42-f606fba81ae7' # Reader
+        'f58310d9-a9f6-439a-9e8d-f62e7b41a168' # Role Based Access Control Administrator
+    )
+    $groupId = $Context.GroupIds.foundation
+    $identityId = "$groupId/providers/Microsoft.ManagedIdentity/userAssignedIdentities/temp-$($Context.Config.clusterName)"
+    $identity = Get-HciArmResource -ResourceId $identityId -ApiVersion '2023-01-31' -AllowNotFound
+    if ($null -eq $identity) { return }
+    $principalId = [guid]::Empty
+    if (-not [guid]::TryParse([string] $identity.properties.principalId, [ref] $principalId) -or $principalId -eq [guid]::Empty) {
+        throw 'The cluster deployment identity has no verifiable principal.'
+    }
+    $filter = [uri]::EscapeDataString("principalId eq '$($principalId.ToString('D'))'")
+    $response = Invoke-AzRestMethod -Method GET -ErrorAction Stop `
+        -Path "$groupId/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&`$filter=$filter"
+    $content = ConvertFrom-Json -InputObject $response.Content -AsHashtable -NoEnumerate -ErrorAction Stop
+    if ($response.StatusCode -ne 200 -or $content -isnot [System.Collections.IDictionary] -or
+        $content.value -isnot [array] -or $content.nextLink) {
+        throw 'The cluster deployment identity''s role assignments could not be listed completely.'
+    }
+    foreach ($assignment in $content.value) {
+        $properties = $assignment.properties
+        if ($properties.principalId -ine $principalId.ToString('D') -or $properties.scope -ine $groupId -or
+            ([string] $properties.roleDefinitionId -split '/')[-1] -notin $roleDefinitionIds) {
+            continue
+        }
+        if ($assignment.id -notmatch "^$([regex]::Escape($groupId))/providers/Microsoft\.Authorization/roleAssignments/[0-9a-fA-F-]{36}$") {
+            throw 'A cluster deployment identity role assignment has an unexpected identity.'
+        }
+        if ($PSCmdlet.ShouldProcess($assignment.id, 'Remove the cluster deployment identity''s role assignment')) {
+            $deleted = Invoke-AzRestMethod -Method DELETE -Path "$($assignment.id)?api-version=2022-04-01" -ErrorAction Stop
+            if ($deleted.StatusCode -notin @(200, 202, 204)) {
+                throw 'A role assignment of the cluster deployment identity was not removed.'
+            }
+        }
+    }
+}
+
+function Get-HciEnvironmentStatus {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [switch] $AllowStaleContract
+    )
+
+    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound `
+        -AllowStaleContract:$AllowStaleContract
+    if ($null -eq $registry) {
+        return @{
+            State = 'Missing'
+            ActiveOwner = ''
+            Generation = ''
+            ImageState = 'None'
+            FoundationState = 'None'
+            ExternalImage = $Context.ExternalImage
+        }
+    }
+    return @{
+        State = [string] $registry.tags['avm-state']
+        ActiveOwner = [string] $registry.tags['avm-active-owner']
+        Generation = [string] $registry.tags['avm-generation']
+        ImageState = [string] $registry.tags['avm-image-state']
+        FoundationState = [string] $registry.tags['avm-foundation-state']
+        ExternalImage = $Context.ExternalImage
+    }
+}
+
+function Stop-HciEnvironment {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [bool] $Maintenance = $false
+    )
+
+    if (-not $Maintenance) {
+        throw 'Shared Azure Local teardown is available only through the dedicated setup workflow [platform.hci.prepare.yml].'
+    }
+    $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
+    if ($null -eq $registry) { throw 'The reserved environment has not been set up.' }
+    if ($registry.tags['avm-state'] -ceq 'Down') {
+        if ($registry.tags['avm-active-owner']) {
+            throw 'Down environment state still has an active owner; teardown completion is uncertain.'
+        }
+        foreach ($id in $Context.OwnedGroupIds) {
+            if ($null -ne (Get-HciOwnedGroup -Context $Context -ResourceId $id -AllowNotFound)) {
+                throw 'Down environment state still has registered owned groups; teardown will not be treated as complete.'
+            }
+        }
+        return Get-HciEnvironmentStatus -Context $Context
+    }
+    $canResume = $registry.tags['avm-state'] -ceq 'TearingDown' -and
+        $registry.tags['avm-active-owner'] -ceq $Context.Owner
+    if (-not $canResume -and ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner'])) {
+        throw 'Teardown requires idle state or the exact same owner resuming teardown.'
+    }
+    if (-not $PSCmdlet.ShouldProcess($Context.GroupIds.control, 'Acquire the idle environment and tear down its exact registered owned groups')) {
+        throw 'Environment teardown was not performed.'
+    }
+    if (-not $canResume) {
+        Set-HciEnvironmentState -Context $Context -Acquire -Values @{
+            'avm-active-owner' = $Context.Owner
+            'avm-state' = 'TearingDown'
+        }
+    }
+    Remove-HciOwnedResourceGroup -Context $Context -AllowMissing
+    Set-HciEnvironmentState -Context $Context -Values @{
+        'avm-state' = 'Down'
+        'avm-active-owner' = ''
+        'avm-image-state' = $Context.ExternalImage ? 'Ready' : 'None'
+        'avm-foundation-state' = 'None'
+    }
+    return Get-HciEnvironmentStatus -Context $Context
+}
+
 function Enter-HciEnvironmentTest {
     [CmdletBinding()]
     param (
@@ -716,7 +1223,10 @@ function Enter-HciEnvironmentTest {
     try {
         $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
         if ($null -eq $registry) { throw 'The reserved environment has not been set up.' }
-        if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
+        $isSameOwnerRetry = $registry.tags['avm-state'] -ceq 'InUse' -and
+            $registry.tags['avm-active-owner'] -ceq $Context.Owner
+        if (($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) -and
+            -not $isSameOwnerRetry) {
             throw 'The reserved environment is not idle; unfinished setup, tests or cleanup must be resolved first.'
         }
         if ($registry.tags['avm-image-state'] -cne 'Ready' -or

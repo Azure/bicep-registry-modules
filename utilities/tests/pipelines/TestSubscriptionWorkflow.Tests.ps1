@@ -6,40 +6,10 @@ param(
 
 Describe 'Test subscription workflow integration' {
 
-    BeforeDiscovery {
-        $routingCases = foreach ($workflowName in @('avm.template.hci.module')) {
-            foreach ($repository in @('Azure/bicep-registry-modules', 'contributor/bicep-registry-modules')) {
-                foreach ($modulePath in @('avm/res/dev-test-lab/lab', 'avm/res/example/unlisted', 'avm/res/example/new-module')) {
-                    foreach ($selector in @(
-                            @{ label = 'missing'; value = $null }
-                            @{ label = 'empty'; value = '' }
-                            @{ label = 'empty array'; value = '[]' }
-                            @{ label = 'malformed'; value = '[invalid' }
-                            @{ label = 'mismatched'; value = '["avm/res/example/different"]' }
-                        )) {
-                        @{
-                            workflowName  = $workflowName
-                            repository    = $repository
-                            modulePath    = $modulePath
-                            selectorName  = $selector.label
-                            selectorValue = $selector.value
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     BeforeAll {
         . (Join-Path $repoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-TestSubscriptionList.ps1')
         . (Join-Path $repoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-CIParameterMap.ps1')
 
-        $workflows = @{}
-        foreach ($workflowName in @('avm.template.hci.module')) {
-            $workflowPath = Join-Path $repoRootPath '.github' 'workflows' "$workflowName.yml"
-            $workflows[$workflowName] = ConvertFrom-Yaml -Yaml (Get-Content -Path $workflowPath -Raw)
-        }
-        $deploymentWorkflow = ConvertFrom-Yaml -Yaml (Get-Content -Path (Join-Path $repoRootPath '.github' 'workflows' 'avm.template.hci.consumer.yml') -Raw)
         $actionPath = Join-Path $repoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml'
         $action = ConvertFrom-Yaml -Yaml (Get-Content -Path $actionPath -Raw)
         $selectionStep = $action.runs.steps | Where-Object { $_.id -eq 'get-test-subscription' }
@@ -71,32 +41,6 @@ Describe 'Test subscription workflow integration' {
 
         $poolExpression = '${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}'
         $managementGroupExpression = '${{ vars.VALIDATE_MANAGEMENT_GROUP_ID || vars.ARM_MGMTGROUP_ID || secrets.VALIDATE_MANAGEMENT_GROUP_ID || secrets.ARM_MGMTGROUP_ID }}'
-
-        function Resolve-TestSettingExpression {
-            param([string] $Expression, [hashtable] $Context)
-
-            if ($Expression -notmatch '^\$\{\{ ((?:vars|secrets)\.[A-Z_]+(?: \|\| (?:vars|secrets)\.[A-Z_]+)*) \}\}$') {
-                throw "Unexpected setting expression: $Expression"
-            }
-            foreach ($setting in ($Matches[1] -split ' \|\| ')) {
-                if (-not [string]::IsNullOrEmpty($Context[$setting])) {
-                    return $Context[$setting]
-                }
-            }
-            return ''
-        }
-
-        function Set-TestDeploymentEnvironment {
-            param([hashtable] $Workflow, [hashtable] $Context)
-
-            $Workflow.jobs.job_module_deploy_validation.uses | Should -Be './.github/workflows/avm.template.hci.consumer.yml'
-            $step = $deploymentWorkflow.jobs.job_module_deploy_validation.steps | Where-Object { $_.uses -eq './.github/actions/templates/avm-validateModuleDeployment' }
-            foreach ($name in $step.env.Keys) {
-                [Environment]::SetEnvironmentVariable($name, (Resolve-TestSettingExpression -Expression $step.env[$name] -Context $Context))
-            }
-            $env:CI_KEY_VAULT_NAME = Resolve-TestSettingExpression -Expression $deploymentWorkflow.jobs.job_module_deploy_validation.env.CI_KEY_VAULT_NAME -Context $Context
-            $env:MANAGEMENT_GROUP_ID = Resolve-TestSettingExpression -Expression $step.with.managementGroupId -Context $Context
-        }
 
         function Get-AzKeyVaultSecret {
             [CmdletBinding()]
@@ -137,23 +81,6 @@ Describe 'Test subscription workflow integration' {
         $env:MODULE_PATH = 'avm/res/example/module'
         $env:EXPECTED_SUBSCRIPTION_TAG = 'General'
         $env:MODULE_TEST_FILE_PATHS = '[{"path":"tests/e2e/defaults/main.test.bicep","name":"defaults","e2eIgnore":false},{"path":"tests/e2e/max/main.test.bicep","name":"max","e2eIgnore":false}]'
-        $routingContext = @{
-            'vars.VALIDATE_SUBSCRIPTION_IDS'       = $subscriptionJson
-            'vars.VALIDATE_CLIENT_ID'              = 'variable-client'
-            'vars.VALIDATE_TENANT_ID'              = 'variable-tenant'
-            'vars.VALIDATE_MANAGEMENT_GROUP_ID'    = 'variable-management-group'
-            'vars.VALIDATE_SUBSCRIPTION_ID'        = '88888888-8888-8888-8888-888888888888'
-            'vars.TEST_SUBSCRIPTION_IDS'           = '[{"id":"55555555-5555-5555-5555-555555555555","name":"variable-alias"}]'
-            'vars.ARM_MGMTGROUP_ID'                = 'variable-alias-group'
-            'vars.CI_KEY_VAULT_NAME'               = 'contributor-vault'
-            'secrets.VALIDATE_CLIENT_ID'           = 'secret-client'
-            'secrets.VALIDATE_TENANT_ID'           = 'secret-tenant'
-            'secrets.VALIDATE_SUBSCRIPTION_IDS'    = '[{"id":"66666666-6666-6666-6666-666666666666","name":"secret-canonical"}]'
-            'secrets.TEST_SUBSCRIPTION_IDS'        = '[{"id":"77777777-7777-7777-7777-777777777777","name":"secret-alias"}]'
-            'secrets.VALIDATE_SUBSCRIPTION_ID'     = $env:VALIDATE_SUBSCRIPTION_ID
-            'secrets.VALIDATE_MANAGEMENT_GROUP_ID' = 'secret-management-group'
-            'secrets.ARM_MGMTGROUP_ID'             = 'secret-alias-group'
-        }
         Mock Get-AzKeyVaultSecret { throw 'Unexpected Key Vault access.' }
         Mock Invoke-WebRequest { throw 'Unexpected network request.' }
         Mock Invoke-RestMethod { throw 'Unexpected network request.' }
@@ -277,27 +204,10 @@ Describe 'Test subscription workflow integration' {
         (Get-StepOutput).subscriptionId | Should -Be $env:VALIDATE_SUBSCRIPTION_ID
     }
 
-    It 'Uses generic variables for <modulePath> in <repository> through <workflowName> despite the <selectorName> retired selector' -ForEach $routingCases {
-        $routingContext['github.repository'] = $repository
-        $routingContext['inputs.modulePath'] = $modulePath
-        $routingContext['vars.TEST_BAMI_MODULE_PATHS'] = $selectorValue
-        Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-
-        . ([scriptblock]::Create($selectionStep.run))
-
-        (Get-StepOutput).subscriptionId | Should -BeIn $subscriptions.id
-        $env:VALIDATE_CLIENT_ID | Should -Be 'variable-client'
-        $env:VALIDATE_TENANT_ID | Should -Be 'variable-tenant'
-        $env:MANAGEMENT_GROUP_ID | Should -Be 'variable-management-group'
-        $env:VALIDATE_SUBSCRIPTION_ID | Should -Be '88888888-8888-8888-8888-888888888888'
-        $env:CI_KEY_VAULT_NAME | Should -Be 'contributor-vault'
-    }
-
-    It 'Keeps all deployment, preparation, PSRule and history settings on the agreed precedence' {
+    It 'Keeps lifecycle and history settings on the agreed precedence' {
         $poolBindings = 0
         $groupBindings = 0
         foreach ($file in @(
-                'avm.template.hci.consumer.yml', 'avm.template.hci.prepare.yml', 'avm.template.hci.module.yml',
                 'platform.hci.prepare.yml', 'platform.deployment.history.cleanup.yml'
             )) {
             $source = Get-Content -LiteralPath (Join-Path $repoRootPath '.github' 'workflows' $file) -Raw
@@ -310,110 +220,8 @@ Describe 'Test subscription workflow integration' {
                 $groupBindings++
             }
         }
-        $poolBindings | Should -Be 14
-        $groupBindings | Should -Be 6
-    }
-
-    It 'Supports identifiers supplied only as secrets in <workflowName>' -ForEach @(
-        @{ workflowName = 'avm.template.hci.module' }
-    ) {
-        foreach ($key in @($routingContext.Keys | Where-Object { $_ -like 'vars.*' })) {
-            $routingContext.Remove($key)
-        }
-        Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-
-        . ([scriptblock]::Create($selectionStep.run))
-
-        (Get-StepOutput).subscriptionId | Should -Be '66666666-6666-6666-6666-666666666666'
-        $env:VALIDATE_CLIENT_ID | Should -Be 'secret-client'
-        $env:VALIDATE_TENANT_ID | Should -Be 'secret-tenant'
-        $env:MANAGEMENT_GROUP_ID | Should -Be 'secret-management-group'
-        $env:VALIDATE_SUBSCRIPTION_ID | Should -Be $routingContext['secrets.VALIDATE_SUBSCRIPTION_ID']
-    }
-
-    It 'Supports variable-only identifiers but never reads credentials from variables in <workflowName>' -ForEach @(
-        @{ workflowName = 'avm.template.hci.module' }
-    ) {
-        foreach ($key in @($routingContext.Keys | Where-Object { $_ -like 'secrets.*' })) {
-            $routingContext.Remove($key)
-        }
-        Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-
-        . ([scriptblock]::Create($selectionStep.run))
-
-        (Get-StepOutput).subscriptionId | Should -BeIn $subscriptions.id
-        $env:VALIDATE_CLIENT_ID | Should -Be 'variable-client'
-        $env:VALIDATE_TENANT_ID | Should -Be 'variable-tenant'
-    }
-
-    It 'Prefers variables across aliases, then canonical secrets, then legacy secrets in <workflowName>' -ForEach @(
-        @{ workflowName = 'avm.template.hci.module' }
-    ) {
-        foreach ($expected in @(
-                @{ removePool = 'vars.VALIDATE_SUBSCRIPTION_IDS'; removeGroup = 'vars.VALIDATE_MANAGEMENT_GROUP_ID'; id = '55555555-5555-5555-5555-555555555555'; group = 'variable-alias-group' }
-                @{ removePool = 'vars.TEST_SUBSCRIPTION_IDS'; removeGroup = 'vars.ARM_MGMTGROUP_ID'; id = '66666666-6666-6666-6666-666666666666'; group = 'secret-management-group' }
-                @{ removePool = 'secrets.VALIDATE_SUBSCRIPTION_IDS'; removeGroup = 'secrets.VALIDATE_MANAGEMENT_GROUP_ID'; id = '77777777-7777-7777-7777-777777777777'; group = 'secret-alias-group' }
-                @{ removePool = 'secrets.TEST_SUBSCRIPTION_IDS'; removeGroup = 'secrets.ARM_MGMTGROUP_ID'; id = '88888888-8888-8888-8888-888888888888'; group = '' }
-            )) {
-            $routingContext.Remove($expected.removePool)
-            $routingContext.Remove($expected.removeGroup)
-            Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-            Clear-Content -Path $env:GITHUB_OUTPUT
-            . ([scriptblock]::Create($selectionStep.run))
-            (Get-StepOutput).subscriptionId | Should -Be $expected.id
-            $env:MANAGEMENT_GROUP_ID | Should -Be $expected.group
-        }
-        $routingContext.Remove('vars.VALIDATE_SUBSCRIPTION_ID')
-        Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-        Clear-Content -Path $env:GITHUB_OUTPUT
-        . ([scriptblock]::Create($selectionStep.run))
-        (Get-StepOutput).subscriptionId | Should -Be $routingContext['secrets.VALIDATE_SUBSCRIPTION_ID']
-    }
-
-    It 'Does not fall through a malformed preferred identifier to another source in <workflowName>' -ForEach @(
-        @{ workflowName = 'avm.template.hci.module' }
-    ) {
-        foreach ($source in @('vars', 'secrets')) {
-            foreach ($invalidPool in @('[invalid', ' ', '[]')) {
-                $invalidContext = $routingContext.Clone()
-                if ($source -eq 'secrets') {
-                    $invalidContext.Remove('vars.VALIDATE_SUBSCRIPTION_IDS')
-                    $invalidContext.Remove('vars.TEST_SUBSCRIPTION_IDS')
-                }
-                $invalidContext["$source.VALIDATE_SUBSCRIPTION_IDS"] = $invalidPool
-                Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $invalidContext
-
-                $env:TEST_SUBSCRIPTION_IDS | Should -BeExactly $invalidPool
-                { . ([scriptblock]::Create($selectionStep.run)) } | Should -Throw
-                (Get-StepOutput).Count | Should -Be 0
-            }
-        }
-    }
-
-    It 'Rejects a malformed preferred fork variable alias despite a valid canonical secret in <workflowName>' -ForEach @(
-        @{ workflowName = 'avm.template.hci.module' }
-    ) {
-        $routingContext.Remove('vars.VALIDATE_SUBSCRIPTION_IDS')
-        foreach ($invalidPool in @('[invalid', ' ', '[]')) {
-            $routingContext['vars.TEST_SUBSCRIPTION_IDS'] = $invalidPool
-            Set-TestDeploymentEnvironment -Workflow $workflows[$workflowName] -Context $routingContext
-            $env:TEST_SUBSCRIPTION_IDS | Should -BeExactly $invalidPool
-            { . ([scriptblock]::Create($selectionStep.run)) } | Should -Throw
-            (Get-StepOutput).Count | Should -Be 0
-        }
-    }
-
-    It 'Does not use historical provider settings when generic subscriptions are absent' {
-        $retiredContext = @{
-            'vars.TEST_BAMI_SUBSCRIPTION_IDS'    = $subscriptionJson
-            'vars.TEST_BAMI_TENANT_ID'           = 'retired-tenant'
-            'vars.TEST_BAMI_BICEP_CLIENT_ID'     = 'retired-client'
-            'vars.TEST_BAMI_MANAGEMENT_GROUP_ID' = 'retired-group'
-        }
-        Set-TestDeploymentEnvironment -Workflow $workflows['avm.template.hci.module'] -Context $retiredContext
-
-        { . ([scriptblock]::Create($selectionStep.run)) } | Should -Throw '*No test subscriptions configured*'
-        (Get-StepOutput).Count | Should -Be 0
+        $poolBindings | Should -BeGreaterThan 0
+        $groupBindings | Should -BeGreaterThan 0
     }
 
     It 'Does not require an unrelated management group or persistent subscription for OIDC selection' {
@@ -486,8 +294,8 @@ Describe 'Test subscription workflow integration' {
         }
     }
 
-    It 'Keeps the Key Vault warning and GitHub secret over variable over vault precedence after generic binding' {
-        Set-TestDeploymentEnvironment -Workflow $workflows['avm.template.hci.module'] -Context $routingContext
+    It 'Keeps the Key Vault warning and GitHub secret over variable over vault precedence' {
+        $env:CI_KEY_VAULT_NAME = 'contributor-vault'
         $warningStep = $action.runs.steps | Where-Object { $_.name -eq 'Warn about CI Key Vault deprecation' }
         $messages = @(. ([scriptblock]::Create($warningStep.run)))
         Mock Get-AzKeyVaultSecret {

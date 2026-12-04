@@ -136,18 +136,4 @@ function Register-RequiredSubscriptionFeature {
         $action.inputs.modulePath.description | Should -Match '\.required-resource-providers\.json'
         $action.inputs.modulePath.description | Should -Match 'provider namespaces'
     }
-
-    It 'Keeps registration confined to Azure Local deployment jobs' {
-        $workflow = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'workflows' 'avm.template.hci.module.yml') -Raw)
-        $workflow.jobs.job_module_deploy_validation.if | Should -Match "deploymentValidation == 'true'"
-        $workflow.jobs.job_module_deploy_validation.uses | Should -Be './.github/workflows/avm.template.hci.consumer.yml'
-        foreach ($jobName in @('job_module_static_validation', 'job_psrule_must', 'job_psrule_opt')) {
-            ($workflow.jobs[$jobName] | ConvertTo-Json -Depth 20) | Should -Not -Match 'Register-RequiredSubscriptionResourceProvider|avm-validateModuleDeployment'
-        }
-
-        $deployment = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'workflows' 'avm.template.hci.consumer.yml') -Raw)
-        $deploymentStep = $deployment.jobs.job_module_deploy_validation.steps | Where-Object { $_.uses -eq './.github/actions/templates/avm-validateModuleDeployment' }
-        $deploymentStep.if | Should -Be "steps.hci-consumer.outcome == 'success'"
-        $deploymentStep.with.modulePath | Should -Be '${{ inputs.modulePath }}'
-    }
 }
