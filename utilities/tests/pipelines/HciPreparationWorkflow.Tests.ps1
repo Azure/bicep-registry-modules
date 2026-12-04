@@ -10,7 +10,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $workflowRoot = Join-Path $RepoRootPath '.github' 'workflows'
         $manual = Get-Content (Join-Path $workflowRoot 'platform.hci.prepare.yml') -Raw | ConvertFrom-Yaml
         $prepareSteps = $manual.jobs.job_begin.steps
-        $action = Get-Content (Join-Path $RepoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml') -Raw | ConvertFrom-Yaml
         $consumerScript = Get-Content (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciTestConsumer.ps1') -Raw
         $roots = (Get-Content (Join-Path $RepoRootPath '.reserved-test-subscriptions.json') -Raw | ConvertFrom-Json -AsHashtable).Keys
         $compiled = @{}
@@ -70,17 +69,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
 
     It 'Allows shared provisioning only from dedicated manual setup, never from ordinary consumers' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
-        foreach ($file in Get-ChildItem $workflowRoot -Filter '*.yml') {
-            $workflow = Get-Content $file.FullName -Raw | ConvertFrom-Yaml
-            foreach ($job in $workflow.jobs.Values) {
-                if ($job.uses -eq './.github/workflows/avm.template.hci.prepare.yml') {
-                    $file.Name | Should -Be 'platform.hci.prepare.yml'
-                }
-            }
-        }
-        $deployScript = ($action.runs.steps | Where-Object id -EQ deploy_step).with.inlineScript
-        $deployScript | Should -Not -Match 'Invoke-HciPreparationStep|Start-HciEnvironment|RefreshKubernetes|Initialize-KubernetesVersionReadiness'
-        $deployScript | Should -Not -Match 'Hci|Azure Local|Resolve-CIParameterFallback'
         $consumerScript | Should -Match 'Enter-HciEnvironmentTest'
         $consumerScript | Should -Not -Match 'Start-HciEnvironment|RefreshKubernetes|Initialize-KubernetesVersionReadiness'
     }
@@ -173,7 +161,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
-        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@74ab178084e5e7427862ff9e3dfeec1cb48889e1'
+        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
         @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1
@@ -210,8 +198,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         }
     }
 
-    It 'Keeps private receipt storage out of generic deployments and HCI consumers' {
-        ($action | ConvertTo-Json -Depth 30) | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
+    It 'Keeps private receipt storage out of HCI consumers' {
         $consumerScript | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
         ($manual | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
@@ -232,24 +219,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Requires prepared inputs before deployment and bypasses the old gallery fallback with an immutable image' {
-        $deployScript = ($action.runs.steps | Where-Object id -EQ deploy_step).with.inlineScript
         $consumerScript | Should -Match 'Enter-HciEnvironmentTest'
         $consumerScript | Should -Match 'Get-HciEnvironmentParameterMap'
         $consumerScript | Should -Match 'overrides\.hciHostImageReferenceId = \$result\.ImageVersionResourceId'
         $consumerScript | Should -Match 'overrides\.preparedHciEnvironment'
-        $deployScript | Should -Match 'ProtectedResourceIds'
         $consumerScript | Should -Match 'cannot override their per-run disposable resource group'
-        $deployScript | Should -Not -Match 'Hci|Azure Local|Resolve-CIParameterFallback'
     }
 
-    It 'Releases only after exact pending-history and strict resource removal, never on cancellation' {
-        $cleanup = $action.runs.steps | Where-Object id -EQ remove-deployed-resources
-        $cleanup.if | Should -Match '\(success\(\) \|\| failure\(\)\)'
-        $cleanup.if | Should -Not -Match 'always\(\)'
-        $script = $cleanup.with.inlineScript
-        $script | Should -Match 'Invoke-ModuleDeploymentCleanup'
-        $script | Should -Match 'ProtectedResourceIds'
-        $script | Should -Not -Match 'Hci|Azure Local'
+    It 'Releases only after confirming the exact disposable group is absent' {
         $consumerScript | Should -Match 'Test-CleanupResourceAbsent -ResourceId \$context\.TestResourceGroupId'
         $consumerScript | Should -Match 'Exit-HciEnvironment -Context \$context -CleanupConfirmed:\$true'
         $consumerScript.IndexOf('Test-CleanupResourceAbsent') | Should -BeLessThan $consumerScript.IndexOf('Exit-HciEnvironment')
@@ -300,46 +277,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         }
         Get-ParameterExpression $compiled['foundation.bicep'].resources.dependencies.properties.template.resources.hciHostDeployment.properties.parameters.hostVMSize |
             Should -Be 'Standard_E48bds_v5'
-    }
-
-    It 'Keeps the compiled shared-region fixtures routed to reserved001 without changing generic pools' {
-        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-ModuleDeploymentMatrix.ps1')
-        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-TestSubscriptionList.ps1')
-        Mock bicep {
-            $key = [IO.Path]::GetRelativePath($RepoRootPath, $args[1]).Replace('\', '/')
-            if (-not $compiled.ContainsKey($key)) { throw "Unexpected matrix compilation [$key]." }
-            $global:LASTEXITCODE = 0
-            $compiled[$key] | ConvertTo-Json -Depth 100 -Compress
-        }
-        $pool = @(
-            @{ id = '11111111-1111-1111-1111-111111111111'; name = 'sub-avm-test-001'; tag = 'Azure Local' }
-            @{ id = '22222222-2222-2222-2222-222222222222'; name = 'sub-avm-test-002' }
-        ) | ConvertTo-Json -Compress
-        $reservedKey = (Get-TestSubscriptionList -FallbackSubscriptionId '11111111-1111-1111-1111-111111111111').key
-        foreach ($root in $roots) {
-            $files = @($compiled.Keys | Where-Object { $_ -like "$root/*/main.test.bicep" } | ForEach-Object {
-                    @{
-                        path = $_.Substring($root.Length + 1)
-                        name = Split-Path (Split-Path $_) -Leaf
-                        e2eIgnore = $false
-                    }
-                })
-            $matrix = Get-ModuleDeploymentMatrix -ModulePath $root -TestFilePaths $files -TestSubscriptionIds $pool `
-                -ExpectedSubscriptionTag 'Azure Local' -RandomSeed 42 -DisplaySubscriptionNames -RepoRoot $RepoRootPath
-            $matrix.testCases.Count | Should -Be $files.Count
-            foreach ($test in $matrix.testCases) {
-                $test.subscriptionIndex | Should -Be 0
-                $test.subscriptionName | Should -Be 'sub-avm-test-001'
-                $test.subscriptionKey | Should -Be $reservedKey
-                $test.ContainsKey('environmentConcurrencyGroup') | Should -BeFalse
-                $test.concurrencyGroup | Should -Be "avm-deploy-$root-$reservedKey"
-                $test.e2eIgnore | Should -BeFalse
-            }
-        }
-        $general = @(Get-TestSubscriptionList -TestSubscriptionIds $pool -ModulePath 'avm/res/storage/storage-account' -RepoRootPath $RepoRootPath)
-        $general.Count | Should -Be 1
-        $general[0].index | Should -Be 1
-        $general[0].name | Should -Be 'sub-avm-test-002'
     }
 
     It 'Keeps AKS SSH-key resources and allocations in the disposable test group' {

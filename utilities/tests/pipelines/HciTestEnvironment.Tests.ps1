@@ -2447,7 +2447,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
 Describe 'Persistent resource cleanup guard and exact operation observation' {
     BeforeAll {
-        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'Initialize-DeploymentRemoval.ps1')
+        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'helper' 'Remove-Deployment.ps1')
         . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceDeployment' 'New-TemplateDeployment.ps1')
         function Get-AzContext {}
     }
@@ -2460,13 +2460,13 @@ Describe 'Persistent resource cleanup guard and exact operation observation' {
         @{ relationship = 'ancestor'; suffix = '' }
     ) {
         $subscriptionRoot = '/subscriptions/11111111-1111-1111-1111-111111111111'
-        { Initialize-DeploymentRemoval -ResourceIds "$subscriptionRoot$suffix" -ProtectedResourceIds "$subscriptionRoot/resourceGroups/foundation" } |
+        { Remove-Deployment -ResourceIds "$subscriptionRoot$suffix" -ProtectedResourceIds "$subscriptionRoot/resourceGroups/foundation" } |
             Should -Throw '*protected persistent resource*nothing will be removed*'
     }
 
     It 'Protects externally supplied resource IDs regardless of ARM path casing' {
         $groupId = '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/external'
-        { Initialize-DeploymentRemoval -ResourceIds $groupId -ProtectedResourceIds $groupId.ToUpperInvariant() } |
+        { Remove-Deployment -ResourceIds $groupId -ProtectedResourceIds $groupId.ToUpperInvariant() } |
             Should -Throw '*protected persistent resource*nothing will be removed*'
     }
 
