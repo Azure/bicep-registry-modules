@@ -53,7 +53,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @('status', 'prepare', 'teardown', 'recreate')
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'subscriptionIndex')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
@@ -200,7 +200,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
 
     It 'Keeps private receipt storage out of HCI consumers' {
         $consumerScript | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'subscriptionIndex')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
         ($manual | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
     }
 
