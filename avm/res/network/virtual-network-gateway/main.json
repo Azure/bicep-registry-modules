@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "12993684356148300595"
+      "version": "0.49.2.45890",
+      "templateHash": "8912270560050317055"
     },
     "name": "Virtual Network Gateways",
     "description": "This module deploys a Virtual Network Gateway."
@@ -95,6 +95,107 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "Configuration for VPN client AAD authentication."
+      }
+    },
+    "virtualNetworkGatewayPolicyGroupMemberType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the policy group member."
+          }
+        },
+        "attributeType": {
+          "type": "string",
+          "allowedValues": [
+            "AADGroupId",
+            "CertificateGroupId",
+            "RadiusAzureGroupId"
+          ],
+          "metadata": {
+            "description": "Required. The type of the attribute used to match the VPN client. Use `AADGroupId` for Entra ID groups, `CertificateGroupId` for certificate groups or `RadiusAzureGroupId` for RADIUS groups."
+          }
+        },
+        "attributeValue": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The value of the attribute. For `AADGroupId`, the object ID of the Entra ID group."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A member of a Virtual Network Gateway policy group (P2S user group)."
+      }
+    },
+    "virtualNetworkGatewayPolicyGroupType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the policy group."
+          }
+        },
+        "isDefault": {
+          "type": "bool",
+          "metadata": {
+            "description": "Required. Whether this is the default policy group. Exactly one policy group must be the default."
+          }
+        },
+        "priority": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Priority of the policy group. Lower values are evaluated first."
+          }
+        },
+        "policyMembers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/virtualNetworkGatewayPolicyGroupMemberType"
+          },
+          "metadata": {
+            "description": "Required. The members of the policy group."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a Virtual Network Gateway policy group (P2S user group)."
+      }
+    },
+    "vngClientConnectionConfigurationType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the client connection configuration."
+          }
+        },
+        "vpnClientAddressPoolPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The address prefixes from which VPN clients matching the referenced policy groups receive an IP address."
+          }
+        },
+        "virtualNetworkGatewayPolicyGroupNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a P2S client connection configuration, which maps policy groups (user groups) to a VPN client address pool."
       }
     },
     "ipamPoolPrefixAllocationType": {
@@ -992,6 +1093,26 @@
         "description": "Optional. Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication."
       }
     },
+    "virtualNetworkGatewayPolicyGroups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/virtualNetworkGatewayPolicyGroupType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`."
+      }
+    },
+    "vngClientConnectionConfigurations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vngClientConnectionConfigurationType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`."
+      }
+    },
     "managedIdentity": {
       "$ref": "#/definitions/managedIdentityAllType",
       "nullable": true,
@@ -1065,7 +1186,7 @@
     "ipConfiguration": "[if(and(variables('isActiveActive'), not(empty(parameters('vpnClientAddressPoolPrefix')))), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(variables('isActiveActive'), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), variables('existingSecondaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('secondaryPublicIPNameVar'))), if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName'))))))), 'name', 'vNetGatewayConfig2'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(variables('existingTertiaryPublicIPResourceIdVar'))), variables('existingTertiaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('tertiaryPublicIPNameVar')))))), 'name', 'vNetGatewayConfig3')), if(variables('isActiveActive'), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(variables('isActiveActive'), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), variables('existingSecondaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('secondaryPublicIPNameVar'))), if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName'))))))), 'name', 'vNetGatewayConfig2')), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'))))]",
     "hasClientRootCertificate": "[not(empty(parameters('clientRootCertData')))]",
     "hasVpnClientAadConfiguration": "[not(empty(parameters('vpnClientAadConfiguration')))]",
-    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), createArray(createObject('name', 'RootCert1', 'properties', createObject('publicCertData', parameters('clientRootCertData')))), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null())), null())]",
+    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), createArray(createObject('name', 'RootCert1', 'properties', createObject('publicCertData', parameters('clientRootCertData')))), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null()), 'vngClientConnectionConfigurations', if(not(empty(parameters('vngClientConnectionConfigurations'))), map(parameters('vngClientConnectionConfigurations'), lambda('config', createObject('name', lambdaVariables('config').name, 'properties', createObject('vpnClientAddressPool', createObject('addressPrefixes', lambdaVariables('config').vpnClientAddressPoolPrefixes), 'virtualNetworkGatewayPolicyGroups', map(lambdaVariables('config').virtualNetworkGatewayPolicyGroupNames, lambda('groupName', createObject('id', resourceId('Microsoft.Network/virtualNetworkGateways/virtualNetworkGatewayPolicyGroups', parameters('name'), lambdaVariables('groupName'))))))))), null())), null())]",
     "builtInRoleNames": {
       "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
       "Network Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]",
@@ -1150,6 +1271,7 @@
         },
         "vpnType": "[if(variables('isExpressRoute'), 'RouteBased', parameters('vpnType'))]",
         "vpnClientConfiguration": "[if(not(empty(parameters('vpnClientAddressPoolPrefix'))), variables('vpnClientConfiguration'), null())]",
+        "virtualNetworkGatewayPolicyGroups": "[if(and(not(empty(parameters('virtualNetworkGatewayPolicyGroups'))), not(empty(parameters('vpnClientAddressPoolPrefix')))), map(parameters('virtualNetworkGatewayPolicyGroups'), lambda('group', createObject('name', lambdaVariables('group').name, 'properties', createObject('isDefault', lambdaVariables('group').isDefault, 'priority', lambdaVariables('group').priority, 'policyMembers', lambdaVariables('group').policyMembers)))), null())]",
         "vpnGatewayGeneration": "[if(equals(parameters('gatewayType'), 'Vpn'), parameters('vpnGatewayGeneration'), 'None')]",
         "customRoutes": "[parameters('customRoutes')]",
         "adminState": "[if(variables('isExpressRoute'), parameters('adminState'), null())]",
@@ -2034,8 +2156,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "3518885263387276723"
+              "version": "0.49.2.45890",
+              "templateHash": "9272295077970405960"
             },
             "name": "VPN Gateway NAT Rules",
             "description": "This module deploys a Virtual Network Gateway NAT Rule."
