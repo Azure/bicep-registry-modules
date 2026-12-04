@@ -57,7 +57,7 @@ jobs:
     steps:
       - name: "Prepare module checks"
         id: initialize
-        uses: Azure/azure-verified-modules-tools/.github/actions/bicep-pr-check-initializer@031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+        uses: Azure/azure-verified-modules-tools/.github/actions/bicep-pr-check-initializer@1580268dffb6302166fb193ff2524db6b475d8bc
         with:
           authoringSource: ${{ inputs.authoringSource || 'gallery' }}
           authoringRef: ${{ inputs.authoringRef || '' }}
@@ -92,9 +92,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.initialize.outputs.moduleMatrix) }}
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@1580268dffb6302166fb193ff2524db6b475d8bc
     with:
-      tools-ref: 031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+      tools-ref: 1580268dffb6302166fb193ff2524db6b475d8bc
       modulePath: ${{ matrix.modulePath }}
       moduleTestFilePaths: ${{ matrix.moduleTestFilePaths }}
       psRuleModuleTestFilePaths: ${{ matrix.psRuleModuleTestFilePaths }}
@@ -115,9 +115,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.initialize.outputs.moduleMatrix) }}
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime.yml@1580268dffb6302166fb193ff2524db6b475d8bc
     with:
-      tools-ref: 031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+      tools-ref: 1580268dffb6302166fb193ff2524db6b475d8bc
       modulePath: ${{ matrix.modulePath }}
       moduleTestFilePaths: ${{ matrix.moduleTestFilePaths }}
       psRuleModuleTestFilePaths: ${{ matrix.psRuleModuleTestFilePaths }}
@@ -147,7 +147,7 @@ jobs:
       pull-requests: write
     steps:
       - name: "Evaluate and report check status"
-        uses: Azure/azure-verified-modules-tools/.github/actions/report-check-status@031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+        uses: Azure/azure-verified-modules-tools/.github/actions/report-check-status@1580268dffb6302166fb193ff2524db6b475d8bc
         with:
           ecosystem: bicep
           results: ${{ toJSON(needs) }}

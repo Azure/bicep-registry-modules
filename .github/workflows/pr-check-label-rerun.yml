@@ -16,7 +16,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: Azure/azure-verified-modules-tools/.github/workflows/pr-check-label-rerun.yml@031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+    uses: Azure/azure-verified-modules-tools/.github/workflows/pr-check-label-rerun.yml@1580268dffb6302166fb193ff2524db6b475d8bc
     with:
-      tools-ref: 031bcea6b57b8e1dac0e1d4fb873721b607a6a6c
+      tools-ref: 1580268dffb6302166fb193ff2524db6b475d8bc
       observer-workflow-path: ".github/workflows/pr-check-label-observer.yml"
