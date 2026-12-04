@@ -1935,11 +1935,23 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock Start-HciEnvironmentFoundation { throw 'Consumer attempted foundation provisioning.' }
         }
 
-        It 'Constructs ordinary parameter/protection data from a ready environment without saving credentials' {
+        It 'Constructs parameter/protection data without saving credentials (<caseStyle> matrix)' -ForEach @(
+            @{ caseStyle = 'legacy' }
+            @{ caseStyle = 'shared runtime' }
+        ) {
             Add-Registry -State Idle -FoundationState Ready
             Add-ReadyImage
             Add-ReadyFoundation
 
+            if ($caseStyle -ceq 'shared runtime') {
+                $consumerInput.TestCase = @{
+                    Path = $consumerInput.TestCase.path
+                    SubscriptionIndex = $consumerInput.TestCase.subscriptionIndex
+                    SubscriptionKey = $consumerInput.TestCase.subscriptionKey
+                    EnvironmentConcurrencyGroup = $consumerInput.TestCase.environmentConcurrencyGroup
+                    E2eIgnore = $consumerInput.TestCase.e2eIgnore
+                } | ConvertTo-Json -Compress | ConvertFrom-Json -AsHashtable
+            }
             $messages = @(Initialize-HciTestConsumer @consumerInput 4>&1)
             $dataFile = Join-Path $runnerTemp 'avm-module-deployment-data.json'
             $contextFile = Join-Path $runnerTemp 'avm-hci-test-context.json'

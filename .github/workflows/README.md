@@ -6,6 +6,8 @@ The shared [PR check](./pr-check.yml) discovers affected modules and runs static
 
 For a manual PR-check run, enable both `runE2E` and `keepResources` to retain eligible E2E resources for investigation. Retention skips post hooks and cleanup; shared-target tests still require cleanup. Retained resources must be cleaned up separately. Cleanup remains the default.
 
+Azure Local modules listed in `.reserved-test-subscriptions.json` run selected E2E tests through the same PR check. The Azure Local route requires `BicepWorkflowE2eRuntime >= 2`, an `Azure Local` subscription matching `AVM_AZURE_LOCAL_ENVIRONMENT_LOCK`, and a prepared fixture. Do not select `keepResources` for these tests. Maintainers manage the fixture separately through [`.Platform - Manage reserved Azure Local environment`](./platform.hci.prepare.yml); the PR check does not provision or tear down the fixture.
+
 When no required scenarios are discovered for changed modules, the run summary and sticky PR comment explain that the Required label selects no deployments and the All label is needed for optional scenarios. The feedback identifies the class-specific requirements and marks missing scenarios as advisory. Selecting tests is not a claim that validation passed.
 
 The planned shared `Avm.Authoring` script using `gh` will hand off a fork PR to a same-repository release branch. An authorized Microsoft FTE's invocation will authorize the handoff, with no extra approval or confirmation prompt. Security-review the fork changes before invoking the script with privileged credentials. Existing GitHub branch protections, required reviews and checks remain in force. Until the script is implemented and released, coordinate the handoff with a maintainer; no script command is available here yet.

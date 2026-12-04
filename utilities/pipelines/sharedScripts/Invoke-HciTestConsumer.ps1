@@ -37,6 +37,7 @@ function Initialize-HciTestConsumer {
         [switch] $PreflightOnly
     )
 
+    $TestCase = [hashtable]::new($TestCase, [StringComparer]::OrdinalIgnoreCase)
     if ($TestCase.e2eIgnore -eq $true) { throw 'An ignored test cannot acquire shared environment ownership.' }
     $subscription = Get-HciTestSubscription -ModulePath $ModulePath -TestSubscriptionIds $TestSubscriptionIds `
         -SubscriptionIndex $TestCase.subscriptionIndex -SubscriptionKey $TestCase.subscriptionKey -RepoRootPath $RepoRootPath

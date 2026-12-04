@@ -10,8 +10,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $workflowRoot = Join-Path $RepoRootPath '.github' 'workflows'
         $manual = Get-Content (Join-Path $workflowRoot 'platform.hci.prepare.yml') -Raw | ConvertFrom-Yaml
         $prepareSteps = $manual.jobs.job_begin.steps
-        $consumer = Get-Content (Join-Path $workflowRoot 'avm.template.hci.consumer.yml') -Raw | ConvertFrom-Yaml
-        $hciModule = Get-Content (Join-Path $workflowRoot 'avm.template.hci.module.yml') -Raw | ConvertFrom-Yaml
         $action = Get-Content (Join-Path $RepoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml') -Raw | ConvertFrom-Yaml
         $consumerScript = Get-Content (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciTestConsumer.ps1') -Raw
         $roots = (Get-Content (Join-Path $RepoRootPath '.reserved-test-subscriptions.json') -Raw | ConvertFrom-Json -AsHashtable).Keys
@@ -39,14 +37,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         }
     }
 
-    It 'Serializes setup and consumers on the same cross-module environment lock while preserving existing locks' {
-        $wrapper = $hciModule.jobs.job_module_deploy_validation
-        $consumer.concurrency.group | Should -Be '${{ fromJson(inputs.testCase).environmentConcurrencyGroup }}'
-        $consumer.concurrency.queue | Should -Be 'max'
-        $consumer.concurrency.Contains('cancel-in-progress') | Should -BeFalse
-        $wrapper.uses | Should -Be './.github/workflows/avm.template.hci.consumer.yml'
-        @($consumer.jobs.Keys) | Should -Be @('job_module_deploy_validation')
-        $consumer.jobs.job_module_deploy_validation.concurrency.group | Should -Be '${{ fromJson(inputs.testCase).concurrencyGroup }}'
+    It 'Serializes each lifecycle stage on the whole-environment lock without cancellation' {
+        ($manual.jobs.job_select_subscription.steps | Where-Object id -EQ select).run | Should -Match 'avm-hci-'
         foreach ($name in @(
                 'job_bootstrap', 'job_begin', 'job_image_wait_1', 'job_image_wait_2', 'job_image_wait_3',
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
@@ -63,34 +55,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @('status', 'prepare', 'teardown', 'recreate')
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'subscriptionIndex')
-        $consumer.jobs.Keys | Should -Not -Contain 'job_prepare_environment'
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
     }
 
-    It 'Checks cleanup in the consumer job before checkout, login or acquiring ownership' {
-        $check = $consumer.jobs.job_module_deploy_validation.steps[0]
-        $check.name | Should -Be 'Check cleanup policy'
-        $check.env.REMOVE_DEPLOYMENT | Should -Be '${{ fromJson(inputs.workflowInput).removeDeployment }}'
-        $saved = $env:REMOVE_DEPLOYMENT
-        try {
-            foreach ($value in @('', 'false', 'unknown')) {
-                $env:REMOVE_DEPLOYMENT = $value
-                { . ([scriptblock]::Create($check.run)) } | Should -Throw '*require cleanup*'
-            }
-            foreach ($value in @('true', 'True', 'TRUE')) {
-                $env:REMOVE_DEPLOYMENT = $value
-                { . ([scriptblock]::Create($check.run)) } | Should -Not -Throw
-            }
-        } finally {
-            $env:REMOVE_DEPLOYMENT = $saved
-        }
-    }
-
-    It 'Keeps lifecycle setup in one manual workflow and reserved consumption in dedicated wrappers' {
-        @(Get-ChildItem $workflowRoot -Filter 'avm.template.hci.*.yml' | Sort-Object Name | ForEach-Object Name) |
-            Should -Be @('avm.template.hci.consumer.yml', 'avm.template.hci.module.yml')
+    It 'Keeps lifecycle setup in one manual workflow' {
+        @(Get-ChildItem $workflowRoot -Filter 'platform.hci.*.yml' | ForEach-Object Name) |
+            Should -Be @('platform.hci.prepare.yml')
         foreach ($job in $manual.jobs.Values) {
             $job.Contains('uses') | Should -BeFalse
         }
@@ -106,8 +78,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
                 }
             }
         }
-        $consumerText = $consumer | ConvertTo-Json -Depth 30
-        $consumerText | Should -Not -Match 'avm\.template\.hci\.prepare|Invoke-HciPreparationStep|Start-HciEnvironment|RefreshKubernetes'
         $deployScript = ($action.runs.steps | Where-Object id -EQ deploy_step).with.inlineScript
         $deployScript | Should -Not -Match 'Invoke-HciPreparationStep|Start-HciEnvironment|RefreshKubernetes|Initialize-KubernetesVersionReadiness'
         $deployScript | Should -Not -Match 'Hci|Azure Local|Resolve-CIParameterFallback'
@@ -191,22 +161,18 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Masks the subscription, tenant, client and receipt identifiers before signing in' {
-        $jobSteps = @{ prepare = @($prepareSteps); consumer = @($consumer.jobs.job_module_deploy_validation.steps) }
-        foreach ($steps in $jobSteps.Values) {
-            $resolve = $steps | Where-Object id -EQ subscription
-            $login = $steps | Where-Object { $_.uses -like 'azure/login@*' }
-            [array]::IndexOf($steps, $resolve) | Should -BeLessThan ([array]::IndexOf($steps, $login))
-            $resolve.env.VALIDATE_CLIENT_ID | Should -Be '${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}'
-            $resolve.env.HCI_LOG_MASKS | Should -Be '${{ secrets.HCI_LOG_MASKS }}'
-            $resolve.run | Should -Match '\[string\] \$env:VALIDATE_CLIENT_ID'
-            $resolve.run | Should -Match ([regex]::Escape('Register-HciLogMask -AdditionalMasks $env:HCI_LOG_MASKS'))
-        }
-        $receipt = $prepareSteps | Where-Object id -EQ subscription
-        $receipt.env.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT | Should -Be '${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}'
-        $receipt.run | Should -Match '\[string\] \$env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'
+        $resolve = $prepareSteps | Where-Object id -EQ subscription
+        $login = $prepareSteps | Where-Object { $_.uses -like 'azure/login@*' }
+        [array]::IndexOf($prepareSteps, $resolve) | Should -BeLessThan ([array]::IndexOf($prepareSteps, $login))
+        $resolve.env.VALIDATE_CLIENT_ID | Should -Be '${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}'
+        $resolve.env.HCI_LOG_MASKS | Should -Be '${{ secrets.HCI_LOG_MASKS }}'
+        $resolve.run | Should -Match '\[string\] \$env:VALIDATE_CLIENT_ID'
+        $resolve.run | Should -Match ([regex]::Escape('Register-HciLogMask -AdditionalMasks $env:HCI_LOG_MASKS'))
+        $resolve.env.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT | Should -Be '${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}'
+        $resolve.run | Should -Match '\[string\] \$env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'
     }
 
-    It 'Uses the pinned Tools CAS action across lifecycle, consumer and history boundaries' {
+    It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
         $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b3f332b45853822969019931239de26ebc584a8'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
         @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
@@ -228,63 +194,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $lifecycleRelease.with.cleanupConfirmed | Should -Be 'true'
         $lifecycleRelease.with.mode | Should -Be 'lifecycle'
 
-        $consumerSteps = @($consumer.jobs.job_module_deploy_validation.steps)
-        $consumerLease = @($consumerSteps | Where-Object uses -EQ $actionRef)
-        @($consumerLease.with.operation) | Should -Be @('status', 'acquire', 'release')
-        ($consumerSteps | Where-Object id -EQ 'hci-lease-acquire').with.operation | Should -Be 'acquire'
-        $consumerStatus = $consumerSteps | Where-Object id -EQ 'hci-lease-status'
-        $consumerStatus.with.mode | Should -Be 'consumer'
-        $consumerStatus.if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
-        $consumerLease[1].if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
-        $consumerPreflight = $consumerSteps | Where-Object name -EQ 'Preflight the prepared environment before acquiring the lease'
-        $consumerPreflight.if | Should -Be '${{ !fromJson(inputs.testCase).e2eIgnore }}'
-        $consumerPreflight.with.inlineScript | Should -Match '-PreflightOnly'
-        [array]::IndexOf($consumerSteps, $consumerPreflight) |
-            Should -BeLessThan ([array]::IndexOf($consumerSteps, $consumerStatus))
-        $consumerPreflight.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
-        $consumerRelease = $consumerLease[-1]
-        $consumerRelease.with.cleanupConfirmed | Should -Be 'true'
-        $consumerRelease.if | Should -Match 'steps\.hci-consumer-complete\.outcome.*success'
-        $consumerRelease.if | Should -Match 'steps\.hci-initializer-lease\.outputs\.release.*true'
-        $initializerRelease = $consumerSteps | Where-Object id -EQ 'hci-initializer-lease'
-        $initializerRelease.if | Should -Match "steps\.hci-lease-acquire\.outcome == 'success'"
-        $initializerRelease.if | Should -Match "steps\.hci-consumer\.outcome == 'failure'"
-        [array]::IndexOf($consumerSteps, $consumerLease[1]) |
-            Should -BeLessThan ([array]::IndexOf($consumerSteps, ($consumerSteps | Where-Object id -EQ hci-consumer)))
-        [array]::IndexOf($consumerSteps, ($consumerSteps | Where-Object name -EQ 'Release only a successfully cleaned test environment')) |
-            Should -BeLessThan ([array]::IndexOf($consumerSteps, $consumerRelease))
-        ($consumerSteps | Where-Object name -EQ 'Release only a successfully cleaned test environment').id |
-            Should -Be 'hci-consumer-complete'
-
-        $savedContextFile = $env:CONTEXT_FILE
-        $savedOutputFile = $env:GITHUB_OUTPUT
-        try {
-            $contextFile = Join-Path $TestDrive 'initializer-context.json'
-            $outputFile = Join-Path $TestDrive 'initializer-output.txt'
-            $env:CONTEXT_FILE = $contextFile
-            $env:GITHUB_OUTPUT = $outputFile
-            . ([scriptblock]::Create($initializerRelease.run))
-            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
-
-            @{} | ConvertTo-Json | Set-Content -LiteralPath $contextFile
-            Remove-Item -LiteralPath $outputFile
-            . ([scriptblock]::Create($initializerRelease.run))
-            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
-
-            @{ EnvironmentAcquireAttempted = $true } | ConvertTo-Json | Set-Content -LiteralPath $contextFile
-            Remove-Item -LiteralPath $outputFile
-            . ([scriptblock]::Create($initializerRelease.run))
-            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=false'
-
-            '{invalid' | Set-Content -LiteralPath $contextFile
-            Remove-Item -LiteralPath $outputFile
-            . ([scriptblock]::Create($initializerRelease.run))
-            Get-Content -LiteralPath $outputFile -Raw | Should -Match '^release=true'
-        } finally {
-            $env:CONTEXT_FILE = $savedContextFile
-            $env:GITHUB_OUTPUT = $savedOutputFile
-        }
-
         $history = Get-Content (Join-Path $workflowRoot 'platform.deployment.history.cleanup.yml') -Raw | ConvertFrom-Yaml
         $historySteps = @($history.jobs.job_cleanup_reserved_deployments.steps)
         ($historySteps | Where-Object id -EQ hci-coordination) | Should -Not -BeNullOrEmpty
@@ -296,16 +205,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $historyRelease = $historySteps[-1]
         $historyRelease.with.cleanupConfirmed | Should -Be 'true'
 
-        foreach ($steps in @(@($prepareSteps), $consumerSteps, $historySteps)) {
+        foreach ($steps in @(@($prepareSteps), $historySteps)) {
             ($steps | ConvertTo-Json -Depth 20) | Should -Match 'steps\.subscription\.outputs\.ownerHash'
         }
     }
 
     It 'Keeps private receipt storage out of generic deployments and HCI consumers' {
-        foreach ($workflow in @($consumer, $deployment, $action)) {
-            ($workflow | ConvertTo-Json -Depth 30) | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
-        }
-        ($consumer | ConvertTo-Json -Depth 30) | Should -Match 'HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'
+        ($action | ConvertTo-Json -Depth 30) | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
+        $consumerScript | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'subscriptionIndex')
         ($manual | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
     }
@@ -333,12 +240,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $deployScript | Should -Match 'ProtectedResourceIds'
         $consumerScript | Should -Match 'cannot override their per-run disposable resource group'
         $deployScript | Should -Not -Match 'Hci|Azure Local|Resolve-CIParameterFallback'
-        $steps = @($consumer.jobs.job_module_deploy_validation.steps)
-        $acquire = $steps | Where-Object id -EQ hci-consumer
-        $deploy = $steps | Where-Object id -EQ deployment
-        [array]::IndexOf($steps, $acquire) | Should -BeLessThan ([array]::IndexOf($steps, $deploy))
-        $deploy.with.deploymentDataFile | Should -Be '${{ runner.temp }}/avm-module-deployment-data.json'
-        $deploy.with.requireCompleteRemoval | Should -Be 'true'
     }
 
     It 'Releases only after exact pending-history and strict resource removal, never on cancellation' {
@@ -352,11 +253,6 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $consumerScript | Should -Match 'Test-CleanupResourceAbsent -ResourceId \$context\.TestResourceGroupId'
         $consumerScript | Should -Match 'Exit-HciEnvironment -Context \$context -CleanupConfirmed:\$true'
         $consumerScript.IndexOf('Test-CleanupResourceAbsent') | Should -BeLessThan $consumerScript.IndexOf('Exit-HciEnvironment')
-        $release = $consumer.jobs.job_module_deploy_validation.steps | Where-Object name -EQ 'Release only a successfully cleaned test environment'
-        $release.if | Should -Match 'success\(\) \|\| failure\(\)'
-        $release.if | Should -Not -Match 'always\(\)'
-        $release.env.CLEANUP_STATUS | Should -Be '${{ steps.deployment.outputs.cleanupStatus }}'
-        $release.env.DEPLOYMENT_OUTCOME | Should -Be '${{ steps.deployment.outcome }}'
     }
 
     It 'Keeps all sixteen target deployments active and makes only non-cluster foundations conditional' {
