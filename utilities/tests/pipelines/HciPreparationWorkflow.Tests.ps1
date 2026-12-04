@@ -161,7 +161,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
-        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@74ab178084e5e7427862ff9e3dfeec1cb48889e1'
+        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
         @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1
