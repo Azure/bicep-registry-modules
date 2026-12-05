@@ -116,8 +116,9 @@ resource blobServices 'Microsoft.Storage/storageAccounts/blobServices@2025-01-01
     containerDeleteRetentionPolicy: {
       enabled: containerDeleteRetentionPolicyEnabled
       days: containerDeleteRetentionPolicyDays
-      allowPermanentDelete: containerDeleteRetentionPolicyEnabled == true
-        ? containerDeleteRetentionPolicyAllowPermanentDelete
+      // Only sent when true: the service returns no value for this property when it is not set
+      allowPermanentDelete: containerDeleteRetentionPolicyEnabled && containerDeleteRetentionPolicyAllowPermanentDelete
+        ? true
         : null
     }
     cors: corsRules != null
@@ -129,7 +130,8 @@ resource blobServices 'Microsoft.Storage/storageAccounts/blobServices@2025-01-01
     deleteRetentionPolicy: {
       enabled: deleteRetentionPolicyEnabled
       days: deleteRetentionPolicyDays
-      allowPermanentDelete: deleteRetentionPolicyEnabled && deleteRetentionPolicyAllowPermanentDelete ? true : null
+      // Always sent while soft delete is enabled: the service returns false for this property when it is not set
+      allowPermanentDelete: deleteRetentionPolicyEnabled ? deleteRetentionPolicyAllowPermanentDelete : null
     }
     isVersioningEnabled: isVersioningEnabled
     // lastAccessTimeTrackingPolicy not supported for old storage kinds or for extended zones

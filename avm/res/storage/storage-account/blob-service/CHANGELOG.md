@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/storage/storage-account/blob-service/CHANGELOG.md).
 
+## 0.2.2
+
+### Changes
+
+- Aligned `allowPermanentDelete` in `deleteRetentionPolicy` and `containerDeleteRetentionPolicy` with the values the service returns, so `what-if` no longer reports a change for them after deployment. The deployed behaviour is unchanged.
+
+### Breaking Changes
+
+- None
+
 ## 0.2.1
 
 ### Changes
