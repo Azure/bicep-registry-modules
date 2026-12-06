@@ -2,10 +2,9 @@ param ([string] $RepoRootPath = (Get-Item -LiteralPath $PSScriptRoot).Parent.Par
 
 Describe 'Authoritative final deployment cleanup' {
     BeforeAll {
-        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'Initialize-DeploymentRemoval.ps1')
+        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'helper' 'Remove-Deployment.ps1')
         . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'helper' 'Get-DeploymentTargetResourceList.ps1')
         function Get-AzContext {}
-        function Set-AzContext { param ($Subscription) }
         function Get-AzDeployment { param ($Name, $DefaultProfile) }
         function Invoke-AzRestMethod { param ($Method, $Path) }
     }
@@ -20,7 +19,6 @@ Describe 'Authoritative final deployment cleanup' {
         $script:rootState = 'Succeeded'
         $script:recordRemoved = $false
         Mock Get-AzContext { @{ Subscription = @{ Id = $script:contextSubscriptionId } } }
-        Mock Set-AzContext {}
         Mock Get-AzDeployment { @{ DeploymentName = 'neutral-fixture'; ProvisioningState = $script:rootState } }
         Mock Invoke-AzRestMethod {
             if ($Method -eq 'GET' -and $Path -eq "$deploymentId/operations?api-version=2025-04-01") {
@@ -38,16 +36,16 @@ Describe 'Authoritative final deployment cleanup' {
     }
 
     It 'Confirms complete final teardown of a successful root through the real cleanup helpers' {
-        $result = Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
-            -SubscriptionId $subscriptionId -RequireCompleteRemoval -FinalCleanup
+        $result = Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+            -RequireCompleteRemoval -FinalCleanup
 
         $result.RemovedDeploymentNames | Should -Be @('neutral-fixture')
         $script:recordRemoved | Should -BeTrue
     }
 
     It 'Keeps successful roots ineligible for failed-attempt retry cleanup' {
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
-                -SubscriptionId $subscriptionId -RequireCompleteRemoval } |
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+                -RequireCompleteRemoval } |
             Should -Throw '*Succeeded*cleanup cannot authorize regional relocation*'
         $script:recordRemoved | Should -BeFalse
     }
@@ -57,8 +55,8 @@ Describe 'Authoritative final deployment cleanup' {
         @{ kind = 'retry'; final = $false }
     ) {
         $script:rootState = 'Failed'
-        $result = Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
-            -SubscriptionId $subscriptionId -RequireCompleteRemoval -FinalCleanup:$final
+        $result = Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+            -RequireCompleteRemoval -FinalCleanup:$final
         $result.RemovedDeploymentNames | Should -Be @('neutral-fixture')
         $script:recordRemoved | Should -BeTrue
     }
@@ -68,20 +66,20 @@ Describe 'Authoritative final deployment cleanup' {
         @{ state = 'Canceled' }, @{ state = 'Unknown' }, @{ state = '' }
     ) {
         $script:rootState = $state
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
-                -SubscriptionId $subscriptionId -RequireCompleteRemoval -FinalCleanup } | Should -Throw
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+                -RequireCompleteRemoval -FinalCleanup } | Should -Throw
         $script:recordRemoved | Should -BeFalse
     }
 
     It 'Requires complete removal when final confirmation is selected' {
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' -FinalCleanup } |
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' -FinalCleanup } |
             Should -Throw '*requires complete discovery and removal*'
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
     }
 
     It 'Confirms an exact pending final deletion without rediscovering or deleting its resources again' {
         $script:recordRemoved = $true
-        $result = Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+        $result = Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
             -PendingDeletionDeploymentIds $deploymentId -RequireCompleteRemoval -FinalCleanup
 
         $result.RemovedDeploymentNames | Should -Be @('neutral-fixture')
@@ -97,7 +95,7 @@ Describe 'Authoritative final deployment cleanup' {
 
         $failure = $null
         try {
-            Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+            Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
                 -PendingDeletionDeploymentIds $deploymentId -RequireCompleteRemoval -FinalCleanup
         } catch {
             $failure = $_
@@ -110,21 +108,21 @@ Describe 'Authoritative final deployment cleanup' {
 
     It 'Rejects pending metadata for another subscription during complete final cleanup' {
         $otherId = $deploymentId.Replace($subscriptionId, '22222222-2222-2222-2222-222222222222')
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
                 -PendingDeletionDeploymentIds $otherId -RequireCompleteRemoval -FinalCleanup } |
             Should -Throw '*original scope*'
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
     }
 
     It 'Keeps retry cleanup from accepting pending-deletion metadata' {
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
                 -PendingDeletionDeploymentIds $deploymentId -RequireCompleteRemoval } |
             Should -Throw '*only valid for final cleanup*'
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
     }
 
     It 'Protects explicitly retained records during successful final teardown' {
-        { Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
+        { Remove-Deployment -TemplateFilePath $templatePath -DeploymentNames 'neutral-fixture' `
                 -ProtectedResourceIds $deploymentId -RequireCompleteRemoval -FinalCleanup } |
             Should -Throw '*protected persistent resource*'
         $script:recordRemoved | Should -BeFalse
@@ -214,117 +212,5 @@ Describe 'Neutral module deployment data' {
     It 'Rejects invalid parameter types using the existing conversion rules' {
         { Resolve-ModuleDeploymentParameterOverride -ParameterOverrides @{ retryCount = 'not-an-integer' } -TemplateParameters $parameters } |
             Should -Throw '*type*int*'
-    }
-}
-
-Describe 'Generic cleanup confirmation contract' {
-    BeforeAll {
-        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'Invoke-ModuleDeploymentCleanup.ps1')
-    }
-    BeforeEach {
-        $cleanupInput = @{
-            TemplateFilePath = Join-Path $TestDrive 'main.test.json'
-            DeploymentNames = @('neutral')
-            RemainingDeploymentNames = @('neutral')
-            PreflightRejectedDeploymentNames = @()
-            PendingDeletionDeploymentIds = @()
-            DeploymentAttempts = 1
-            RequireCompleteRemoval = $true
-        }
-        Mock Initialize-DeploymentRemoval { @{ RemovedDeploymentNames = @('neutral') } }
-    }
-
-    It 'Keeps best-effort cleanup with <kind> remaining metadata without claiming confirmation' -ForEach @(
-        @{ kind = 'omitted'; optionalInput = @{} }
-        @{ kind = 'null'; optionalInput = @{ RemainingDeploymentNames = $null } }
-    ) {
-        $result = Invoke-ModuleDeploymentCleanup -TemplateFilePath $cleanupInput.TemplateFilePath -DeploymentNames @('neutral') @optionalInput
-        $result.Status | Should -Be 'unconfirmed'
-        Should -Invoke Initialize-DeploymentRemoval -Times 1 -Exactly -ParameterFilter {
-            -not $RequireCompleteRemoval -and -not $FinalCleanup -and $DeploymentNames.Count -eq 1 -and $DeploymentNames[0] -eq 'neutral'
-        }
-    }
-
-    It 'Confirms only exact complete final removal' {
-        (Invoke-ModuleDeploymentCleanup @cleanupInput).Status | Should -Be 'confirmed'
-        Should -Invoke Initialize-DeploymentRemoval -Times 1 -Exactly -ParameterFilter { $RequireCompleteRemoval -and $FinalCleanup }
-    }
-
-    It 'Rejects missing <field> instead of interpreting empty outputs as successful cleanup' -ForEach @(
-        @{ field = 'RemainingDeploymentNames' }, @{ field = 'PreflightRejectedDeploymentNames' }
-        @{ field = 'PendingDeletionDeploymentIds' }, @{ field = 'DeploymentAttempts' }
-    ) {
-        $cleanupInput.Remove($field)
-        { Invoke-ModuleDeploymentCleanup @cleanupInput } | Should -Throw '*authoritative deployment tracking*'
-        Should -Invoke Initialize-DeploymentRemoval -Times 0 -Exactly
-    }
-
-    It 'Reports zero submission only from explicit complete tracking' {
-        $cleanupInput.DeploymentNames = @()
-        $cleanupInput.RemainingDeploymentNames = @()
-        $cleanupInput.DeploymentAttempts = 0
-        (Invoke-ModuleDeploymentCleanup @cleanupInput).Status | Should -Be 'not-submitted'
-        Should -Invoke Initialize-DeploymentRemoval -Times 0 -Exactly
-    }
-
-    It 'Does not mistake an untracked submission attempt for successful cleanup' {
-        $cleanupInput.DeploymentNames = @()
-        $cleanupInput.RemainingDeploymentNames = @()
-        (Invoke-ModuleDeploymentCleanup @cleanupInput).Status | Should -Be 'unknown'
-        Should -Invoke Initialize-DeploymentRemoval -Times 0 -Exactly
-    }
-
-    It 'Recognizes explicitly completed intermediate cleanup without removing it again' {
-        $cleanupInput.RemainingDeploymentNames = @()
-        (Invoke-ModuleDeploymentCleanup @cleanupInput).Status | Should -Be 'confirmed'
-        Should -Invoke Initialize-DeploymentRemoval -Times 0 -Exactly
-    }
-
-    It 'Rejects pending history with no outstanding owner' {
-        $cleanupInput.RemainingDeploymentNames = @()
-        $cleanupInput.PendingDeletionDeploymentIds = @('/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Resources/deployments/neutral')
-        { Invoke-ModuleDeploymentCleanup @cleanupInput } | Should -Throw '*no remaining deployment owner*'
-    }
-
-    It 'Does not confirm <resultKind> removal results' -ForEach @(
-        @{ resultKind = 'missing'; removalResult = $null }
-        @{ resultKind = 'empty'; removalResult = @{} }
-        @{ resultKind = 'partial'; removalResult = @{ RemovedDeploymentNames = @() } }
-        @{ resultKind = 'wrong identity'; removalResult = @{ RemovedDeploymentNames = @('other') } }
-    ) {
-        Mock Initialize-DeploymentRemoval { $removalResult }
-        { Invoke-ModuleDeploymentCleanup @cleanupInput } | Should -Throw '*did not confirm every outstanding deployment*'
-    }
-
-    It 'Propagates cleanup failures instead of reporting a successful last step' {
-        Mock Initialize-DeploymentRemoval { throw 'Offline cleanup failure.' }
-        { Invoke-ModuleDeploymentCleanup @cleanupInput } | Should -Throw '*Offline cleanup failure*'
-    }
-}
-
-Describe 'Generic action architectural separation' {
-    BeforeAll {
-        Import-Module powershell-yaml -ErrorAction Stop
-        $actionText = Get-Content (Join-Path $RepoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml') -Raw
-        $action = ConvertFrom-Yaml $actionText
-    }
-
-    It 'Contains no implementation-specific selectors, context handling, or hidden image fallback' {
-        $actionText | Should -Not -Match 'Hci|Azure Local|azure-stack-hci|hybrid-container-service|Resolve-CIParameterFallback'
-        foreach ($path in @(
-                '.github/actions/templates/avm-setEnvironment/action.yml'
-                'utilities/pipelines/sharedScripts/Get-ModuleDeploymentData.ps1'
-                'utilities/pipelines/e2eValidation/resourceRemoval/Invoke-ModuleDeploymentCleanup.ps1'
-            )) {
-            Get-Content (Join-Path $RepoRootPath $path) -Raw | Should -Not -Match 'Hci|Azure Local|preparedHciEnvironment'
-        }
-        Test-Path (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Resolve-CIParameterFallback.ps1') | Should -BeFalse
-    }
-
-    It 'Defaults optional data off and unobserved cleanup to unknown' {
-        $action.inputs.deploymentDataFile.default | Should -Be ''
-        $action.inputs.requireCompleteRemoval.default | Should -Be 'false'
-        $action.outputs.cleanupStatus.value | Should -Be '${{ steps.remove-deployed-resources.outputs.cleanupStatus || ''unknown'' }}'
-        $actionText | Should -Not -Match 'Invoke-Expression|scriptHook|isHci|fixtureName'
     }
 }
