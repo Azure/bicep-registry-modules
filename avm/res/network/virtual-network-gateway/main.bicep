@@ -2,69 +2,6 @@ metadata name = 'Virtual Network Gateways'
 metadata description = 'This module deploys a Virtual Network Gateway.'
 
 // ============= //
-// User Types    //
-// ============= //
-
-@export()
-@description('Configuration for Virtual Network Gateway autoscale bounds.')
-type autoScaleBoundsType = {
-  @description('Required. Maximum Scale Units for autoscale configuration.')
-  max: int
-
-  @description('Required. Minimum Scale Units for autoscale configuration.')
-  min: int
-}
-
-@export()
-@description('Configuration for Virtual Network Gateway autoscale.')
-type autoScaleConfigurationType = {
-  @description('Required. The bounds of the autoscale configuration.')
-  bounds: autoScaleBoundsType
-}
-
-@export()
-@description('Configuration for VPN client AAD authentication.')
-type vpnClientAadConfigurationType = {
-  @description('Required. The AAD tenant property for VPN client connection used for AAD authentication.')
-  aadTenant: string
-
-  @description('Required. The AAD audience property for VPN client connection used for AAD authentication.')
-  aadAudience: string
-
-  @description('Required. The AAD issuer property for VPN client connection used for AAD authentication.')
-  aadIssuer: string
-
-  @description('Required. VPN authentication types for the virtual network gateway.')
-  vpnAuthenticationTypes: ('Certificate' | 'Radius' | 'AAD')[]
-
-  @description('Required. VPN client protocols for Virtual network gateway.')
-  vpnClientProtocols: ('IkeV2' | 'SSTP' | 'OpenVPN')[]
-}
-
-@export()
-@description('Configuration for IPAM Pool Prefix Allocation.')
-type ipamPoolPrefixAllocationType = {
-  @description('Optional. Number of IP addresses to allocate.')
-  numberOfIpAddresses: string?
-
-  @description('Required. Pool configuration for IPAM.')
-  pool: {
-    @description('Required. Resource id of the associated Azure IpamPool resource.')
-    id: string
-  }
-}
-
-@export()
-@description('Configuration for custom routes address space.')
-type customRoutesType = {
-  @description('Optional. A list of address blocks reserved for this virtual network in CIDR notation.')
-  addressPrefixes: string[]?
-
-  @description('Optional. A list of IPAM Pools allocating IP address prefixes.')
-  ipamPoolPrefixAllocations: ipamPoolPrefixAllocationType[]?
-}
-
-// ============= //
 // Parameters    //
 // ============= //
 
@@ -207,6 +144,12 @@ param enableTelemetry bool = true
 
 @description('Optional. Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication.')
 param vpnClientAadConfiguration vpnClientAadConfigurationType?
+
+@description('Optional. The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`.')
+param virtualNetworkGatewayPolicyGroups virtualNetworkGatewayPolicyGroupType[]?
+
+@description('Optional. The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`.')
+param vngClientConnectionConfigurations vngClientConnectionConfigurationType[]?
 
 @description('Optional. The managed identity definition for this resource. Supports system-assigned and user-assigned identities.')
 param managedIdentity managedIdentityAllType?
@@ -462,8 +405,27 @@ var vpnClientConfiguration = hasClientRootCertificate || hasVpnClientAadConfigur
             : vpnClientAadConfiguration!.vpnAuthenticationTypes)
         : null
       vpnClientProtocols: hasVpnClientAadConfiguration ? vpnClientAadConfiguration!.vpnClientProtocols : null
+      vngClientConnectionConfigurations: !empty(vngClientConnectionConfigurations)
+        ? map(vngClientConnectionConfigurations!, config => {
+            name: config.name
+            properties: {
+              vpnClientAddressPool: {
+                addressPrefixes: config.vpnClientAddressPoolPrefixes
+              }
+              virtualNetworkGatewayPolicyGroups: map(config.virtualNetworkGatewayPolicyGroupNames, groupName => {
+                id: resourceId(
+                  'Microsoft.Network/virtualNetworkGateways/virtualNetworkGatewayPolicyGroups',
+                  name,
+                  groupName
+                )
+              })
+            }
+          })
+        : null
     }
-  : null
+  : (!empty(vngClientConnectionConfigurations)
+      ? fail('If the parameter `vngClientConnectionConfigurations` is provided, either `clientRootCertData`, `clientRootCertificates` or `vpnClientAadConfiguration` must be provided as well.')
+      : null)
 
 var builtInRoleNames = {
   Contributor: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')
@@ -614,7 +576,23 @@ resource virtualNetworkGateway 'Microsoft.Network/virtualNetworkGateways@2025-01
       tier: skuName
     }
     vpnType: isExpressRoute ? 'RouteBased' : vpnType
-    vpnClientConfiguration: !empty(vpnClientAddressPoolPrefix) ? vpnClientConfiguration : null
+    vpnClientConfiguration: !empty(vpnClientAddressPoolPrefix)
+      ? vpnClientConfiguration
+      : (!empty(vngClientConnectionConfigurations)
+          ? fail('If the parameter `vngClientConnectionConfigurations` is provided, `vpnClientAddressPoolPrefix` may not be empty.')
+          : null)
+    virtualNetworkGatewayPolicyGroups: !empty(virtualNetworkGatewayPolicyGroups)
+      ? (!empty(vpnClientAddressPoolPrefix)
+          ? map(virtualNetworkGatewayPolicyGroups!, group => {
+              name: group.name
+              properties: {
+                isDefault: group.isDefault
+                priority: group.priority
+                policyMembers: group.policyMembers
+              }
+            })
+          : fail('If the parameter `virtualNetworkGatewayPolicyGroups` is provided, `vpnClientAddressPoolPrefix` may not be empty.'))
+      : null
     vpnGatewayGeneration: gatewayType == 'Vpn' ? vpnGatewayGeneration : 'None'
     customRoutes: customRoutes
     adminState: isExpressRoute ? adminState : null
@@ -897,4 +875,92 @@ type vpnClientRootCertificateType = {
 
   @description('Required. The public certificate data of the VPN client root certificate.')
   publicCertData: string
+}
+
+@export()
+@description('Configuration for Virtual Network Gateway autoscale bounds.')
+type autoScaleBoundsType = {
+  @description('Required. Maximum Scale Units for autoscale configuration.')
+  max: int
+
+  @description('Required. Minimum Scale Units for autoscale configuration.')
+  min: int
+}
+
+@export()
+@description('Configuration for Virtual Network Gateway autoscale.')
+type autoScaleConfigurationType = {
+  @description('Required. The bounds of the autoscale configuration.')
+  bounds: autoScaleBoundsType
+}
+
+@export()
+@description('Configuration for VPN client AAD authentication.')
+type vpnClientAadConfigurationType = {
+  @description('Required. The AAD tenant property for VPN client connection used for AAD authentication.')
+  aadTenant: string
+
+  @description('Required. The AAD audience property for VPN client connection used for AAD authentication.')
+  aadAudience: string
+
+  @description('Required. The AAD issuer property for VPN client connection used for AAD authentication.')
+  aadIssuer: string
+
+  @description('Required. VPN authentication types for the virtual network gateway.')
+  vpnAuthenticationTypes: ('Certificate' | 'Radius' | 'AAD')[]
+
+  @description('Required. VPN client protocols for Virtual network gateway.')
+  vpnClientProtocols: ('IkeV2' | 'SSTP' | 'OpenVPN')[]
+}
+
+@export()
+@description('Configuration for a Virtual Network Gateway policy group (P2S user group).')
+type virtualNetworkGatewayPolicyGroupType = {
+  @description('Required. Name of the policy group.')
+  name: string
+
+  @description('Required. Whether this is the default policy group. Exactly one policy group must be the default.')
+  isDefault: bool
+
+  @description('Required. Priority of the policy group. Lower values are evaluated first.')
+  priority: int
+
+  @description('Required. The members of the policy group.')
+  policyMembers: resourceInput<'Microsoft.Network/virtualNetworkGateways@2025-01-01'>.properties.virtualNetworkGatewayPolicyGroups[*].properties.policyMembers
+}
+
+@export()
+@description('Configuration for a P2S client connection configuration, which maps policy groups (user groups) to a VPN client address pool.')
+type vngClientConnectionConfigurationType = {
+  @description('Required. Name of the client connection configuration.')
+  name: string
+
+  @description('Required. The address prefixes from which VPN clients matching the referenced policy groups receive an IP address.')
+  vpnClientAddressPoolPrefixes: string[]
+
+  @description('Required. The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool.')
+  virtualNetworkGatewayPolicyGroupNames: string[]
+}
+
+@export()
+@description('Configuration for IPAM Pool Prefix Allocation.')
+type ipamPoolPrefixAllocationType = {
+  @description('Optional. Number of IP addresses to allocate.')
+  numberOfIpAddresses: string?
+
+  @description('Required. Pool configuration for IPAM.')
+  pool: {
+    @description('Required. Resource id of the associated Azure IpamPool resource.')
+    id: string
+  }
+}
+
+@export()
+@description('Configuration for custom routes address space.')
+type customRoutesType = {
+  @description('Optional. A list of address blocks reserved for this virtual network in CIDR notation.')
+  addressPrefixes: string[]?
+
+  @description('Optional. A list of IPAM Pools allocating IP address prefixes.')
+  ipamPoolPrefixAllocations: ipamPoolPrefixAllocationType[]?
 }

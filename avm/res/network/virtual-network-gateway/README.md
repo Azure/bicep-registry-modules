@@ -2595,6 +2595,8 @@ param vpnType = 'RouteBased'
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
 | [`skuName`](#parameter-skuname) | string | The SKU of the Gateway. |
 | [`tags`](#parameter-tags) | object | Tags of the resource. |
+| [`virtualNetworkGatewayPolicyGroups`](#parameter-virtualnetworkgatewaypolicygroups) | array | The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`. |
+| [`vngClientConnectionConfigurations`](#parameter-vngclientconnectionconfigurations) | array | The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`. |
 | [`vpnClientAadConfiguration`](#parameter-vpnclientaadconfiguration) | object | Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication. |
 | [`vpnClientAddressPoolPrefix`](#parameter-vpnclientaddresspoolprefix) | string | The IP address range from which VPN clients will receive an IP address when connected. Range specified must not overlap with on-premise network. |
 | [`vpnGatewayGeneration`](#parameter-vpngatewaygeneration) | string | The generation for this VirtualNetworkGateway. Must be None if virtualNetworkGatewayType is not VPN. |
@@ -3833,6 +3835,86 @@ Tags of the resource.
 
 - Required: No
 - Type: object
+
+### Parameter: `virtualNetworkGatewayPolicyGroups`
+
+The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`isDefault`](#parameter-virtualnetworkgatewaypolicygroupsisdefault) | bool | Whether this is the default policy group. Exactly one policy group must be the default. |
+| [`name`](#parameter-virtualnetworkgatewaypolicygroupsname) | string | Name of the policy group. |
+| [`policyMembers`](#parameter-virtualnetworkgatewaypolicygroupspolicymembers) | array | The members of the policy group. |
+| [`priority`](#parameter-virtualnetworkgatewaypolicygroupspriority) | int | Priority of the policy group. Lower values are evaluated first. |
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.isDefault`
+
+Whether this is the default policy group. Exactly one policy group must be the default.
+
+- Required: Yes
+- Type: bool
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.name`
+
+Name of the policy group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers`
+
+The members of the policy group.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.priority`
+
+Priority of the policy group. Lower values are evaluated first.
+
+- Required: Yes
+- Type: int
+
+### Parameter: `vngClientConnectionConfigurations`
+
+The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-vngclientconnectionconfigurationsname) | string | Name of the client connection configuration. |
+| [`virtualNetworkGatewayPolicyGroupNames`](#parameter-vngclientconnectionconfigurationsvirtualnetworkgatewaypolicygroupnames) | array | The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool. |
+| [`vpnClientAddressPoolPrefixes`](#parameter-vngclientconnectionconfigurationsvpnclientaddresspoolprefixes) | array | The address prefixes from which VPN clients matching the referenced policy groups receive an IP address. |
+
+### Parameter: `vngClientConnectionConfigurations.name`
+
+Name of the client connection configuration.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `vngClientConnectionConfigurations.virtualNetworkGatewayPolicyGroupNames`
+
+The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `vngClientConnectionConfigurations.vpnClientAddressPoolPrefixes`
+
+The address prefixes from which VPN clients matching the referenced policy groups receive an IP address.
+
+- Required: Yes
+- Type: array
 
 ### Parameter: `vpnClientAadConfiguration`
 
