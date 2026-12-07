@@ -4,7 +4,6 @@ targetScope = 'tenant'
 @secure()
 param rootManagementGroupResourceId string
 
-
 @description('Required. The scope of the subscription billing.')
 @secure()
 param subscriptionBillingScope string
@@ -13,8 +12,8 @@ resource managementGroup 'Microsoft.Management/managementGroups@2023-04-01' = {
   name: 'test-mgmt-group'
   properties: {
     displayName: 'Test Management Group'
-    details:{
-      parent:{
+    details: {
+      parent: {
         id: rootManagementGroupResourceId
       }
     }
@@ -25,8 +24,8 @@ resource managementGroup2 'Microsoft.Management/managementGroups@2023-04-01' = {
   name: 'test-mgmt-group-2'
   properties: {
     displayName: 'Test Management Group'
-    details:{
-      parent:{
+    details: {
+      parent: {
         id: rootManagementGroupResourceId
       }
     }
