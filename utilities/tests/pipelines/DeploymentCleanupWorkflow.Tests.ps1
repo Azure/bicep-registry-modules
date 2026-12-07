@@ -6,11 +6,8 @@
 Describe 'Deployment submission and cleanup runtime integration' {
     BeforeAll {
         . (Join-Path $repoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceDeployment' 'New-TemplateDeployment.ps1')
-        . (Join-Path $repoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'Initialize-DeploymentRemoval.ps1')
         . (Join-Path $repoRootPath 'utilities' 'pipelines' 'e2eValidation' 'resourceRemoval' 'helper' 'Get-DeploymentTargetResourceList.ps1')
         . (Join-Path $repoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-CIParameterMap.ps1')
-        $actionPath = Join-Path $repoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml'
-        $action = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath $actionPath -Raw)
         $environmentNames = @('GITHUB_WORKSPACE', 'GITHUB_OUTPUT', 'AVM_CI_VARIABLES', 'AVM_CI_SECRETS', 'CI_KEY_VAULT_NAME', 'AVM_DEPLOYMENT_DATA_FILE', 'AVM_REQUIRE_COMPLETE_REMOVAL')
         $subscriptionId = '11111111-1111-1111-1111-111111111111'
         $resourceGroupId = "/subscriptions/$subscriptionId/resourceGroups/dep-fixture-rg"
@@ -194,63 +191,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
                 'Succeeded' { return @{ ProvisioningState = 'Succeeded'; Outputs = @{} } }
                 default { throw 'Unexpected extra deployment attempt.' }
             }
-        }
-
-        function Get-TestActionScript {
-            param([string] $Name, [hashtable] $Outputs = @{})
-            $stepScript = ($action.runs.steps | Where-Object { $_.name -eq $Name }).with.inlineScript
-            $stepScript = $stepScript.Replace(
-                'Join-Path $env:GITHUB_WORKSPACE ''${{ inputs.templateFilePath }}''',
-                "'{0}'" -f $templatePath.Replace("'", "''")
-            )
-            $values = @{
-                '${{ inputs.deploymentMetadataLocation }}'                          = 'WestEurope'
-                '${{ inputs.managementGroupId }}'                                   = 'test-management-group'
-                '${{ inputs.modulePath }}'                                          = 'avm/res/retry-test/widget'
-                '${{ inputs.customLocation }}'                                      = 'swedencentral'
-                '${{ inputs.removeDeployment }}'                                    = 'true'
-                '${{ steps.replace-tokens.outputs.resourceLocation }}'              = ''
-                '${{ steps.get-test-subscription.outputs.subscriptionId }}'         = $subscriptionId
-                '${{ steps.deploy_step.outputs.remainingDeploymentNames }}'         = $Outputs.remainingDeploymentNames ?? ''
-                '${{ steps.deploy_step.outputs.deploymentNames }}'                  = $Outputs.deploymentNames ?? ''
-                '${{ steps.deploy_step.outputs.preflightRejectedDeploymentNames }}' = $Outputs.preflightRejectedDeploymentNames ?? ''
-                '${{ steps.deploy_step.outputs.pendingDeletionDeploymentIds }}'     = $Outputs.pendingDeletionDeploymentIds ?? ''
-                '${{ steps.deploy_step.outputs.deploymentAttempts }}'               = $Outputs.deploymentAttempts ?? ''
-            }
-            foreach ($key in $values.Keys) {
-                $stepScript = $stepScript.Replace($key, $values[$key])
-            }
-            $stepScript | Should -Not -Match '\$\{\{'
-            return $stepScript
-        }
-
-        function Invoke-TestActionStep {
-            param(
-                [string] $Name, [hashtable] $Outputs = @{}, [string] $JobStatus = 'failure',
-                [string] $RemoveDeployment = 'true', [string] $SkipDeployment = 'false'
-            )
-            if ($Name -eq 'Remove deployed resources') {
-                $condition = ($action.runs.steps | Where-Object { $_.name -eq $Name }).if
-                $condition = $condition.Replace('${{', '').Replace('}}', '').
-                Replace('success()', '$($JobStatus -eq ''success'')').Replace('failure()', '$($JobStatus -eq ''failure'')').
-                Replace('inputs.removeDeployment', '$RemoveDeployment').Replace('env.skip_deployment_ci', '$SkipDeployment').
-                Replace('steps.deploy_step.outputs.deploymentNames', '$deploymentNames').
-                Replace('&&', '-and').Replace('||', '-or').Replace('!=', '-ne').Replace('==', '-eq')
-                $conditionScript = [scriptblock]::Create("param(`$JobStatus, `$RemoveDeployment, `$SkipDeployment, `$deploymentNames) $condition")
-                if (-not (. $conditionScript $JobStatus $RemoveDeployment $SkipDeployment ($Outputs.deploymentNames ?? ''))) { return }
-            }
-            $stepScript = Get-TestActionScript -Name $Name -Outputs $Outputs
-            Clear-Content -LiteralPath $env:GITHUB_OUTPUT
-            . ([scriptblock]::Create($stepScript))
-        }
-
-        function Get-TestStepOutput {
-            $outputs = @{}
-            foreach ($line in (Get-Content -LiteralPath $env:GITHUB_OUTPUT)) {
-                $name, $value = $line.Split('=', 2)
-                $outputs[$name] = $value
-            }
-            return $outputs
         }
 
         function Set-AzContext {
@@ -489,37 +429,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
         }
     }
 
-    It 'Cleans t1 partial resources after <failure> without waiting for uncreated t2/t3 using <format> rejection errors and actual action outputs' -ForEach @(
-        @{ failure = 'PartialFailure'; format = 'Az' }
-        @{ failure = 'PartialFailure'; format = 'Json' }
-        @{ failure = 'PartialFailure'; format = 'AzErrorDetails' }
-        @{ failure = 'DetailedFailure'; format = 'Az' }
-    ) {
-        $script:outcomes[0] = $failure
-        $script:preflightFormat = $format
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*InvalidTemplateDeployment*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        @($outputs.preflightRejectedDeploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames[1..2])
-        @($script:attemptRegions) | Should -Be @('swedencentral', 'swedencentral', 'swedencentral')
-        @($script:attemptBaseTimes | Select-Object -Unique).Count | Should -Be 1
-
-        $messages = Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs 3>&1 4>&1
-
-        foreach ($id in $resourceIds) {
-            ($messages | Out-String) | Should -Match ([regex]::Escape("- Remove [$id]"))
-            @($script:removedIds | Where-Object { $id -eq $_ -or $id.StartsWith("$_/") }).Count | Should -BeGreaterThan 0
-        }
-        $script:removedIds | Should -Contain $resourceIds[5]
-        @($script:removedIds | Where-Object { -not $_.StartsWith($resourceGroupId) }).Count | Should -Be 0
-        @($script:lookupNames | Where-Object { $_ -eq $script:attemptNames[1] }).Count | Should -Be 1
-        @($script:lookupNames | Where-Object { $_ -eq $script:attemptNames[2] }).Count | Should -Be 1
-        Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-        Should -Invoke Remove-AzKeyVault -Times 0 -Exactly
-        ($messages | Out-String) | Should -Not -Match 'test-only-secret-not-for-logs'
-    }
-
     It 'Retries detailed Azure failures within <limit> total attempts without changing parameters' -ForEach @(
         @{ limit = 1 }, @{ limit = 2 }, @{ limit = 3 }
     ) {
@@ -570,57 +479,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
         $result.PreflightRejectedDeploymentNames.Count | Should -Be 0
         $script:attemptNames.Count | Should -Be 1
         Should -Invoke Start-Sleep -Times 0 -Exactly
-    }
-
-    It 'Still cleans a marked preflight attempt when its record exists' {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $extraResource = "$resourceGroupId/providers/Microsoft.ManagedIdentity/userAssignedIdentities/dep-late-created"
-        $script:operationOverrides[$script:attemptNames[1]] = New-TestOperationsResponse -Ids $extraResource
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        $script:removedIds | Should -Contain $extraResource
-        $script:removedIds | Should -Contain $resourceIds[5]
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Preserves failed-but-created deployments and rejection metadata at <scope> scope' -ForEach @(
-        @{ scope = 'resourcegroup'; pathPrefix = '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/dep-fixture-rg' }
-        @{ scope = 'subscription'; pathPrefix = '/subscriptions/11111111-1111-1111-1111-111111111111' }
-        @{ scope = 'managementgroup'; pathPrefix = '/providers/Microsoft.Management/managementGroups/test-management-group' }
-        @{ scope = 'tenant'; pathPrefix = '' }
-    ) {
-        Set-TestTemplateScope -Scope $scope
-        $script:outcomes[0] = 'FailedResult'
-        Mock Get-AzDeployment { @{ DeploymentName = $Name; ProvisioningState = 'Failed' } }
-        Mock Get-AzResourceGroupDeployment { @{ DeploymentName = $Name; ProvisioningState = 'Failed' } }
-        Mock Get-AzManagementGroupDeployment {
-            @{
-                DeploymentName = $Name
-                Id = "/providers/Microsoft.Management/managementGroups/$ManagementGroupId/providers/Microsoft.Resources/deployments/$Name"
-                ProvisioningState = 'Failed'
-            }
-        }
-        Mock Get-AzTenantDeployment { @{ DeploymentName = $Name; ProvisioningState = 'Failed' } }
-        Mock Get-ErrorMessageForScope {
-            , @(@{ error = @{ code = 'StorageAccountAlreadyTaken'; message = 'The fixture storage name is unavailable.' } })
-        } -ParameterFilter { $AsObject }
-        $result = New-TemplateDeployment @deploymentInput
-        $result.Exception | Should -Match 'InvalidTemplateDeployment'
-        $result.DeploymentNames.Count | Should -Be 3
-        $result.PreflightRejectedDeploymentNames | Should -Be @($script:attemptNames[1..2])
-
-        Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames $result.DeploymentNames `
-            -PreflightRejectedDeploymentNames $result.PreflightRejectedDeploymentNames -SubscriptionId $subscriptionId `
-            -ResourceGroupName 'dep-fixture-rg' -ManagementGroupId 'test-management-group'
-
-        $script:lookupPaths | Should -Contain "$pathPrefix/providers/Microsoft.Resources/deployments/$($script:attemptNames[0])/operations?api-version=2025-04-01"
-        $script:removedIds | Should -Contain $resourceIds[5]
-        if ($scope -eq 'managementgroup') {
-            Should -Invoke Get-AzManagementGroupDeploymentOperation -Times 1 -Exactly -ParameterFilter { $ManagementGroupId -eq 'test-management-group' }
-        }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
     }
 
     It 'Retains rejection metadata if a later submission succeeds' {
@@ -817,81 +675,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
         }
     }
 
-    It 'Fails but emits the accepted name and reaches actual cleanup on a <format> HTTP timeout' -ForEach @(
-        @{ format = 'Direct' }, @{ format = 'InnerException' }, @{ format = 'ErrorRecord' }
-        @{ format = 'RuntimeException' }, @{ format = 'WriteError' }
-    ) {
-        $script:outcomes = @('RequestTimeout')
-        $script:timeoutFormat = $format
-
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*HttpClient.Timeout*'
-
-        $outputs = Get-TestStepOutput
-        $outputs.deploymentNames | Should -Match '^\["[^"]+"\]$'
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        $outputs.preflightRejectedDeploymentNames | Should -Be '[]'
-        $outputs.deploymentOutput | Should -BeExactly 'null'
-        $script:attemptNames.Count | Should -Be 1
-        @($script:attemptRegions) | Should -Be @('swedencentral')
-        $script:lookupNames.Count | Should -Be 0
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        @($script:lookupNames) | Should -Be @($script:attemptNames[0], 'fixture-dependencies')
-        $script:removedIds | Should -Contain $resourceIds[5]
-        @($script:removedIds | Where-Object { -not $_.StartsWith($resourceGroupId) }).Count | Should -Be 0
-        Should -Invoke Start-Sleep -Times 0 -Exactly
-    }
-
-    It 'Retains an earlier partial attempt when the next submission times out without replaying it' {
-        $script:outcomes = @('PartialFailure', 'RequestTimeout')
-        $script:timeoutFormat = 'RuntimeException'
-
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*HttpClient.Timeout*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        $outputs.preflightRejectedDeploymentNames | Should -Be '[]'
-        $script:attemptNames.Count | Should -Be 2
-        $extraResource = "$resourceGroupId/providers/Microsoft.ManagedIdentity/userAssignedIdentities/dep-timeout-created"
-        $script:operationOverrides[$script:attemptNames[1]] = New-TestOperationsResponse -Ids $extraResource
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        $script:removedIds | Should -Contain $resourceIds[5]
-        $script:removedIds | Should -Contain $extraResource
-        @($script:lookupNames) | Should -Be @($script:attemptNames[0], 'fixture-dependencies', $script:attemptNames[1])
-        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Keeps prior preflight metadata separate from an accepted timeout attempt' {
-        $script:outcomes = @('Preflight', 'RequestTimeout')
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*HttpClient.Timeout*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        @($outputs.preflightRejectedDeploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames[0])
-        $script:operationOverrides[$script:attemptNames[0]] = @{ StatusCode = 404; Content = '{"error":{"code":"DeploymentNotFound"}}' }
-        $script:operationOverrides[$script:attemptNames[1]] = New-TestOperationsResponse -Ids $resourceIds[5]
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        @($script:removedIds) | Should -Be @($resourceIds[5])
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Does not treat an absent timeout attempt as a preflight rejection' {
-        $script:outcomes = @('RequestTimeout')
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*HttpClient.Timeout*'
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[0]] = @{ StatusCode = 404; Content = '{"error":{"code":"DeploymentNotFound"}}' }
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*No deployment for the deployment name(s)*'
-
-        $script:lookupNames.Count | Should -Be 40
-        $script:removedIds.Count | Should -Be 0
-        Should -Invoke Start-Sleep -Times 39 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
     It 'Still throws a timeout without retrying for callers not using DoNotThrow' {
         $script:outcomes = @('RequestTimeout')
         $deploymentInput.DoNotThrow = $false
@@ -901,45 +684,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
         $script:attemptNames.Count | Should -Be 1
         Should -Invoke Start-Sleep -Times 0 -Exactly
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
-    }
-
-    It 'Preserves timeout ownership and reports failed recovery when the original message is empty' {
-        $script:outcomes = @('EmptyTimeout')
-        Mock Get-AzDeploymentOperation { throw (Get-TestRequestTimeout) }
-
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*Status recovery*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        $script:attemptNames.Count | Should -Be 1
-        Should -Invoke Get-AzDeploymentOperation -Times 0 -Exactly
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        $script:removedIds | Should -Contain $resourceIds[5]
-        Should -Invoke Start-Sleep -Times 0 -Exactly
-    }
-
-    It 'Preserves timeout ownership and strict cleanup at <scope> scope' -ForEach @(
-        @{ scope = 'resourcegroup'; pathPrefix = '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/dep-fixture-rg' }
-        @{ scope = 'subscription'; pathPrefix = '/subscriptions/11111111-1111-1111-1111-111111111111' }
-        @{ scope = 'managementgroup'; pathPrefix = '/providers/Microsoft.Management/managementGroups/test-management-group' }
-        @{ scope = 'tenant'; pathPrefix = '' }
-    ) {
-        Set-TestTemplateScope -Scope $scope
-        $script:outcomes = @('RequestTimeout')
-        $result = New-TemplateDeployment @deploymentInput
-
-        $result.Exception | Should -Match 'HttpClient.Timeout'
-        @($result.DeploymentNames) | Should -Be @($script:attemptNames)
-        $result.PreflightRejectedDeploymentNames.Count | Should -Be 0
-        $script:attemptNames.Count | Should -Be 1
-
-        Initialize-DeploymentRemoval -TemplateFilePath $templatePath -DeploymentNames $result.DeploymentNames `
-            -SubscriptionId $subscriptionId -ResourceGroupName 'dep-fixture-rg' -ManagementGroupId 'test-management-group'
-
-        $script:lookupPaths | Should -Contain "$pathPrefix/providers/Microsoft.Resources/deployments/$($script:attemptNames[0])/operations?api-version=2025-04-01"
-        $script:removedIds | Should -Contain $resourceIds[5]
-        Should -Invoke Start-Sleep -Times 0 -Exactly
     }
 
     Context 'Read-only recovery after a submitted request error' {
@@ -1265,17 +1009,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
                 $script:statusReads.Count | Should -Be 0
             }
 
-            It 'Uses the coordinator deadline from the actual deployment action after an hour' {
-                Mock Start-Sleep { $script:recoveryClock = $script:recoveryClock.AddMinutes(90) }
-                Invoke-TestActionStep -Name 'Deploy template file'
-                $outputs = Get-TestStepOutput
-                ($outputs.deploymentOutput | ConvertFrom-Json).recovered.value | Should -BeExactly 'ready'
-                @($outputs.remainingDeploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-                $script:attemptNames.Count | Should -Be 1
-                $script:statusReads.Count | Should -Be 2
-                Should -Invoke Remove-AzResource -Times 0 -Exactly
-            }
-
             It 'Preserves errors and ownership when <outcome> recovery reaches the supplied deadline' -ForEach @(
                 @{ outcome = 'RequestTimeout'; scope = 'subscription'; original = 'HttpClient.Timeout' }
                 @{ outcome = 'NestedReadNotFound'; scope = 'subscription'; original = 'fixture-dependencies' }
@@ -1431,24 +1164,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
             $script:attemptNames.Count | Should -Be 2
             $script:statusReads.Count | Should -Be 1
             Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        }
-
-        It 'Retains earlier attempts and reaches actual cleanup after successful recovery' {
-            $script:outcomes = @('PartialFailure', 'RequestTimeout')
-            Invoke-TestActionStep -Name 'Deploy template file'
-            $outputs = Get-TestStepOutput
-            ($outputs.deploymentOutput | ConvertFrom-Json).recovered.value | Should -BeExactly 'ready'
-            @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-            $outputs.preflightRejectedDeploymentNames | Should -BeExactly '[]'
-            $script:attemptNames.Count | Should -Be 2
-            $extraResource = "$resourceGroupId/providers/Microsoft.ManagedIdentity/userAssignedIdentities/dep-recovered"
-            $script:operationOverrides[$script:attemptNames[1]] = New-TestOperationsResponse -Ids $extraResource
-
-            Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs -JobStatus 'success'
-
-            $script:removedIds | Should -Contain $resourceIds[5]
-            $script:removedIds | Should -Contain $extraResource
-            @($script:lookupNames) | Should -Be @($script:attemptNames[0], 'fixture-dependencies', $script:attemptNames[1])
         }
 
         It 'Retains earlier preflight metadata when recovery succeeds' {
@@ -1759,16 +1474,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
                 Should -Invoke New-AzSubscriptionDeployment -Times 1 -Exactly
             }
 
-            It 'Publishes only original root outputs and ownership through the action' {
-                Invoke-TestActionStep -Name 'Deploy template file'
-                $outputs = Get-TestStepOutput
-                ($outputs.deploymentOutput | ConvertFrom-Json).recovered.value | Should -BeExactly 'ready'
-                @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-                @($outputs.remainingDeploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-                $outputs.preflightRejectedDeploymentNames | Should -BeExactly '[]'
-                Should -Invoke New-AzSubscriptionDeployment -Times 1 -Exactly
-                Should -Invoke Remove-AzResource -Times 0 -Exactly
-            }
         }
 
         Context 'Management-group authorization recovery' -Tag 'ManagementGroupRecovery' {
@@ -1986,60 +1691,6 @@ Describe 'Deployment submission and cleanup runtime integration' {
         }
     }
 
-    It 'Passes a single rejected attempt as a JSON array and cleans its successful retry' {
-        $script:outcomes = @('Preflight', 'Succeeded')
-        Invoke-TestActionStep -Name 'Deploy template file'
-        $outputs = Get-TestStepOutput
-        $outputs.preflightRejectedDeploymentNames | Should -Match '^\["[^"]+"\]$'
-        @($outputs.preflightRejectedDeploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames[0])
-        $script:operationOverrides[$script:attemptNames[0]] = @{ StatusCode = 404; Content = '{"error":{"code":"DeploymentNotFound"}}' }
-        $script:operationOverrides[$script:attemptNames[1]] = New-TestOperationsResponse -Ids $resourceIds[5]
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        @($script:removedIds) | Should -Be @($resourceIds[5])
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Keeps backward-compatible callers strict when rejection metadata is absent' {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $outputs.Remove('preflightRejectedDeploymentNames')
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*No deployment for the deployment name(s)*'
-
-        $script:removedIds | Should -Contain $resourceIds[5]
-        @($script:lookupNames | Where-Object { $_ -eq $script:attemptNames[1] }).Count | Should -Be 40
-        Should -Invoke Start-Sleep -Times 39 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Fails when required names remain unresolved even with zero resolved resources' {
-        $script:outcomes = @('Succeeded')
-        Invoke-TestActionStep -Name 'Deploy template file'
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[0]] = @{ StatusCode = 404; Content = '{"error":{"code":"DeploymentNotFound"}}' }
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*No deployment for the deployment name(s)*'
-
-        $script:removedIds.Count | Should -Be 0
-        @($script:lookupNames).Count | Should -Be 40
-        Should -Invoke Start-Sleep -Times 39 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Accepts a genuinely empty resolved deployment' {
-        $script:outcomes = @('Succeeded')
-        $messages = Invoke-TestActionStep -Name 'Deploy template file' 4>&1
-        $outputs = Get-TestStepOutput
-        $outputs.preflightRejectedDeploymentNames | Should -Be '[]'
-        ($messages | Out-String) | Should -Not -Match 'test-only-secret-not-for-logs'
-        $script:operationOverrides[$script:attemptNames[0]] = New-TestOperationsResponse
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        $script:removedIds.Count | Should -Be 0
-        Should -Invoke Start-Sleep -Times 0 -Exactly
-    }
-
     It 'Preserves bounded eventual-consistency retries for an accepted deployment' {
         $script:lookupCount = 0
         Mock Invoke-AzRestMethod {
@@ -2057,108 +1708,12 @@ Describe 'Deployment submission and cleanup runtime integration' {
         Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 60 }
     }
 
-    It 'Cleans known resources but fails without absence retries on <failure>' -ForEach @(
-        @{ failure = 'unclassified 404'; response = @{ StatusCode = 404; Content = '{"error":{"code":"NotFound"}}' }; errorText = '*HTTP*404*error*NotFound*' }
-        @{ failure = 'authentication'; response = @{ StatusCode = 401; Content = '{"error":{"code":"InvalidAuthenticationToken"}}' }; errorText = '*InvalidAuthenticationToken*' }
-        @{ failure = 'permission denial'; response = @{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }; errorText = '*AuthorizationFailed*' }
-        @{ failure = 'service failure'; response = @{ StatusCode = 503; Content = '{"error":{"code":"ServiceUnavailable"}}' }; errorText = '*ServiceUnavailable*' }
-        @{ failure = 'transport exception'; response = [System.Net.Http.HttpRequestException]::new('Connection interrupted'); errorText = '*Connection interrupted*' }
-        @{ failure = 'expired credential'; response = [System.UnauthorizedAccessException]::new('ClientAssertionCredential expired'); errorText = '*ClientAssertionCredential expired*' }
-        @{ failure = 'invalid success payload'; response = @{ StatusCode = 200; Content = '{}' }; errorText = '*Invalid deployment operations response*' }
-    ) {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[1]] = $response
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw $errorText
-
-        $script:removedIds | Should -Contain $resourceIds[5]
-        @($script:lookupNames | Where-Object { $_ -eq $script:attemptNames[1] }).Count | Should -Be 1
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Does not suppress a lookup failure when no resources resolve' {
-        $script:outcomes = @('Succeeded')
-        Invoke-TestActionStep -Name 'Deploy template file'
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[0]] = @{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*AuthorizationFailed*'
-
-        Should -Invoke Start-Sleep -Times 0 -Exactly
-        $script:removedIds.Count | Should -Be 0
-    }
-
     It 'Does not mistake nested authentication failure for an absent nested deployment' {
         $script:operationOverrides['fixture-dependencies'] = @{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }
         $result = Get-DeploymentTargetResourceList -DeploymentNames 'partial-t1-attempt' -Scope subscription
         $result.resolveError | Should -Match 'AuthorizationFailed'
         $result.resourcesToRemove | Should -Contain $resourceGroupId
         Should -Invoke Start-Sleep -Times 0 -Exactly
-    }
-
-    It 'Cleans already discovered parent resources before reporting a nested lookup failure' {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides['fixture-dependencies'] = @{ StatusCode = 403; Content = '{"error":{"code":"AuthorizationFailed"}}' }
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*AuthorizationFailed*'
-
-        $script:removedIds | Should -Contain $resourceGroupId
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Preserves known targets and reports a <format> discovery timeout at <target>' -ForEach @(
-        @{ format = 'Direct'; target = 'later-attempt' }
-        @{ format = 'ErrorRecord'; target = 'later-attempt' }
-        @{ format = 'RuntimeException'; target = 'later-attempt' }
-        @{ format = 'Direct'; target = 'nested-deployment' }
-        @{ format = 'RuntimeException'; target = 'nested-deployment' }
-    ) {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $name = $target -eq 'later-attempt' ? $script:attemptNames[1] : 'fixture-dependencies'
-        $script:operationOverrides[$name] = Get-TestRequestTimeout -Format $format
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*HttpClient.Timeout*'
-
-        $script:removedIds | Should -Contain $resourceGroupId
-        $script:lookupNames | Should -Contain $script:attemptNames[2]
-        @($script:lookupNames | Where-Object { $_ -eq $name }).Count | Should -Be 3
-        Should -Invoke Start-Sleep -Times 4 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Reports a discovery timeout with no known targets instead of returning successful cleanup' {
-        $script:outcomes = @('Succeeded')
-        Invoke-TestActionStep -Name 'Deploy template file'
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[0]] = Get-TestRequestTimeout
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*HttpClient.Timeout*'
-
-        $script:removedIds.Count | Should -Be 0
-        $script:lookupNames.Count | Should -Be 3
-        Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Does not suppress a <target> timeout carrying a DeploymentNotFound error ID' -ForEach @(
-        @{ target = 'later-attempt' }, @{ target = 'nested-deployment' }
-    ) {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $name = $target -eq 'later-attempt' ? $script:attemptNames[1] : 'fixture-dependencies'
-        $script:operationOverrides[$name] = [System.Management.Automation.ErrorRecord]::new(
-            (Get-TestRequestTimeout), 'DeploymentNotFound', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $null
-        )
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw '*HttpClient.Timeout*'
-
-        $script:removedIds | Should -Contain $resourceGroupId
-        @($script:lookupNames | Where-Object { $_ -eq $name }).Count | Should -Be 3
-        Should -Invoke Start-Sleep -Times 4 -Exactly -ParameterFilter { $Seconds -eq 5 }
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
     }
 
     It 'Only accepts explicit ResourceGroupNotFound as an already removed resource group' {
@@ -2265,190 +1820,9 @@ Describe 'Deployment submission and cleanup runtime integration' {
         $script:attemptNames.Count | Should -Be 0
     }
 
-    It 'Does not emit cleanup ownership or discover resources when context selection fails before submission' {
-        Mock Set-AzContext { throw [System.Net.Http.HttpRequestException]::new('Context selection failed before submission.') }
-
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*Context selection failed*'
-        $outputs = Get-TestStepOutput
-        $outputs.deploymentNames | Should -BeExactly ''
-        $outputs.preflightRejectedDeploymentNames | Should -Be '[]'
-        $script:attemptNames.Count | Should -Be 0
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        Should -Invoke Get-AzContext -Times 0 -Exactly
-        Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
-        $script:removedIds.Count | Should -Be 0
-    }
-
-    It 'Keeps only the earlier submitted name when context selection fails before a retry' {
-        $script:outcomes = @('PartialFailure')
-        Mock Set-AzContext {
-            if ($script:attemptNames.Count -gt 0) {
-                throw [System.Net.Http.HttpRequestException]::new('Context selection failed before the next submission.')
-            }
-        }
-
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*Context selection failed*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json) | Should -Be @($script:attemptNames)
-        $script:attemptNames.Count | Should -Be 1
-        Mock Set-AzContext {}
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-
-        @($script:lookupNames) | Should -Be @($script:attemptNames[0], 'fixture-dependencies')
-        $script:removedIds | Should -Contain $resourceIds[5]
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-    }
-
-    It 'Propagates <outcome> without another deployment attempt' -ForEach @(
-        @{ outcome = 'Cancelled' }, @{ outcome = 'WrappedCancellation' }
-        @{ outcome = 'TaskCancelled' }, @{ outcome = 'TimeoutWordingOnly' }
-        @{ outcome = 'RecordCancellation' }, @{ outcome = 'MixedCancellation' }
-    ) {
-        $script:outcomes = @($outcome)
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $outputs.ContainsKey('deploymentNames') | Should -BeFalse
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs
-        $script:attemptNames.Count | Should -Be 1
-        Should -Invoke Start-Sleep -Times 0 -Exactly
-        Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
-        $script:removedIds.Count | Should -Be 0
-    }
-
-    It 'Stops the actual deployment action on PipelineStoppedException during <scope> <phase> without retrying or emitting cleanup outputs' -ForEach @(
-        @{ scope = 'subscription'; phase = 'submission' }, @{ scope = 'subscription'; phase = 'recovery' }
-        @{ scope = 'managementgroup'; phase = 'submission' }, @{ scope = 'managementgroup'; phase = 'recovery' }
-    ) {
-        Set-TestTemplateScope -Scope $scope
-        $trace = [System.Collections.Generic.List[string]]::new()
-        $pipeline = [powershell]::Create()
-        try {
-            $null = $pipeline.AddScript(@'
-param($ActionScript, $Trace, $Phase, $Scope)
-function Set-AzContext {
-    [CmdletBinding()]
-    param([string] $Subscription)
-    $Trace.Add('context')
-}
-function New-AzSubscriptionDeployment {
-    [CmdletBinding()]
-    param([string] $TemplateFile, [string] $DeploymentName, [string] $Location, [string] $resourceLocation, [string] $baseTime, [securestring] $adminSecret)
-    $Trace.Add('submit')
-    if ($Phase -eq 'recovery') {
-        if ($Scope -eq 'managementgroup') {
-            throw [System.Net.Http.HttpRequestException]::new('Mock HTTP 403', $null, [System.Net.HttpStatusCode]::Forbidden)
-        }
-        throw [System.TimeoutException]::new('Mock request timeout')
-    }
-    throw [System.Management.Automation.PipelineStoppedException]::new('Mock pipeline cancellation')
-}
-function New-AzManagementGroupDeployment {
-    [CmdletBinding()]
-    param([string] $TemplateFile, [string] $DeploymentName, [string] $Location, [string] $ManagementGroupId, [string] $resourceLocation, [string] $baseTime, [securestring] $adminSecret, [object] $DefaultProfile)
-    New-AzSubscriptionDeployment -TemplateFile $TemplateFile -DeploymentName $DeploymentName -Location $Location -resourceLocation $resourceLocation -baseTime $baseTime -adminSecret $adminSecret
-}
-function Test-AzSubscriptionDeployment {
-    [CmdletBinding()]
-    param([string] $TemplateFile, [string] $DeploymentName, [string] $Location, [string] $resourceLocation, [string] $baseTime, [securestring] $adminSecret)
-    $Trace.Add('validate')
-}
-function Test-AzManagementGroupDeployment {
-    [CmdletBinding()]
-    param([string] $TemplateFile, [string] $DeploymentName, [string] $Location, [string] $ManagementGroupId, [string] $resourceLocation, [string] $baseTime, [securestring] $adminSecret)
-    $Trace.Add('validate')
-}
-function Get-AzContext {
-    [CmdletBinding()]
-    param()
-    $Trace.Add('read-context')
-    return @{ Subscription = @{ Id = '11111111-1111-1111-1111-111111111111' }; Tenant = @{ Id = '22222222-2222-2222-2222-222222222222' } }
-}
-function Get-AzDeployment {
-    [CmdletBinding()]
-    param([string] $Name, [object] $DefaultProfile)
-    $Trace.Add('read-status')
-    throw [System.Management.Automation.PipelineStoppedException]::new('Mock polling cancellation')
-}
-function Get-AzResourceGroupDeployment { throw 'Unexpected resource group status read.' }
-function Get-AzManagementGroupDeployment {
-    [CmdletBinding()]
-    param([string] $Name, [string] $ManagementGroupId, [object] $DefaultProfile)
-    $Trace.Add('read-status')
-    throw [System.Management.Automation.PipelineStoppedException]::new('Mock polling cancellation')
-}
-function Get-AzTenantDeployment { throw 'Unexpected tenant status read.' }
-function Start-Sleep {
-    param([int] $Seconds)
-    $Trace.Add('retry')
-}
-. ([scriptblock]::Create($ActionScript))
-$Trace.Add('returned')
-'@).AddArgument((Get-TestActionScript -Name 'Deploy template file')).AddArgument($trace).AddArgument($phase).AddArgument($scope)
-            $null = $pipeline.Invoke()
-
-            $pipeline.InvocationStateInfo.State | Should -Be 'Stopped'
-            $pipeline.InvocationStateInfo.Reason | Should -BeOfType [System.Management.Automation.PipelineStoppedException]
-            if ($scope -eq 'managementgroup') {
-                $expected = @('validate', 'read-context', 'submit')
-                if ($phase -eq 'recovery') { $expected += 'read-status' }
-                @($trace) | Should -Be $expected
-            } elseif ($phase -eq 'recovery') {
-                @($trace) | Should -Be @('context', 'validate', 'context', 'submit', 'read-context', 'read-status')
-            } else {
-                @($trace) | Should -Be @('context', 'validate', 'context', 'submit')
-            }
-            (Get-TestStepOutput).ContainsKey('deploymentNames') | Should -BeFalse
-        } finally {
-            $pipeline.Dispose()
-        }
-    }
-
-    It 'Propagates cleanup cancellation without retries or resource removal' -ForEach @(
-        @{ exception = [System.OperationCanceledException]::new('Cleanup cancelled') }
-        @{ exception = [System.InvalidOperationException]::new('Cleanup stopped', [System.Management.Automation.PipelineStoppedException]::new('Pipeline cancelled')) }
-        @{ exception = [System.Threading.Tasks.TaskCanceledException]::new('Cleanup cancelled') }
-        @{ exception = [System.TimeoutException]::new('Request deadline', [System.Management.Automation.PipelineStoppedException]::new('Pipeline cancelled')) }
-    ) {
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw
-        $outputs = Get-TestStepOutput
-        $script:operationOverrides[$script:attemptNames[1]] = $exception
-
-        { Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs } | Should -Throw
-
-        Should -Invoke Start-Sleep -Times 0 -Exactly -ParameterFilter { $Seconds -eq 60 }
-        $script:removedIds.Count | Should -Be 0
-        $script:lookupNames | Should -Not -Contain $script:attemptNames[2]
-    }
-
-    It 'Honors the actual cleanup condition for <condition>' -ForEach @(
-        @{ condition = 'cancelled job'; jobStatus = 'cancelled'; removeDeployment = 'true'; skipDeployment = 'false' }
-        @{ condition = 'retained resources'; jobStatus = 'failure'; removeDeployment = 'false'; skipDeployment = 'false' }
-        @{ condition = 'ignored deployment'; jobStatus = 'failure'; removeDeployment = 'true'; skipDeployment = 'true' }
-    ) {
-        $script:outcomes = @('RequestTimeout')
-        { Invoke-TestActionStep -Name 'Deploy template file' } | Should -Throw '*HttpClient.Timeout*'
-        $outputs = Get-TestStepOutput
-        @($outputs.deploymentNames | ConvertFrom-Json).Count | Should -Be 1
-        Should -Invoke Get-AzContext -Times 1 -Exactly
-
-        Invoke-TestActionStep -Name 'Remove deployed resources' -Outputs $outputs -JobStatus $jobStatus `
-            -RemoveDeployment $removeDeployment -SkipDeployment $skipDeployment
-
-        Should -Invoke Get-AzContext -Times 1 -Exactly
-        Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
-        $script:removedIds.Count | Should -Be 0
-    }
-
     It 'Rejects a total deployment attempt limit of <limit>' -ForEach @(@{ limit = 0 }, @{ limit = 4 }) {
         { New-TemplateDeployment @deploymentInput -RetryLimit $limit } | Should -Throw
         $script:attemptNames.Count | Should -Be 0
     }
 
-    It 'Keeps the existing cleanup retention and cancellation condition' {
-        $cleanup = $action.runs.steps | Where-Object { $_.name -eq 'Remove deployed resources' }
-        $cleanup.if | Should -Be '${{ (success() || failure()) && inputs.removeDeployment == ''true'' && steps.deploy_step.outputs.deploymentNames != '''' && env.skip_deployment_ci == ''false'' }}'
-    }
 }

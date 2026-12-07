@@ -6,15 +6,21 @@ param principalId string
 @description('Required. Client ID of the existing HCI CI workload identity.')
 param clientId string
 
-var accountName = 'sthcircp${uniqueString(toLower(resourceGroup().id), 'hci-image-receipts')}'
+@description('Required. Exact existing CI binding used for the persistent receipt and lock store.')
+param storageAccountName string
+
 var containerName = 'hci-operation-receipts'
 var blobContributorRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 )
+var readerRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'acdd72a7-3385-48ef-bd42-f606fba81ae7'
+)
 
 resource receiptAccount 'Microsoft.Storage/storageAccounts@2025-06-01' = {
-  name: accountName
+  name: storageAccountName
   location: resourceGroup().location
   kind: 'StorageV2'
   sku: {
@@ -88,7 +94,16 @@ resource receiptAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
-@description('The separate HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT workflow variable value.')
+resource receiptReaderAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, principalId, readerRoleId)
+  properties: {
+    principalId: principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: readerRoleId
+  }
+}
+
+@description('The separate HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT workflow value. Store it as an environment secret to keep it out of logs.')
 output storageAccountName string = receiptAccount.name
 
 @description('The exact persistent receipt account resource ID.')
@@ -99,3 +114,6 @@ output containerResourceId string = receiptContainer.id
 
 @description('The container-scoped assignment for the existing CI identity.')
 output roleAssignmentResourceId string = receiptAccess.id
+
+@description('The control-resource-group Reader assignment for the existing CI identity.')
+output readerRoleAssignmentResourceId string = receiptReaderAccess.id

@@ -14,22 +14,22 @@ param name string
 @description('Optional. Whether or not public network traffic can access the Redis cluster. For security reasons it should be disabled. If not specified, it will be disabled by default if private endpoints are set.')
 param publicNetworkAccess string?
 
-import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. The lock settings of the service.')
 param lock lockType?
 
-import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. Array of role assignments to create.')
 param roleAssignments roleAssignmentType[]?
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.Cache/redisEnterprise@2025-07-01'>.tags?
+param tags resourceInput<'Microsoft.Cache/redisEnterprise@2026-09-01'>.tags?
 
-import { managedIdentityOnlyUserAssignedType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { managedIdentityOnlyUserAssignedType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. The managed identity definition for this resource.')
 param managedIdentities managedIdentityOnlyUserAssignedType?
 
-import { customerManagedKeyType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { customerManagedKeyType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. The customer managed key definition to use for the managed service.')
 param customerManagedKey customerManagedKeyType?
 
@@ -45,6 +45,9 @@ param highAvailability string = 'Enabled'
 ])
 @description('Optional. The minimum TLS version for the Redis cluster to support.')
 param minimumTlsVersion string = '1.2'
+
+@description('Optional. Custom maintenance windows for the cluster. Only supported on Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized. [Learn more](https://learn.microsoft.com/azure/redis/scheduled-maintenance).')
+param maintenanceConfiguration resourceInput<'Microsoft.Cache/redisEnterprise@2026-09-01'>.properties.maintenanceConfiguration?
 
 @allowed([
   2
@@ -132,11 +135,11 @@ param database databaseType?
 // Other params //
 // ============ //
 
-import { privateEndpointSingleServiceType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { privateEndpointSingleServiceType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. Configuration details for private endpoints. For security reasons, it is recommended to use private endpoints whenever possible.')
 param privateEndpoints privateEndpointSingleServiceType[]?
 
-import { diagnosticSettingMetricsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { diagnosticSettingMetricsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. The cluster-level diagnostic settings of the service.')
 param diagnosticSettings diagnosticSettingMetricsOnlyType[]?
 
@@ -248,7 +251,7 @@ resource cMKUserAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentiti
   )
 }
 
-resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' = {
+resource redisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' = {
   name: name
   location: location
   tags: tags
@@ -274,6 +277,7 @@ resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' = {
         }
       : null
     highAvailability: isAmr ? highAvailability : null
+    maintenanceConfiguration: maintenanceConfiguration
     minimumTlsVersion: minimumTlsVersion
     publicNetworkAccess: !empty(publicNetworkAccess)
       ? publicNetworkAccess!
@@ -299,6 +303,7 @@ module redisCluster_database 'database/main.bicep' = {
     evictionPolicy: database.?evictionPolicy
     geoReplication: database.?geoReplication
     modules: database.?modules
+    notifyKeyspaceEvents: database.?notifyKeyspaceEvents
     port: database.?port
     persistence: database.?persistence
     diagnosticSettings: database.?diagnosticSettings
@@ -354,7 +359,7 @@ resource redisCluster_roleAssignments 'Microsoft.Authorization/roleAssignments@2
   }
 ]
 
-module redisEnterprise_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.12.0' = [
+module redisEnterprise_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.12.2' = [
   for (privateEndpoint, index) in (privateEndpoints ?? []): {
     name: '${uniqueString(deployment().name, location)}-redis-PrivateEndpoint-${index}'
     scope: resourceGroup(
@@ -479,7 +484,7 @@ output secondaryStackExchangeRedisConnectionString string? = redisCluster_databa
 //   Definitions   //
 // =============== //
 
-import { diagnosticSettingLogsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { diagnosticSettingLogsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 import { geoReplicationType, moduleType, persistenceType, accessPolicyAssignmentType } from 'database/main.bicep'
 
 @export()
@@ -515,6 +520,9 @@ type databaseType = {
 
   @description('Optional. Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules).')
   modules: moduleType[]?
+
+  @description('Optional. Keyspace events that trigger notifications, e.g. \'KEA\'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/).')
+  notifyKeyspaceEvents: string?
 
   @description('Optional. TCP port of the database endpoint.')
   @minValue(10000)

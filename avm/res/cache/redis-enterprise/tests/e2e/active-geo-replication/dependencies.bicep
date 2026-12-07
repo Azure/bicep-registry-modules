@@ -7,7 +7,7 @@ param redisClusterName string
 @description('Optional. The name of the geo-replication group.')
 param geoReplicationGroupName string = 'geo-replication-group'
 
-resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' = {
+resource redisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' = {
   name: redisClusterName
   location: location
   sku: {
@@ -16,7 +16,7 @@ resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' = {
   properties: {
     publicNetworkAccess: 'Enabled'
   }
-  resource redisDatabase 'databases@2025-07-01' = {
+  resource redisDatabase 'databases@2026-09-01' = {
     name: 'default'
     properties: {
       geoReplication: {
