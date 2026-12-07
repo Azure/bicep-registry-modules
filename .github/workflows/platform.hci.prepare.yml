@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: Azure/azure-verified-modules-tools
-          ref: 150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+          ref: 8ef14f51a42975d3778151a7fcd01c3470e4abd8
           path: .tools
           persist-credentials: false
       - name: "Set environment"
@@ -124,7 +124,7 @@ jobs:
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
         if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: status
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -134,7 +134,7 @@ jobs:
           mode: lifecycle
       - name: "Acquire the shared environment lease"
         if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -200,7 +200,7 @@ jobs:
       - name: "Acquire the lease after bootstrap"
         id: hci-lease-bootstrap
         if: ${{ env.HCI_STAGE == 'Bootstrap' && success() }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -213,7 +213,7 @@ jobs:
           refreshGeneration: "true"
       - name: "Refresh the lease after generation change"
         if: ${{ env.HCI_STAGE == 'Begin' && success() }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -226,7 +226,7 @@ jobs:
           refreshGeneration: "true"
       - name: "Release the shared environment lease"
         if: ${{ (env.HCI_STAGE == 'Ready' || env.HCI_STAGE == 'Teardown') && success() }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: release
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}

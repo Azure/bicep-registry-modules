@@ -60,7 +60,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Pins public provider registration and lease actions to the same Tools revision' {
-        $toolsRef = '150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a'
+        $toolsRef = '8ef14f51a42975d3778151a7fcd01c3470e4abd8'
         $toolsCheckout = $prepareSteps | Where-Object name -EQ 'Checkout Tools'
         $toolsCheckout.uses | Should -Be 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         $toolsCheckout.with.repository | Should -Be 'Azure/azure-verified-modules-tools'
@@ -182,7 +182,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
-        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a'
+        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
         @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1
