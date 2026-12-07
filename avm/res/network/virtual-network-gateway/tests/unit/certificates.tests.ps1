@@ -33,7 +33,7 @@ Describe 'VPN client certificate configuration' {
         $moduleRoot = (Get-Item (Join-Path $PSScriptRoot '..' '..')).FullName
         $source = Get-Content -LiteralPath (Join-Path $moduleRoot 'main.bicep') -Raw
         # Evaluate the module's actual configuration expressions, not a second implementation.
-        $expressions = [regex]::Match($source, '(?ms)^var legacyClientRootCertificates = .*?(?=^var builtInRoleNames)').Value
+        $expressions = [regex]::Match($source, '(?ms)^var legacyClientRootCertificates = .*?^var vpnClientConfiguration = .*?(?=^\S|\z)').Value
         $expressions | Should -Not -BeNullOrEmpty
     }
 
@@ -41,22 +41,30 @@ Describe 'VPN client certificate configuration' {
         @{ legacy = $legacy; certificates = $certificates; aad = $aad } |
             ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $TestDrive 'inputs.json')
         $parameterPath = Join-Path $TestDrive 'configuration.bicepparam'
-        $outputPath = Join-Path $TestDrive 'configuration.json'
+        $templatePath = Join-Path $TestDrive 'configuration.bicep'
+        $outputPath = Join-Path $TestDrive 'configuration.snapshot.json'
         @"
-using none
 var input = loadJsonContent('inputs.json')
 var clientRootCertData = input.legacy
 var clientRootCertificates = input.certificates
 var vpnClientAadConfiguration = any(input.aad)
 var vpnClientAddressPoolPrefix = '172.16.10.0/24'
 var clientRevokedCertThumbprint = '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
+param vngClientConnectionConfigurations array = []
+var name = 'test-gateway'
 $expressions
-param configuration = vpnClientConfiguration
-"@ | Set-Content -LiteralPath $parameterPath
-        $diagnostics = bicep build-params $parameterPath --outfile $outputPath 2>&1
+output configuration object? = vpnClientConfiguration
+"@ | Set-Content -LiteralPath $templatePath
+        "using 'configuration.bicep'" | Set-Content -LiteralPath $parameterPath
+        # Snapshots evaluate deployment functions such as resourceId(), unlike build-params.
+        $diagnostics = bicep snapshot $parameterPath --mode overwrite --subscription-id '11111111-1111-1111-1111-111111111111' --resource-group 'test-rg' --location 'westeurope' 2>&1
         if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
-        $configuration = (Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json -AsHashtable).parameters.configuration.value
+        $snapshot = Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json -AsHashtable
+        $snapshot.diagnostics | Should -BeNullOrEmpty
+        $snapshot.outputs.ContainsKey('configuration') | Should -BeTrue
+        $configuration = $snapshot.outputs.configuration
 
+        $configuration.vngClientConnectionConfigurations | Should -BeNullOrEmpty
         $deployed = @($configuration.vpnClientRootCertificates | Where-Object { $null -ne $_ })
         $deployed.Count | Should -Be $names.Count
         for ($index = 0; $index -lt $names.Count; $index++) {
