@@ -3873,43 +3873,6 @@ The members of the policy group.
 - Required: Yes
 - Type: array
 
-**Required parameters**
-
-| Parameter | Type | Description |
-| :-- | :-- | :-- |
-| [`attributeType`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersattributetype) | string | The type of the attribute used to match the VPN client. Use `AADGroupId` for Entra ID groups, `CertificateGroupId` for certificate groups or `RadiusAzureGroupId` for RADIUS groups. |
-| [`attributeValue`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersattributevalue) | string | The value of the attribute. For `AADGroupId`, the object ID of the Entra ID group. |
-| [`name`](#parameter-virtualnetworkgatewaypolicygroupspolicymembersname) | string | Name of the policy group member. |
-
-### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.attributeType`
-
-The type of the attribute used to match the VPN client. Use `AADGroupId` for Entra ID groups, `CertificateGroupId` for certificate groups or `RadiusAzureGroupId` for RADIUS groups.
-
-- Required: Yes
-- Type: string
-- Allowed:
-  ```Bicep
-  [
-    'AADGroupId'
-    'CertificateGroupId'
-    'RadiusAzureGroupId'
-  ]
-  ```
-
-### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.attributeValue`
-
-The value of the attribute. For `AADGroupId`, the object ID of the Entra ID group.
-
-- Required: Yes
-- Type: string
-
-### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers.name`
-
-Name of the policy group member.
-
-- Required: Yes
-- Type: string
-
 ### Parameter: `virtualNetworkGatewayPolicyGroups.priority`
 
 Priority of the policy group. Lower values are evaluated first.
