@@ -237,7 +237,7 @@ jobs:
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
         if: ${{ steps.hci-coordination.outputs.leaseRequired == 'true' }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
         with:
           operation: status
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -247,7 +247,7 @@ jobs:
           mode: consumer
       - name: "Acquire the shared environment lease"
         if: ${{ steps.hci-coordination.outputs.leaseRequired == 'true' }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
         with:
           operation: acquire
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -280,7 +280,7 @@ jobs:
               -KeyVaultName $env:CI_KEY_VAULT_NAME -MaxDeploymentRetentionInDays ([int]::Parse($env:RETENTION_DAYS))
       - name: "Release the shared environment lease"
         if: ${{ success() && steps.hci-coordination.outputs.leaseRequired == 'true' }}
-        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a
         with:
           operation: release
           storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}

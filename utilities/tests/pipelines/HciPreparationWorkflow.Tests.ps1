@@ -59,6 +59,27 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
     }
 
+    It 'Pins public provider registration and lease actions to the same Tools revision' {
+        $toolsRef = '150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a'
+        $toolsCheckout = $prepareSteps | Where-Object name -EQ 'Checkout Tools'
+        $toolsCheckout.uses | Should -Be 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
+        $toolsCheckout.with.repository | Should -Be 'Azure/azure-verified-modules-tools'
+        $toolsCheckout.with.ref | Should -Be $toolsRef
+        $toolsCheckout.with.path | Should -Be '.tools'
+        $toolsCheckout.with.'persist-credentials' | Should -BeFalse
+        $toolsCheckout.if | Should -Be '${{ env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'' }}'
+
+        $leaseActions = @($prepareSteps.uses | Where-Object {
+                $_ -like 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@*'
+            } | Sort-Object -Unique)
+        $leaseActions | Should -Be @("Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@$toolsRef")
+
+        $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
+        $invoke.with.inlineScript | Should -Match 'PublicProviderRegistration'
+        $invoke.with.inlineScript | Should -Match 'Register-AvmProvider'
+        $invoke.with.inlineScript | Should -Match '\.tools.*src.*Avm\.Authoring'
+    }
+
     It 'Keeps lifecycle setup in one manual workflow' {
         @(Get-ChildItem $workflowRoot -Filter 'platform.hci.*.yml' | ForEach-Object Name) |
             Should -Be @('platform.hci.prepare.yml')
@@ -161,7 +182,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     }
 
     It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
-        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8b71729ffa43a400484b79f351d0af0b9bc9df31'
+        $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@150eb3dbf9cacdd82f75dbbfc7a1aa4f9768171a'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
         @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1

@@ -1,4 +1,23 @@
 {
+  "avm/res/azure-stack-hci/logical-network": [
+    "Microsoft.Compute",
+    "Microsoft.VirtualMachineImages",
+    "Microsoft.ManagedIdentity",
+    "Microsoft.Network",
+    "Microsoft.Storage",
+    "Microsoft.KeyVault",
+    "Microsoft.Maintenance",
+    "Microsoft.ContainerInstance",
+    "Microsoft.AzureStackHCI",
+    "Microsoft.HybridCompute",
+    "Microsoft.GuestConfiguration",
+    "Microsoft.HybridConnectivity",
+    "Microsoft.ResourceConnector",
+    "Microsoft.ExtendedLocation",
+    "Microsoft.KubernetesConfiguration",
+    "Microsoft.HybridContainerService",
+    "Microsoft.Insights"
+  ],
   "avm/res/dev-center/devcenter": ["Microsoft.DevCenter"],
   "avm/res/dev-center/project": ["Microsoft.DevCenter"],
   "avm/res/hybrid-container-service/provisioned-cluster-instance": [

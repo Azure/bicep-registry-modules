@@ -37,13 +37,6 @@
     }
     $context = Get-HciEnvironmentContext -RepoRootPath $RepoRootPath -SubscriptionId $subscription.id -TenantId $TenantId `
         -Owner (Get-HciEnvironmentKey -Value "$RunIdentity|$ModulePath|$($TestCase.path)") -HciHostImageReferenceId $externalImageId
-    $providers = @(
-        'Microsoft.Compute', 'Microsoft.VirtualMachineImages', 'Microsoft.ManagedIdentity',
-        'Microsoft.Network', 'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.Maintenance',
-        'Microsoft.ContainerInstance', 'Microsoft.AzureStackHCI', 'Microsoft.HybridCompute',
-        'Microsoft.GuestConfiguration', 'Microsoft.HybridConnectivity', 'Microsoft.ResourceConnector',
-        'Microsoft.ExtendedLocation', 'Microsoft.KubernetesConfiguration', 'Microsoft.HybridContainerService'
-    )
     if ($Stage -eq 'Begin') {
         if (-not $parameters.ContainsKey('arbLocalAdminAndDeploymentUserPass') -or $parameters['arbLocalAdminAndDeploymentUserPass'].Length -eq 0) {
             throw 'Required existing CI credential [arbLocalAdminAndDeploymentUserPass] is missing; preparation has not started.'
@@ -51,6 +44,14 @@
         $null = Get-HciArbServicePrincipalParameterName -Parameters $parameters
     }
     if ($Stage -cin @('Bootstrap', 'Begin')) {
+        $registration = Register-AvmProvider -Path $RepoRootPath -ModulePath $ModulePath `
+            -SubscriptionId $subscription.id -SkipModuleVersionCheck -Confirm:$false
+        $providers = @($registration.RegisteredProviders) + @($registration.AlreadyRegisteredProviders) |
+            Select-Object -Unique
+        if ($registration.Status -cne 'pass' -or $providers.Count -eq 0 -or
+            $providers.Count -ne $registration.ProvidersTotal) {
+            throw "Required Azure Local resource providers were not completely registered for exact module path [$ModulePath]."
+        }
         foreach ($provider in $providers) {
             $record = @(Get-AzResourceProvider -ProviderNamespace $provider -ErrorAction Stop)
             if ($record.Count -eq 0 -or @($record | Where-Object {

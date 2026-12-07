@@ -20,6 +20,10 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         function Get-AzResourceGroupDeployment { param ($ResourceGroupName, $Name, $DefaultProfile) }
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
         function Get-AzResource { [CmdletBinding()] param ($ResourceGroupName) }
+        function Register-AvmProvider {
+            [CmdletBinding(SupportsShouldProcess)]
+            param ([string] $Path, [string] $ModulePath, [string] $SubscriptionId, [switch] $SkipModuleVersionCheck)
+        }
         function Add-Group($Id, $Tags) {
             $script:resources[$Id] = @{
                 id = $Id
@@ -670,6 +674,27 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
     Context 'Begin provider registration' {
         BeforeEach {
+            Mock Get-AzResourceProvider { throw 'Unexpected provider verification.' }
+            $script:providerRegistrationInputs = $null
+            $script:requiredHciProviders = @(
+                (Get-Content -LiteralPath (Join-Path $RepoRootPath '.required-resource-providers.json') -Raw |
+                    ConvertFrom-Json -AsHashtable)['avm/res/azure-stack-hci/logical-network']
+            )
+            Mock Register-AvmProvider {
+                $script:providerRegistrationInputs = @{
+                    Path = $Path
+                    ModulePath = $ModulePath
+                    SubscriptionId = $SubscriptionId
+                    SkipModuleVersionCheck = $SkipModuleVersionCheck
+                }
+                [pscustomobject]@{
+                    Status = 'pass'
+                    ProvidersTotal = $script:requiredHciProviders.Count
+                    RegisteredProviders = @()
+                    AlreadyRegisteredProviders = $script:requiredHciProviders
+                    Reason = ''
+                }
+            }
             $key = Get-HciEnvironmentKey -Value $context.SubscriptionId
             $beginInput = @{
                 Stage               = 'Begin'
@@ -716,7 +741,12 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
             Invoke-HciPreparationStep @beginInput
 
-            Should -Invoke Get-AzResourceProvider -Times 16 -Exactly
+            Should -Invoke Register-AvmProvider -Times 1 -Exactly
+            $script:providerRegistrationInputs.Path | Should -BeExactly $RepoRootPath
+            $script:providerRegistrationInputs.ModulePath | Should -BeExactly 'avm/res/azure-stack-hci/logical-network'
+            $script:providerRegistrationInputs.SubscriptionId | Should -BeExactly $context.SubscriptionId
+            $script:providerRegistrationInputs.SkipModuleVersionCheck | Should -BeTrue
+            Should -Invoke Get-AzResourceProvider -Times 17 -Exactly
             Should -Invoke Update-AzTag -Times 1 -Exactly -ParameterFilter { $Tag['avm-state'] -ceq 'Preparing' }
             $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
@@ -765,6 +795,67 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Get-AzResourceProvider -Times 5 -Exactly
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzResourceGroupDeployment -Times 0 -Exactly
+        }
+
+        It 'Propagates provider registration failure before verification or bootstrap mutation' {
+            Mock Register-AvmProvider { throw 'Synthetic provider registration failure.' }
+            Mock New-AzResourceGroupDeployment {}
+            $bootstrapInput = $beginInput.Clone()
+            $bootstrapInput.Stage = 'Bootstrap'
+            $bootstrapInput.ClientId = [guid] '66666666-6666-6666-6666-666666666666'
+            $bootstrapInput.ReceiptStorageAccountName = 'sthcircpabcdefghijklm'
+
+            { Invoke-HciPreparationStep @bootstrapInput } |
+                Should -Throw '*Synthetic provider registration failure*'
+
+            Should -Invoke Get-AzResourceProvider -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroupDeployment -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Rejects incomplete provider registration output before ARM preflight' {
+            Mock Register-AvmProvider {
+                [pscustomobject]@{
+                    Status = 'pass'
+                    ProvidersTotal = $script:requiredHciProviders.Count
+                    RegisteredProviders = @()
+                    AlreadyRegisteredProviders = @($script:requiredHciProviders | Select-Object -Skip 1)
+                    Reason = ''
+                }
+            }
+
+            { Invoke-HciPreparationStep @beginInput } |
+                Should -Throw '*not completely registered*'
+
+            Should -Invoke Get-AzResourceProvider -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+            Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Declares every literal and indirect fixture provider exactly once for the logical-network module' {
+            $script:requiredHciProviders | Should -Be @(
+                'Microsoft.Compute'
+                'Microsoft.VirtualMachineImages'
+                'Microsoft.ManagedIdentity'
+                'Microsoft.Network'
+                'Microsoft.Storage'
+                'Microsoft.KeyVault'
+                'Microsoft.Maintenance'
+                'Microsoft.ContainerInstance'
+                'Microsoft.AzureStackHCI'
+                'Microsoft.HybridCompute'
+                'Microsoft.GuestConfiguration'
+                'Microsoft.HybridConnectivity'
+                'Microsoft.ResourceConnector'
+                'Microsoft.ExtendedLocation'
+                'Microsoft.KubernetesConfiguration'
+                'Microsoft.HybridContainerService'
+                'Microsoft.Insights'
+            )
+            @($script:requiredHciProviders | Select-Object -Unique).Count |
+                Should -Be $script:requiredHciProviders.Count
         }
 
         It 'Rejects <case> provider output before preparation' -ForEach @(
