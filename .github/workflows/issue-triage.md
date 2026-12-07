@@ -105,13 +105,8 @@ safe-outputs:
   close-issue:
     max: 1
     target: "*"
-    # List form lets the agent pick the reason per closure.
-    # gh aw v0.89.21 drops the per-closure state_reason because the
-    # close_issue validation config doesn't declare it. Every closure uses
-    # the first entry.
-    # completed goes first so fix-confirmed closures are correct. Duplicates
-    # close as completed with a "Duplicate of #N" body.
-    # Restore agent choice once upstream declares the field.
+    # List form lets the agent pick the reason per closure. The first entry is
+    # only the fallback when the agent omits state_reason.
     state-reason:
       - completed
       - duplicate
@@ -1796,7 +1791,6 @@ tools:
     min-integrity: none
     toolsets:
       - default
-  web-fetch: {}
 mcp-servers:
   microsoftdocs:
     url: "https://learn.microsoft.com/api/mcp"
