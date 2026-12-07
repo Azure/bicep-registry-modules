@@ -754,6 +754,53 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
+        It 'Accepts case-insensitive Azure provider namespace readback' {
+            Mock Get-AzResourceProvider {
+                [pscustomobject]@{
+                    ProviderNamespace = $ProviderNamespace.ToLowerInvariant()
+                    RegistrationState = 'Registered'
+                    ResourceTypes     = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                }
+            }
+            Add-Registry -State Idle
+            Add-ReadyImage
+
+            Invoke-HciPreparationStep @beginInput
+
+            Should -Invoke Get-AzResourceProvider -Times 17 -Exactly
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
+        }
+
+        It 'Waits for bounded Az PowerShell readback after Tools registration completes' {
+            Mock Get-AzResourceProvider {
+                if ($ProviderNamespace -ceq 'Microsoft.Compute') {
+                    $script:providerReadbackCount++
+                    [pscustomobject]@{
+                        ProviderNamespace = $ProviderNamespace
+                        RegistrationState = $script:providerReadbackCount -lt 3 ? 'Registering' : 'Registered'
+                        ResourceTypes = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                    }
+                    return
+                }
+                [pscustomobject]@{
+                    ProviderNamespace = $ProviderNamespace
+                    RegistrationState = 'Registered'
+                    ResourceTypes = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                }
+            }
+            $script:providerReadbackCount = 0
+            Add-Registry -State Idle
+            Add-ReadyImage
+
+            Invoke-HciPreparationStep @beginInput
+
+            Should -Invoke Get-AzResourceProvider -Times 3 -Exactly -ParameterFilter {
+                $ProviderNamespace -ceq 'Microsoft.Compute'
+            }
+            Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 10 }
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
+        }
+
         It 'Rejects a partial resource-bridge service principal before preparation' {
             Mock Get-AzResourceProvider {
                 [pscustomobject]@{
@@ -790,9 +837,10 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock New-AzResourceGroupDeployment { throw 'Bootstrap provider preflight must run before deployment.' }
 
             { Invoke-HciPreparationStep @bootstrapInput } |
-                Should -Throw '*Required provider*Microsoft.Storage*not registered*'
+                Should -Throw '*Microsoft.Storage*12 exact readback checks*'
 
-            Should -Invoke Get-AzResourceProvider -Times 5 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times 16 -Exactly
+            Should -Invoke Start-Sleep -Times 11 -Exactly -ParameterFilter { $Seconds -eq 10 }
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzResourceGroupDeployment -Times 0 -Exactly
         }
@@ -859,16 +907,17 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         }
 
         It 'Rejects <case> provider output before preparation' -ForEach @(
-            @{ case = 'empty'; records = @() }
-            @{ case = 'null'; records = @($null) }
-            @{ case = 'missing namespace'; records = @([pscustomobject]@{ RegistrationState = 'Registered' }) }
-            @{ case = 'missing state'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute' }) }
-            @{ case = 'wrong namespace'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }) }
-            @{ case = 'wrong namespace case'; records = @([pscustomobject]@{ ProviderNamespace = 'microsoft.compute'; RegistrationState = 'Registered' }) }
-            @{ case = 'NotRegistered'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }) }
-            @{ case = 'wrong state case'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'registered' }) }
+            @{ case = 'empty'; records = @(); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'null'; records = @($null); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'missing namespace'; records = @([pscustomobject]@{ RegistrationState = 'Registered' }); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'missing state'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute' }); readbacks = 1; error = '*invalid registration state*' }
+            @{ case = 'wrong namespace'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'NotRegistered'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }); readbacks = 12; error = '*12 exact readback checks*' }
+            @{ case = 'wrong state case'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'registered' }); readbacks = 1; error = '*invalid registration state*' }
             @{
                 case    = 'mixed states'
+                readbacks = 12
+                error = '*12 exact readback checks*'
                 records = @(
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'Registered' }
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }
@@ -876,6 +925,8 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             }
             @{
                 case    = 'mixed namespaces'
+                readbacks = 1
+                error = '*unexpected identity*'
                 records = @(
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'Registered' }
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }
@@ -885,9 +936,9 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $script:providerRecords = $records
             Mock Get-AzResourceProvider { $script:providerRecords }
 
-            { Invoke-HciPreparationStep @beginInput } | Should -Throw '*Required provider*Microsoft.Compute*not registered*'
+            { Invoke-HciPreparationStep @beginInput } | Should -Throw $error
 
-            Should -Invoke Get-AzResourceProvider -Times 1 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times $readbacks -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly

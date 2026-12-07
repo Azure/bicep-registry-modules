@@ -52,12 +52,38 @@
             $providers.Count -ne $registration.ProvidersTotal) {
             throw "Required Azure Local resource providers were not completely registered for exact module path [$ModulePath]."
         }
+        $maximumProviderReadbacks = 12
+        $providerReadbackIntervalSeconds = 10
         foreach ($provider in $providers) {
-            $record = @(Get-AzResourceProvider -ProviderNamespace $provider -ErrorAction Stop)
-            if ($record.Count -eq 0 -or @($record | Where-Object {
-                        $_.ProviderNamespace -cne $provider -or $_.RegistrationState -cne 'Registered'
-                    }).Count -gt 0) {
-                throw "Required provider [$provider] is not registered in the reserved subscription. Complete approved subscription preparation first."
+            $registered = $false
+            $record = @()
+            for ($attempt = 1; $attempt -le $maximumProviderReadbacks; $attempt++) {
+                $record = @(Get-AzResourceProvider -ProviderNamespace $provider -ErrorAction Stop)
+                if ($record.Count -eq 0 -or @($record | Where-Object {
+                            $_.ProviderNamespace -isnot [string] -or
+                            $_.ProviderNamespace -ine $provider
+                        }).Count -gt 0) {
+                    throw "Required provider [$provider] returned an unexpected identity during registration preflight."
+                }
+                $states = @($record | ForEach-Object RegistrationState)
+                if ($states.Count -ne $record.Count -or @($states | Where-Object {
+                            $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_)
+                        }).Count -gt 0 -or @($states | Where-Object {
+                            $_ -cnotin @('Registered', 'Registering', 'NotRegistered', 'Unregistered')
+                        }).Count -gt 0) {
+                    throw "Required provider [$provider] returned an invalid registration state during preflight."
+                }
+                if (@($states | Where-Object { $_ -cne 'Registered' }).Count -eq 0) {
+                    $registered = $true
+                    break
+                }
+                if ($attempt -lt $maximumProviderReadbacks) {
+                    Start-Sleep -Seconds $providerReadbackIntervalSeconds
+                }
+            }
+            if (-not $registered) {
+                $lastStates = @($record | ForEach-Object { "$($_.ProviderNamespace):$($_.RegistrationState)" }) -join ', '
+                throw "Required provider [$provider] did not reach Registered after $maximumProviderReadbacks exact readback checks. Last state: [$lastStates]."
             }
         }
     }
