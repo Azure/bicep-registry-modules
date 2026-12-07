@@ -244,14 +244,6 @@ Describe 'Metadata workflow wiring' {
         $script:validationScript | Should -Not -Match "'module.tests.ps1'"
     }
 
-    It 'uses packaged compliance and preserves the separate CODEOWNERS governance test' {
-        $actionPath = Join-Path $repoRootPath '.github' 'actions' 'templates' 'avm-validateModulePester' 'action.yml'
-        $action = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath $actionPath -Raw)
-        $script = ($action.runs.steps | Where-Object id -EQ 'pester_run_step').run
-        $script | Should -Match 'Invoke-AvmTestUnit.*-IncludeCompliance'
-        $script | Should -Match "'governance.tests.ps1'"
-    }
-
     It 'treats a <Result> run with zero failed assertions as failure: <ShouldFail>' -ForEach @(
         @{ Result = 'Passed'; ShouldFail = $false }
         @{ Result = 'Failed'; ShouldFail = $true }

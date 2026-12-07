@@ -318,9 +318,18 @@ Describe 'HCI immutable private receipt references' {
             binding = $store.Binding
             state = 'Accepted'
             operation = @{
+                imageVersionResourceId = '/test/version'
+                imageTemplateResourceId = '/test/template'
                 operationId = '55555555-5555-5555-5555-555555555555'
+                operationUriHash = 'f' * 64
                 observedRunStartTime = '2026-10-01T10:00:00.0000000+00:00'
                 previousRunStartTime = '2026-09-30T10:00:00.0000000+00:00'
+                deadline = '2026-10-01T19:00:00.0000000+00:00'
+                requiredRegions = @('australiaeast')
+                completionMode = 'Asynchronous'
+                responseStatus = 202
+                retryAfterSeconds = 15
+                pollNotBeforeUtc = '2026-10-01T10:00:15.0000000+00:00'
                 operationUri = 'https://management.azure.com/private-sentinel'
             }
         } | ConvertTo-Json -Depth 10 -Compress
@@ -334,7 +343,7 @@ Describe 'HCI immutable private receipt references' {
         }
         Mock Invoke-HciImageReceiptRequest {
             if ($Operation -cne 'Read' -or $ETag -cne '"0xABC2"') { throw 'Exact offline ETag is required.' }
-            @{ Body = ConvertTo-SecureString $script:record -AsPlainText -Force; ETag = '"0xABC2"' }
+            @{ Body = ConvertTo-HciPrivateValue $script:record; ETag = '"0xABC2"' }
         }
     }
 
@@ -386,11 +395,13 @@ Describe 'HCI persistent receipt infrastructure' {
     }
 
     It 'Creates only the dedicated keyless account, private container, service settings and narrow role' {
-        $template.resources.Count | Should -Be 4
+        $template.resources.Count | Should -Be 5
         $account = $template.resources | Where-Object type -EQ 'Microsoft.Storage/storageAccounts'
         $container = $template.resources | Where-Object type -EQ 'Microsoft.Storage/storageAccounts/blobServices/containers'
         $service = $template.resources | Where-Object type -EQ 'Microsoft.Storage/storageAccounts/blobServices'
         $assignment = $template.resources | Where-Object type -EQ 'Microsoft.Authorization/roleAssignments'
+        $containerAssignment = @($assignment | Where-Object { $null -ne $_.scope })[0]
+        $readerAssignment = @($assignment | Where-Object { $null -eq $_.scope })[0]
         $account.kind | Should -Be 'StorageV2'
         $account.sku.name | Should -Be 'Standard_LRS'
         $account.properties.accessTier | Should -Be 'Hot'
@@ -403,10 +414,11 @@ Describe 'HCI persistent receipt infrastructure' {
         $account.tags.ContainsKey('avm-contract') | Should -BeFalse
         $container.properties.publicAccess | Should -Be 'None'
         $service.properties.isVersioningEnabled | Should -BeFalse
-        $assignment.scope | Should -BeExactly "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', variables('accountName'), 'default', variables('containerName'))]"
-        $assignment.properties.principalType | Should -Be 'ServicePrincipal'
+        $containerAssignment.scope | Should -BeExactly "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', parameters('storageAccountName'), 'default', variables('containerName'))]"
+        $containerAssignment.properties.principalType | Should -Be 'ServicePrincipal'
+        $readerAssignment.properties.principalType | Should -Be 'ServicePrincipal'
         $template.variables.blobContributorRoleId | Should -Match 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
-        $template.variables.accountName | Should -Match 'uniqueString'
-        $template.variables.accountName | Should -Match 'toLower'
+        $template.variables.readerRoleId | Should -Match 'acdd72a7-3385-48ef-bd42-f606fba81ae7'
+        $template.parameters.storageAccountName.type | Should -Be 'String'
     }
 }

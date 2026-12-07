@@ -284,20 +284,14 @@ Describe 'AVM Pester initialization' {
 
 Describe 'Pester entry-point initialization' {
     BeforeAll {
-        $action = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'actions' 'templates' 'avm-validateModulePester' 'action.yml') -Raw)
-        $deploymentAction = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'actions' 'templates' 'avm-validateModuleDeployment' 'action.yml') -Raw)
         $workflow = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'workflows' 'platform.on-pull-request-check-metadata.yml') -Raw)
         $script:scripts = @{
-            'full static validation' = ($action.runs.steps | Where-Object id -EQ 'pester_run_step').run
-            'post-deployment validation' = ($deploymentAction.runs.steps | Where-Object id -EQ 'pester_run_step').run
             'standalone metadata'    = ($workflow.jobs.job_check_metadata.steps | Where-Object shell -EQ 'pwsh').run
             'CI utility tests'       = Get-Content -LiteralPath (Join-Path $RepoRootPath 'utilities' 'tests' 'Test-CI.ps1') -Raw
         }
     }
 
     It 'initializes the shared engine before any Pester command in <EntryPoint>' -ForEach @(
-        @{ EntryPoint = 'full static validation' }
-        @{ EntryPoint = 'post-deployment validation' }
         @{ EntryPoint = 'standalone metadata' }
         @{ EntryPoint = 'CI utility tests' }
     ) {

@@ -12,7 +12,7 @@ This module deploys an access policy assignment for an Azure Managed Redis datab
 
 | Resource Type | API Version | References |
 | :-- | :-- | :-- |
-| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
+| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
 
 ## Parameters
 
@@ -34,7 +34,7 @@ This module deploys an access policy assignment for an Azure Managed Redis datab
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`accessPolicyName`](#parameter-accesspolicyname) | string | Name of the access policy to be assigned. |
-| [`name`](#parameter-name) | string | Name of the access policy assignment. |
+| [`name`](#parameter-name) | string | Name of the access policy assignment. Defaults to the user object ID without hyphens. |
 
 ### Parameter: `userObjectId`
 
@@ -73,7 +73,7 @@ Name of the access policy to be assigned.
 
 ### Parameter: `name`
 
-Name of the access policy assignment.
+Name of the access policy assignment. Defaults to the user object ID without hyphens.
 
 - Required: No
 - Type: string

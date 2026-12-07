@@ -80,6 +80,7 @@ module testDeployment '../../../main.bicep' = [
             name: 'RediSearch'
           }
         ]
+        notifyKeyspaceEvents: 'KEA'
         diagnosticSettings: [
           {
             name: 'customSettingDatabase'
@@ -114,6 +115,26 @@ module testDeployment '../../../main.bicep' = [
       lock: {
         kind: 'CanNotDelete'
         name: 'myCustomLockName'
+      }
+      maintenanceConfiguration: {
+        maintenanceWindows: [
+          {
+            type: 'Weekly'
+            schedule: {
+              dayOfWeek: 'Saturday'
+            }
+            startHourUtc: 0
+            duration: 'PT9H'
+          }
+          {
+            type: 'Weekly'
+            schedule: {
+              dayOfWeek: 'Sunday'
+            }
+            startHourUtc: 0
+            duration: 'PT9H'
+          }
+        ]
       }
       minimumTlsVersion: '1.2'
       privateEndpoints: [

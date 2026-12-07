@@ -28,13 +28,10 @@ Describe 'PSRule action wiring' {
         Import-Module powershell-yaml -RequiredVersion 0.4.2 -ErrorAction Stop
     }
 
-    It 'uses prepared packages without changing the pinned action in <Kind>' -ForEach @(
-        @{ Kind = 'the composite action'; Folders = @('.github', 'actions', 'templates', 'avm-validateModulePSRule', 'action.yml'); Composite = $true }
-        @{ Kind = 'the standalone workflow'; Folders = @('.github', 'workflows', 'platform.check.psrule.yml'); Composite = $false }
-    ) {
-        $file = Join-Path -Path $repoRootPath -ChildPath $Folders[0] -AdditionalChildPath $Folders[1..($Folders.Count - 1)]
+    It 'uses prepared packages without changing the pinned action in the standalone workflow' {
+        $file = Join-Path $repoRootPath '.github' 'workflows' 'platform.check.psrule.yml'
         $document = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath $file -Raw)
-        $steps = if ($Composite) { @($document.runs.steps) } else { @($document.jobs.Values | ForEach-Object { $_.steps }) }
+        $steps = @($document.jobs.Values | ForEach-Object { $_.steps })
         $analysis = @($steps | Where-Object { $_.uses -like 'microsoft/ps-rule@*' })
         $preparation = @($steps | Where-Object { $_.id -eq 'prepare_psrule' })
         $analysis.Count | Should -Be 1
@@ -47,10 +44,6 @@ Describe 'PSRule action wiring' {
         $preparation[0].shell | Should -Be 'pwsh'
         $preparation[0].run | Should -Match 'Initialize-PSRuleRepository -TemporaryPath \$env:RUNNER_TEMP'
         [array]::IndexOf($steps, $preparation[0]) | Should -BeLessThan ([array]::IndexOf($steps, $analysis[0]))
-        if ($Composite) {
-            $preparation[0]['continue-on-error'] | Should -Be $analysis[0]['continue-on-error']
-            $preparation[0].env.CONTINUE_ON_ERROR | Should -Be $analysis[0].env.CONTINUE_ON_ERROR
-        }
     }
 }
 
