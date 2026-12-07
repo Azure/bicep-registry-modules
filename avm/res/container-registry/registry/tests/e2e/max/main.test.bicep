@@ -20,6 +20,12 @@ param serviceShort string = 'crrmax'
 @description('Optional. A token to inject into the name of each resource.')
 param namePrefix string = '#_namePrefix_#'
 
+// This default is a public example URL with no credentials or secret query parameters.
+@description('Optional. The service URI for the test webhook.')
+@secure()
+#disable-next-line secure-parameter-default
+param webhookServiceUri string = 'https://www.contoso.com/webhook'
+
 // ============ //
 // Dependencies //
 // ============ //
@@ -42,7 +48,7 @@ module nestedDependencies 'dependencies.bicep' = {
     location: resourceLocation
     managedIdentityName: 'dep-${namePrefix}-msi-ds-${serviceShort}'
     virtualNetworkName: 'dep-${namePrefix}-vnet-${serviceShort}'
-    pairedRegionScriptName: 'dep-${namePrefix}-ds-${serviceShort}'
+    replicationRegionScriptName: 'dep-${namePrefix}-ds-${serviceShort}'
   }
 }
 
@@ -134,14 +140,14 @@ module testDeployment '../../../main.bicep' = [
       quarantinePolicyStatus: 'enabled'
       replications: [
         {
-          location: nestedDependencies.outputs.pairedRegionName
-          name: nestedDependencies.outputs.pairedRegionName
+          location: nestedDependencies.outputs.replicationRegionName
+          name: nestedDependencies.outputs.replicationRegionName
         }
       ]
       roleAssignments: [
         {
           name: '37c5bf75-c804-4607-94a9-e7485164f9f7'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
           principalId: nestedDependencies.outputs.managedIdentityPrincipalId
           principalType: 'ServicePrincipal'
         }
@@ -154,7 +160,7 @@ module testDeployment '../../../main.bicep' = [
         {
           roleDefinitionIdOrName: subscriptionResourceId(
             'Microsoft.Authorization/roleDefinitions',
-            'acdd72a7-3385-48ef-bd42-f606fba81ae7'
+            '43d0d8ad-25c7-4714-9337-8ba259a9fe05'
           )
           principalId: nestedDependencies.outputs.managedIdentityPrincipalId
           principalType: 'ServicePrincipal'
@@ -198,7 +204,7 @@ module testDeployment '../../../main.bicep' = [
           targetRepository: 'cached-hello-world'
         }
       ]
-      trustPolicyStatus: 'enabled'
+      trustPolicyStatus: 'disabled' // Deprecated in 2028. Ref: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-content-trust-deprecation
       tasks: [
         {
           name: '${namePrefix}${serviceShort}Task1'
@@ -225,7 +231,7 @@ module testDeployment '../../../main.bicep' = [
       webhooks: [
         {
           name: '${namePrefix}acrx001webhook'
-          serviceUri: 'https://www.contoso.com/webhook'
+          serviceUri: webhookServiceUri
         }
       ]
       tags: {

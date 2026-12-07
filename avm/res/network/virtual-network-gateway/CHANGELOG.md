@@ -2,6 +2,36 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/virtual-network-gateway/CHANGELOG.md).
 
+## 0.14.0
+
+### Changes
+
+- Added support for Point-to-Site user groups via the new `virtualNetworkGatewayPolicyGroups` and `vngClientConnectionConfigurations` parameters, so VPN clients can get an address pool based on their Entra ID group, certificate group or RADIUS group.
+
+### Breaking Changes
+
+- None
+
+## 0.13.0
+
+### Changes
+
+- Added support for configuring multiple VPN client root certificates.
+
+### Breaking Changes
+
+- None
+
+## 0.12.0
+
+### Changes
+
+- None
+
+### Breaking Changes
+
+- Updated the diagnostic implementation to avoid automatically enabling both metrics and logs when only one is specified.
+
 ## 0.11.1
 
 ### Changes

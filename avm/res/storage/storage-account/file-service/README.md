@@ -40,7 +40,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`corsRules`](#parameter-corsrules) | array | The List of CORS rules. You can include up to five CorsRule elements in the request. |
-| [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. |
+| [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`name`](#parameter-name) | string | The name of the file service. |
 | [`protocolSettings`](#parameter-protocolsettings) | object | Protocol settings for file service. |
@@ -123,7 +123,7 @@ The number of seconds that the client/browser should cache a preflight response.
 
 ### Parameter: `diagnosticSettings`
 
-The diagnostic settings of the service.
+The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured.
 
 - Required: No
 - Type: array
@@ -322,7 +322,7 @@ File shares to create.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`accessTier`](#parameter-sharesaccesstier) | string | Access tier for specific share. Required if the Storage Account kind is set to FileStorage (should be set to "Premium"). GpV2 account can choose between TransactionOptimized (default), Hot, and Cool. |
+| [`accessTier`](#parameter-sharesaccesstier) | string | Access tier for the share. Defaults to Premium for FileStorage accounts with Premium_LRS or Premium_ZRS, and is omitted by default for provisioned v2 accounts (PremiumV2_* and StandardV2_*). GpV2 accounts can choose between TransactionOptimized (default), Hot, and Cool. |
 | [`enabledProtocols`](#parameter-sharesenabledprotocols) | string | The authentication protocol that is used for the file share. Can only be specified when creating a share. |
 | [`provisionedBandwidthMibps`](#parameter-sharesprovisionedbandwidthmibps) | int | The provisioned bandwidth of the share, in mebibytes per second. Only applicable to FileStorage storage accounts (premium file shares). Must be between 0 and 10340. |
 | [`provisionedIops`](#parameter-sharesprovisionediops) | int | The provisioned IOPS of the share. Only applicable to FileStorage storage accounts (premium file shares). Must be between 0 and 102400. |
@@ -339,7 +339,7 @@ The name of the file share.
 
 ### Parameter: `shares.accessTier`
 
-Access tier for specific share. Required if the Storage Account kind is set to FileStorage (should be set to "Premium"). GpV2 account can choose between TransactionOptimized (default), Hot, and Cool.
+Access tier for the share. Defaults to Premium for FileStorage accounts with Premium_LRS or Premium_ZRS, and is omitted by default for provisioned v2 accounts (PremiumV2_* and StandardV2_*). GpV2 accounts can choose between TransactionOptimized (default), Hot, and Cool.
 
 - Required: No
 - Type: string

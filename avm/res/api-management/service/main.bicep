@@ -96,7 +96,7 @@ param tags resourceInput<'Microsoft.ApiManagement/service@2024-05-01'>.tags?
 param virtualNetworkType string = 'None'
 
 import { diagnosticSettingFullType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
-@description('Optional. The diagnostic settings of the service.')
+@description('Optional. The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured.')
 param diagnosticSettings diagnosticSettingFullType[]?
 
 @description('Optional. A list of availability zones denoting where the resource needs to come from. Only supported by Premium sku.')
@@ -116,6 +116,7 @@ import { privateEndpointSingleServiceType } from 'br/public:avm/utl/types/avm-co
 param privateEndpoints privateEndpointSingleServiceType[]?
 
 @description('Optional. Necessary to create a new GUID.')
+@secure()
 param newGuidValue string = newGuid()
 
 @description('Optional. APIs.')
@@ -227,9 +228,11 @@ var formattedRoleAssignments = [
   })
 ]
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.apimanagement-service.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -633,14 +636,18 @@ resource service_diagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-
       eventHubAuthorizationRuleId: diagnosticSetting.?eventHubAuthorizationRuleResourceId
       eventHubName: diagnosticSetting.?eventHubName
       metrics: [
-        for group in (diagnosticSetting.?metricCategories ?? [{ category: 'AllMetrics' }]): {
+        for group in (diagnosticSetting.?metricCategories ?? (empty(diagnosticSetting.?logCategoriesAndGroups)
+          ? [{ category: 'AllMetrics' }]
+          : [])): {
           category: group.category
           enabled: group.?enabled ?? true
           timeGrain: null
         }
       ]
       logs: [
-        for group in (diagnosticSetting.?logCategoriesAndGroups ?? [{ categoryGroup: 'allLogs' }]): {
+        for group in (diagnosticSetting.?logCategoriesAndGroups ?? (empty(diagnosticSetting.?metricCategories)
+          ? [{ categoryGroup: 'allLogs' }]
+          : [])): {
           categoryGroup: group.?categoryGroup
           category: group.?category
           enabled: group.?enabled ?? true
@@ -721,6 +728,23 @@ module service_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.12
       applicationSecurityGroupResourceIds: privateEndpoint.?applicationSecurityGroupResourceIds
       customNetworkInterfaceName: privateEndpoint.?customNetworkInterfaceName
     }
+    // Private Link updates the service; avoid overlapping APIM child writes.
+    dependsOn: [
+      service_apis
+      service_apiVersionSets
+      service_authorizationServers
+      service_backends
+      service_caches
+      service_identityProviders
+      service_loggers
+      service_namedValues
+      service_portalsettings
+      service_policies
+      service_products
+      service_subscriptions
+      service_diagnostics
+      service_workspaces
+    ]
   }
 ]
 
@@ -1072,6 +1096,7 @@ type cacheType = {
   name: string
 
   @description('Required. Runtime connection string to cache. Can be referenced by a named value like so, {{<named-value>}}.')
+  @secure()
   connectionString: string
 
   @description('Optional. Cache description.')
@@ -1246,6 +1271,7 @@ type subscriptionType = {
   @minLength(1)
   @maxLength(256)
   @description('Optional. Primary subscription key. If not specified during request key will be generated automatically.')
+  @secure()
   primaryKey: string?
 
   @description('Optional. Scope like "/products/{productId}" or "/apis" or "/apis/{apiId}".')
@@ -1254,6 +1280,7 @@ type subscriptionType = {
   @minLength(1)
   @maxLength(256)
   @description('Optional. Secondary subscription key. If not specified during request key will be generated automatically.')
+  @secure()
   secondaryKey: string?
 
   @description('''Optional. Initial subscription state. If no value is specified, subscription is created with Submitted state. Possible states are:

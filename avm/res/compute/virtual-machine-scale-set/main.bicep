@@ -128,7 +128,7 @@ param extensionHealthConfig extensionHealthConfigType = {
 }
 
 @description('Optional. The configuration for the [Desired State Configuration] extension. Must at least contain the ["enabled": true] property to be executed.')
-param extensionDSCConfig object = {
+param extensionDSCConfig extensionDSCConfigType = {
   enabled: false
 }
 
@@ -466,9 +466,11 @@ var formattedRoleAssignments = [
 
 var enableReferencedModulesTelemetry = false
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2024-03-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.compute-virtualmachinescaleset.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -950,6 +952,18 @@ type nicConfigurationType = {
 
   @description('Optional. The resource ID of a network security group to associate with the NIC.')
   networkSecurityGroupResourceId: string?
+}
+
+@export()
+@description('DSC configuration. Only protected settings are constrained; other caller properties retain the open object contract.')
+type extensionDSCConfigType = {
+  @description('Optional. Any object that contains the extension specific protected settings.')
+  @secure()
+  protectedSettings: object?
+
+  @description('Optional. Other DSC configuration properties. Only the properties used by the extension are forwarded.')
+  #disable-next-line no-explicit-any // The previous object contract did not constrain ordinary siblings.
+  *: any
 }
 
 @export()

@@ -5,157 +5,13 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.43.8.12551",
-      "templateHash": "14781871121526246708"
+      "version": "0.49.2.45890",
+      "templateHash": "2877703636648199179"
     },
     "name": "Virtual Network Gateways",
     "description": "This module deploys a Virtual Network Gateway."
   },
   "definitions": {
-    "autoScaleBoundsType": {
-      "type": "object",
-      "properties": {
-        "max": {
-          "type": "int",
-          "metadata": {
-            "description": "Required. Maximum Scale Units for autoscale configuration."
-          }
-        },
-        "min": {
-          "type": "int",
-          "metadata": {
-            "description": "Required. Minimum Scale Units for autoscale configuration."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for Virtual Network Gateway autoscale bounds."
-      }
-    },
-    "autoScaleConfigurationType": {
-      "type": "object",
-      "properties": {
-        "bounds": {
-          "$ref": "#/definitions/autoScaleBoundsType",
-          "metadata": {
-            "description": "Required. The bounds of the autoscale configuration."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for Virtual Network Gateway autoscale."
-      }
-    },
-    "vpnClientAadConfigurationType": {
-      "type": "object",
-      "properties": {
-        "aadTenant": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD tenant property for VPN client connection used for AAD authentication."
-          }
-        },
-        "aadAudience": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD audience property for VPN client connection used for AAD authentication."
-          }
-        },
-        "aadIssuer": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD issuer property for VPN client connection used for AAD authentication."
-          }
-        },
-        "vpnAuthenticationTypes": {
-          "type": "array",
-          "allowedValues": [
-            "AAD",
-            "Certificate",
-            "Radius"
-          ],
-          "metadata": {
-            "description": "Required. VPN authentication types for the virtual network gateway."
-          }
-        },
-        "vpnClientProtocols": {
-          "type": "array",
-          "allowedValues": [
-            "IkeV2",
-            "OpenVPN",
-            "SSTP"
-          ],
-          "metadata": {
-            "description": "Required. VPN client protocols for Virtual network gateway."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for VPN client AAD authentication."
-      }
-    },
-    "ipamPoolPrefixAllocationType": {
-      "type": "object",
-      "properties": {
-        "numberOfIpAddresses": {
-          "type": "string",
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. Number of IP addresses to allocate."
-          }
-        },
-        "pool": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "metadata": {
-                "description": "Required. Resource id of the associated Azure IpamPool resource."
-              }
-            }
-          },
-          "metadata": {
-            "description": "Required. Pool configuration for IPAM."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for IPAM Pool Prefix Allocation."
-      }
-    },
-    "customRoutesType": {
-      "type": "object",
-      "properties": {
-        "addressPrefixes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. A list of address blocks reserved for this virtual network in CIDR notation."
-          }
-        },
-        "ipamPoolPrefixAllocations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ipamPoolPrefixAllocationType"
-          },
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. A list of IPAM Pools allocating IP address prefixes."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for custom routes address space."
-      }
-    },
     "clusterSettingType": {
       "type": "object",
       "discriminator": {
@@ -421,6 +277,240 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "The type of a maintenance configuration."
+      }
+    },
+    "vpnClientRootCertificateType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The name of the VPN client root certificate."
+          }
+        },
+        "publicCertData": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The public certificate data of the VPN client root certificate."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a VPN client root certificate."
+      }
+    },
+    "autoScaleBoundsType": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Maximum Scale Units for autoscale configuration."
+          }
+        },
+        "min": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Minimum Scale Units for autoscale configuration."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for Virtual Network Gateway autoscale bounds."
+      }
+    },
+    "autoScaleConfigurationType": {
+      "type": "object",
+      "properties": {
+        "bounds": {
+          "$ref": "#/definitions/autoScaleBoundsType",
+          "metadata": {
+            "description": "Required. The bounds of the autoscale configuration."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for Virtual Network Gateway autoscale."
+      }
+    },
+    "vpnClientAadConfigurationType": {
+      "type": "object",
+      "properties": {
+        "aadTenant": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD tenant property for VPN client connection used for AAD authentication."
+          }
+        },
+        "aadAudience": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD audience property for VPN client connection used for AAD authentication."
+          }
+        },
+        "aadIssuer": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD issuer property for VPN client connection used for AAD authentication."
+          }
+        },
+        "vpnAuthenticationTypes": {
+          "type": "array",
+          "allowedValues": [
+            "AAD",
+            "Certificate",
+            "Radius"
+          ],
+          "metadata": {
+            "description": "Required. VPN authentication types for the virtual network gateway."
+          }
+        },
+        "vpnClientProtocols": {
+          "type": "array",
+          "allowedValues": [
+            "IkeV2",
+            "OpenVPN",
+            "SSTP"
+          ],
+          "metadata": {
+            "description": "Required. VPN client protocols for Virtual network gateway."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for VPN client AAD authentication."
+      }
+    },
+    "virtualNetworkGatewayPolicyGroupType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the policy group."
+          }
+        },
+        "isDefault": {
+          "type": "bool",
+          "metadata": {
+            "description": "Required. Whether this is the default policy group. Exactly one policy group must be the default."
+          }
+        },
+        "priority": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Priority of the policy group. Lower values are evaluated first."
+          }
+        },
+        "policyMembers": {
+          "type": "array",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.Network/virtualNetworkGateways@2025-01-01#properties/properties/properties/virtualNetworkGatewayPolicyGroups/items/properties/properties/properties/policyMembers"
+            },
+            "description": "Required. The members of the policy group."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a Virtual Network Gateway policy group (P2S user group)."
+      }
+    },
+    "vngClientConnectionConfigurationType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the client connection configuration."
+          }
+        },
+        "vpnClientAddressPoolPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The address prefixes from which VPN clients matching the referenced policy groups receive an IP address."
+          }
+        },
+        "virtualNetworkGatewayPolicyGroupNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a P2S client connection configuration, which maps policy groups (user groups) to a VPN client address pool."
+      }
+    },
+    "ipamPoolPrefixAllocationType": {
+      "type": "object",
+      "properties": {
+        "numberOfIpAddresses": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Number of IP addresses to allocate."
+          }
+        },
+        "pool": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "metadata": {
+                "description": "Required. Resource id of the associated Azure IpamPool resource."
+              }
+            }
+          },
+          "metadata": {
+            "description": "Required. Pool configuration for IPAM."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for IPAM Pool Prefix Allocation."
+      }
+    },
+    "customRoutesType": {
+      "type": "object",
+      "properties": {
+        "addressPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. A list of address blocks reserved for this virtual network in CIDR notation."
+          }
+        },
+        "ipamPoolPrefixAllocations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ipamPoolPrefixAllocationType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. A list of IPAM Pools allocating IP address prefixes."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for custom routes address space."
       }
     },
     "diagnosticSettingFullType": {
@@ -924,6 +1014,16 @@
         "description": "Optional. Client root certificate data used to authenticate VPN clients. Can be combined with vpnClientAadConfiguration to support both certificate and Entra ID authentication."
       }
     },
+    "clientRootCertificates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vpnClientRootCertificateType"
+      },
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional. Additional VPN client root or intermediate certificates. Names must be unique and must not be RootCert1 when clientRootCertData is set."
+      }
+    },
     "clientRevokedCertThumbprint": {
       "type": "string",
       "defaultValue": "",
@@ -948,7 +1048,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. The diagnostic settings of the service."
+        "description": "Optional. The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured."
       }
     },
     "roleAssignments": {
@@ -990,6 +1090,26 @@
       "nullable": true,
       "metadata": {
         "description": "Optional. Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication."
+      }
+    },
+    "virtualNetworkGatewayPolicyGroups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/virtualNetworkGatewayPolicyGroupType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`."
+      }
+    },
+    "vngClientConnectionConfigurations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vngClientConnectionConfigurationType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`."
       }
     },
     "managedIdentity": {
@@ -1046,11 +1166,22 @@
   "variables": {
     "copy": [
       {
+        "name": "additionalClientRootCertificates",
+        "count": "[length(parameters('clientRootCertificates'))]",
+        "input": {
+          "name": "[parameters('clientRootCertificates')[copyIndex('additionalClientRootCertificates')].name]",
+          "properties": {
+            "publicCertData": "[parameters('clientRootCertificates')[copyIndex('additionalClientRootCertificates')].publicCertData]"
+          }
+        }
+      },
+      {
         "name": "formattedRoleAssignments",
         "count": "[length(coalesce(parameters('roleAssignments'), createArray()))]",
         "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))]"
       }
     ],
+    "$fxv#0": "46d3xbcp.res.b1a096c",
     "enableReferencedModulesTelemetry": false,
     "isExpressRoute": "[equals(parameters('gatewayType'), 'ExpressRoute')]",
     "isBgp": "[and(or(equals(parameters('clusterSettings').clusterMode, 'activeActiveBgp'), equals(parameters('clusterSettings').clusterMode, 'activePassiveBgp')), not(variables('isExpressRoute')))]",
@@ -1062,9 +1193,10 @@
     "arrayPipNameVar": "[if(variables('isExpressRoute'), createArray(), if(and(variables('isActiveActive'), not(empty(parameters('vpnClientAddressPoolPrefix')))), concat(if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), createArray(), createArray(parameters('primaryPublicIPName'))), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), createArray(), createArray(variables('secondaryPublicIPNameVar'))), if(not(empty(variables('existingTertiaryPublicIPResourceIdVar'))), createArray(), createArray(variables('tertiaryPublicIPNameVar')))), if(variables('isActiveActive'), concat(if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), createArray(), createArray(parameters('primaryPublicIPName'))), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), createArray(), createArray(variables('secondaryPublicIPNameVar')))), concat(if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), createArray(), createArray(parameters('primaryPublicIPName')))))))]",
     "bgpSettingsVar": "[if(variables('isActiveActive'), createObject('asn', coalesce(tryGet(parameters('clusterSettings'), 'asn'), 65515), 'bgpPeeringAddresses', createArray(createObject('customBgpIpAddresses', tryGet(parameters('clusterSettings'), 'customBgpIpAddresses'), 'ipconfigurationId', format('{0}/ipConfigurations/vNetGatewayConfig1', resourceId('Microsoft.Network/virtualNetworkGateways', parameters('name')))), createObject('customBgpIpAddresses', tryGet(parameters('clusterSettings'), 'secondCustomBgpIpAddresses'), 'ipconfigurationId', format('{0}/ipConfigurations/vNetGatewayConfig2', resourceId('Microsoft.Network/virtualNetworkGateways', parameters('name')))))), createObject('asn', coalesce(tryGet(parameters('clusterSettings'), 'asn'), 65515), 'bgpPeeringAddresses', createArray(createObject('customBgpIpAddresses', tryGet(parameters('clusterSettings'), 'customBgpIpAddresses'), 'ipconfigurationId', format('{0}/ipConfigurations/vNetGatewayConfig1', resourceId('Microsoft.Network/virtualNetworkGateways', parameters('name')))))))]",
     "ipConfiguration": "[if(and(variables('isActiveActive'), not(empty(parameters('vpnClientAddressPoolPrefix')))), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(variables('isActiveActive'), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), variables('existingSecondaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('secondaryPublicIPNameVar'))), if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName'))))))), 'name', 'vNetGatewayConfig2'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(variables('existingTertiaryPublicIPResourceIdVar'))), variables('existingTertiaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('tertiaryPublicIPNameVar')))))), 'name', 'vNetGatewayConfig3')), if(variables('isActiveActive'), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'), createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(variables('isActiveActive'), if(not(empty(variables('existingSecondaryPublicIPResourceIdVar'))), variables('existingSecondaryPublicIPResourceIdVar'), resourceId('Microsoft.Network/publicIPAddresses', variables('secondaryPublicIPNameVar'))), if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName'))))))), 'name', 'vNetGatewayConfig2')), createArray(createObject('properties', createObject('privateIPAllocationMethod', 'Dynamic', 'subnet', createObject('id', format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkResourceId'))), 'publicIPAddress', if(variables('isExpressRoute'), null(), createObject('id', if(not(empty(parameters('existingPrimaryPublicIPResourceId'))), parameters('existingPrimaryPublicIPResourceId'), resourceId('Microsoft.Network/publicIPAddresses', parameters('primaryPublicIPName')))))), 'name', 'vNetGatewayConfig1'))))]",
-    "hasClientRootCertificate": "[not(empty(parameters('clientRootCertData')))]",
+    "legacyClientRootCertificates": "[if(not(empty(parameters('clientRootCertData'))), createArray(createObject('name', 'RootCert1', 'properties', createObject('publicCertData', parameters('clientRootCertData')))), createArray())]",
+    "hasClientRootCertificate": "[or(not(empty(parameters('clientRootCertData'))), not(empty(parameters('clientRootCertificates'))))]",
     "hasVpnClientAadConfiguration": "[not(empty(parameters('vpnClientAadConfiguration')))]",
-    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), createArray(createObject('name', 'RootCert1', 'properties', createObject('publicCertData', parameters('clientRootCertData')))), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null())), null())]",
+    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), concat(variables('legacyClientRootCertificates'), variables('additionalClientRootCertificates')), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null()), 'vngClientConnectionConfigurations', if(not(empty(parameters('vngClientConnectionConfigurations'))), map(parameters('vngClientConnectionConfigurations'), lambda('config', createObject('name', lambdaVariables('config').name, 'properties', createObject('vpnClientAddressPool', createObject('addressPrefixes', lambdaVariables('config').vpnClientAddressPoolPrefixes), 'virtualNetworkGatewayPolicyGroups', map(lambdaVariables('config').virtualNetworkGatewayPolicyGroupNames, lambda('groupName', createObject('id', resourceId('Microsoft.Network/virtualNetworkGateways/virtualNetworkGatewayPolicyGroups', parameters('name'), lambdaVariables('groupName'))))))))), null())), if(not(empty(parameters('vngClientConnectionConfigurations'))), fail('If the parameter `vngClientConnectionConfigurations` is provided, either `clientRootCertData`, `clientRootCertificates` or `vpnClientAadConfiguration` must be provided as well.'), null()))]",
     "builtInRoleNames": {
       "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
       "Network Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]",
@@ -1072,7 +1204,8 @@
       "Reader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')]",
       "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
       "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
-    }
+    },
+    "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
   "resources": {
     "primaryPublicIP": {
@@ -1106,7 +1239,7 @@
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2024-03-01",
-      "name": "[take(format('46d3xbcp.res.network-virtualnetworkgateway.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4)), 64)]",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
       "properties": {
         "mode": "Incremental",
         "template": {
@@ -1147,7 +1280,8 @@
           "tier": "[parameters('skuName')]"
         },
         "vpnType": "[if(variables('isExpressRoute'), 'RouteBased', parameters('vpnType'))]",
-        "vpnClientConfiguration": "[if(not(empty(parameters('vpnClientAddressPoolPrefix'))), variables('vpnClientConfiguration'), null())]",
+        "vpnClientConfiguration": "[if(not(empty(parameters('vpnClientAddressPoolPrefix'))), variables('vpnClientConfiguration'), if(not(empty(parameters('vngClientConnectionConfigurations'))), fail('If the parameter `vngClientConnectionConfigurations` is provided, `vpnClientAddressPoolPrefix` may not be empty.'), null()))]",
+        "virtualNetworkGatewayPolicyGroups": "[if(not(empty(parameters('virtualNetworkGatewayPolicyGroups'))), if(not(empty(parameters('vpnClientAddressPoolPrefix'))), map(parameters('virtualNetworkGatewayPolicyGroups'), lambda('group', createObject('name', lambdaVariables('group').name, 'properties', createObject('isDefault', lambdaVariables('group').isDefault, 'priority', lambdaVariables('group').priority, 'policyMembers', lambdaVariables('group').policyMembers)))), fail('If the parameter `virtualNetworkGatewayPolicyGroups` is provided, `vpnClientAddressPoolPrefix` may not be empty.')), null())]",
         "vpnGatewayGeneration": "[if(equals(parameters('gatewayType'), 'Vpn'), parameters('vpnGatewayGeneration'), 'None')]",
         "customRoutes": "[parameters('customRoutes')]",
         "adminState": "[if(variables('isExpressRoute'), parameters('adminState'), null())]",
@@ -1199,20 +1333,20 @@
         "copy": [
           {
             "name": "metrics",
-            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics'))))]",
+            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray())))]",
             "input": {
-              "category": "[coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics')))[copyIndex('metrics')].category]",
-              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics')))[copyIndex('metrics')], 'enabled'), true())]",
+              "category": "[coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray()))[copyIndex('metrics')].category]",
+              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray()))[copyIndex('metrics')], 'enabled'), true())]",
               "timeGrain": null
             }
           },
           {
             "name": "logs",
-            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs'))))]",
+            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray())))]",
             "input": {
-              "categoryGroup": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'categoryGroup')]",
-              "category": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'category')]",
-              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'enabled'), true())]"
+              "categoryGroup": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'categoryGroup')]",
+              "category": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'category')]",
+              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'enabled'), true())]"
             }
           }
         ],
@@ -2032,8 +2166,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.43.8.12551",
-              "templateHash": "17908085528857779981"
+              "version": "0.49.2.45890",
+              "templateHash": "9272295077970405960"
             },
             "name": "VPN Gateway NAT Rules",
             "description": "This module deploys a Virtual Network Gateway NAT Rule."
@@ -2132,12 +2266,16 @@
               }
             }
           },
+          "variables": {
+            "$fxv#0": "46d3xbcp.res.361c124",
+            "telemetryIdPrefix": "[variables('$fxv#0')]"
+          },
           "resources": {
             "avmTelemetry": {
               "condition": "[parameters('enableTelemetry')]",
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
-              "name": "[format('46d3xbcp.res.network-vnetgw-natrule.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+              "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
               "properties": {
                 "mode": "Incremental",
                 "template": {

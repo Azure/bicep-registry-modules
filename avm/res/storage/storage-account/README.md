@@ -26,7 +26,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
-| `Microsoft.KeyVault/vaults/secrets` | 2024-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.keyvault_vaults_secrets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KeyVault/2024-11-01/vaults/secrets)</li></ul> |
+| `Microsoft.KeyVault/vaults/secrets` | 2026-02-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.keyvault_vaults_secrets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KeyVault/2026-02-01/vaults/secrets)</li></ul> |
 | `Microsoft.Network/privateEndpoints` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints)</li></ul> |
 | `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
 | `Microsoft.Storage/storageAccounts` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts)</li></ul> |
@@ -65,8 +65,9 @@ The following section provides usage examples for the module, which were used to
 - [Deploying with a NFS File Share](#example-12-deploying-with-a-nfs-file-share)
 - [Using object replication](#example-13-using-object-replication)
 - [Using premium file shares](#example-14-using-premium-file-shares)
-- [Deploying as Storage Account version 1](#example-15-deploying-as-storage-account-version-1)
-- [WAF-aligned](#example-16-waf-aligned)
+- [Using standard provisioned v2 file shares](#example-15-using-standard-provisioned-v2-file-shares)
+- [Deploying as Storage Account version 1](#example-16-deploying-as-storage-account-version-1)
+- [WAF-aligned](#example-17-waf-aligned)
 
 ### Example 1: _Deploying as a Blob Storage_
 
@@ -74,6 +75,10 @@ This instance deploys the module as a Blob Storage account.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/blob]
 
+> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
+```text
+Azure rejects new legacy BlobStorage accounts with AccountKindNotSupported. The max and waf-aligned scenarios cover StorageV2 accounts and blob containers.
+```
 
 <details>
 
@@ -318,11 +323,6 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
       keyVaultResourceId: '<keyVaultResourceId>'
       userAssignedIdentityResourceId: '<userAssignedIdentityResourceId>'
     }
-    managedIdentities: {
-      userAssignedResourceIds: [
-        '<managedIdentityResourceId>'
-      ]
-    }
   }
 }
 ```
@@ -360,13 +360,6 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
         "keyVaultResourceId": "<keyVaultResourceId>",
         "userAssignedIdentityResourceId": "<userAssignedIdentityResourceId>"
       }
-    },
-    "managedIdentities": {
-      "value": {
-        "userAssignedResourceIds": [
-          "<managedIdentityResourceId>"
-        ]
-      }
     }
   }
 }
@@ -397,11 +390,6 @@ param customerManagedKey = {
   keyName: '<keyName>'
   keyVaultResourceId: '<keyVaultResourceId>'
   userAssignedIdentityResourceId: '<userAssignedIdentityResourceId>'
-}
-param managedIdentities = {
-  userAssignedResourceIds: [
-    '<managedIdentityResourceId>'
-  ]
 }
 ```
 
@@ -828,6 +816,10 @@ This instance deploys the module within an Azure Extended Zone.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/extended-location]
 
+> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
+```text
+This test is skipped in CI because the required Azure Extended Zone is not available to the CI subscription: deployment job 112203196501 failed with `UnsupportedEdgeZone` because the `losangeles` Extended Zone is not registered/available under the `westus` parent region for this subscription. This is a CI-subscription access/registration prerequisite, not a fixture or module defect, so no fixture-level change can resolve it; the Extended Zone test inputs are preserved unchanged. Re-enable this test once the CI subscription has approved access/registration for the `losangeles` Extended Zone.
+```
 
 <details>
 
@@ -1177,7 +1169,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
             {
               principalId: '<principalId>'
               principalType: 'ServicePrincipal'
-              roleDefinitionIdOrName: 'Owner'
+              roleDefinitionIdOrName: 'Reader'
             }
             {
               principalId: '<principalId>'
@@ -1306,7 +1298,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
               name: 'cff1213b-7877-4425-b67c-bb1de8950dfb'
               principalId: '<principalId>'
               principalType: 'ServicePrincipal'
-              roleDefinitionIdOrName: 'Owner'
+              roleDefinitionIdOrName: 'Reader'
             }
             {
               name: '<name>'
@@ -1546,7 +1538,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
             {
               principalId: '<principalId>'
               principalType: 'ServicePrincipal'
-              roleDefinitionIdOrName: 'Owner'
+              roleDefinitionIdOrName: 'Reader'
             }
             {
               principalId: '<principalId>'
@@ -1569,10 +1561,9 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
     requireInfrastructureEncryption: true
     roleAssignments: [
       {
-        name: '30b99723-a3d8-4e31-8872-b80c960d62bd'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         name: '<name>'
@@ -1633,7 +1624,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
             {
               principalId: '<principalId>'
               principalType: 'ServicePrincipal'
-              roleDefinitionIdOrName: 'Owner'
+              roleDefinitionIdOrName: 'Reader'
             }
             {
               principalId: '<principalId>'
@@ -1653,7 +1644,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
             {
               principalId: '<principalId>'
               principalType: 'ServicePrincipal'
-              roleDefinitionIdOrName: 'Owner'
+              roleDefinitionIdOrName: 'Reader'
             }
             {
               principalId: '<principalId>'
@@ -1713,7 +1704,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
               {
                 "principalId": "<principalId>",
                 "principalType": "ServicePrincipal",
-                "roleDefinitionIdOrName": "Owner"
+                "roleDefinitionIdOrName": "Reader"
               },
               {
                 "principalId": "<principalId>",
@@ -1852,7 +1843,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
                 "name": "cff1213b-7877-4425-b67c-bb1de8950dfb",
                 "principalId": "<principalId>",
                 "principalType": "ServicePrincipal",
-                "roleDefinitionIdOrName": "Owner"
+                "roleDefinitionIdOrName": "Reader"
               },
               {
                 "name": "<name>",
@@ -2110,7 +2101,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
               {
                 "principalId": "<principalId>",
                 "principalType": "ServicePrincipal",
-                "roleDefinitionIdOrName": "Owner"
+                "roleDefinitionIdOrName": "Reader"
               },
               {
                 "principalId": "<principalId>",
@@ -2137,10 +2128,9 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
     "roleAssignments": {
       "value": [
         {
-          "name": "30b99723-a3d8-4e31-8872-b80c960d62bd",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "name": "<name>",
@@ -2207,7 +2197,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
               {
                 "principalId": "<principalId>",
                 "principalType": "ServicePrincipal",
-                "roleDefinitionIdOrName": "Owner"
+                "roleDefinitionIdOrName": "Reader"
               },
               {
                 "principalId": "<principalId>",
@@ -2227,7 +2217,7 @@ module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
               {
                 "principalId": "<principalId>",
                 "principalType": "ServicePrincipal",
-                "roleDefinitionIdOrName": "Owner"
+                "roleDefinitionIdOrName": "Reader"
               },
               {
                 "principalId": "<principalId>",
@@ -2283,7 +2273,7 @@ param blobServices = {
         {
           principalId: '<principalId>'
           principalType: 'ServicePrincipal'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
         }
         {
           principalId: '<principalId>'
@@ -2412,7 +2402,7 @@ param fileServices = {
           name: 'cff1213b-7877-4425-b67c-bb1de8950dfb'
           principalId: '<principalId>'
           principalType: 'ServicePrincipal'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
         }
         {
           name: '<name>'
@@ -2652,7 +2642,7 @@ param queueServices = {
         {
           principalId: '<principalId>'
           principalType: 'ServicePrincipal'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
         }
         {
           principalId: '<principalId>'
@@ -2675,10 +2665,9 @@ param queueServices = {
 param requireInfrastructureEncryption = true
 param roleAssignments = [
   {
-    name: '30b99723-a3d8-4e31-8872-b80c960d62bd'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     name: '<name>'
@@ -2739,7 +2728,7 @@ param tableServices = {
         {
           principalId: '<principalId>'
           principalType: 'ServicePrincipal'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
         }
         {
           principalId: '<principalId>'
@@ -2759,7 +2748,7 @@ param tableServices = {
         {
           principalId: '<principalId>'
           principalType: 'ServicePrincipal'
-          roleDefinitionIdOrName: 'Owner'
+          roleDefinitionIdOrName: 'Reader'
         }
         {
           principalId: '<principalId>'
@@ -3155,12 +3144,139 @@ param skuName = 'PremiumV2_LRS'
 </details>
 <p>
 
-### Example 15: _Deploying as Storage Account version 1_
+### Example 15: _Using standard provisioned v2 file shares_
+
+This instance deploys FileStorage accounts with StandardV2_ZRS and StandardV2_LRS SKUs and file shares without an explicit access tier.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/standard-file-share]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module storageAccount 'br/public:avm/res/storage/storage-account:<version>' = {
+  params: {
+    // Required parameters
+    name: 'ssasv2zrs'
+    // Non-required parameters
+    allowBlobPublicAccess: false
+    azureFilesIdentityBasedAuthentication: {
+      directoryServiceOptions: 'AADKERB'
+    }
+    fileServices: {
+      shares: [
+        {
+          name: 'profiles'
+        }
+      ]
+    }
+    kind: 'FileStorage'
+    networkAcls: {
+      bypass: 'AzureServices'
+      defaultAction: 'Deny'
+    }
+    skuName: 'StandardV2_ZRS'
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "ssasv2zrs"
+    },
+    // Non-required parameters
+    "allowBlobPublicAccess": {
+      "value": false
+    },
+    "azureFilesIdentityBasedAuthentication": {
+      "value": {
+        "directoryServiceOptions": "AADKERB"
+      }
+    },
+    "fileServices": {
+      "value": {
+        "shares": [
+          {
+            "name": "profiles"
+          }
+        ]
+      }
+    },
+    "kind": {
+      "value": "FileStorage"
+    },
+    "networkAcls": {
+      "value": {
+        "bypass": "AzureServices",
+        "defaultAction": "Deny"
+      }
+    },
+    "skuName": {
+      "value": "StandardV2_ZRS"
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/storage/storage-account:<version>'
+
+// Required parameters
+param name = 'ssasv2zrs'
+// Non-required parameters
+param allowBlobPublicAccess = false
+param azureFilesIdentityBasedAuthentication = {
+  directoryServiceOptions: 'AADKERB'
+}
+param fileServices = {
+  shares: [
+    {
+      name: 'profiles'
+    }
+  ]
+}
+param kind = 'FileStorage'
+param networkAcls = {
+  bypass: 'AzureServices'
+  defaultAction: 'Deny'
+}
+param skuName = 'StandardV2_ZRS'
+```
+
+</details>
+<p>
+
+### Example 16: _Deploying as Storage Account version 1_
 
 This instance deploys the module as Storage Account version 1.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/v1]
 
+> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
+```text
+Azure no longer permits creating general-purpose-v1 storage accounts. The max and waf-aligned scenarios cover StorageV2 accounts and blob containers.
+```
 
 <details>
 
@@ -3220,7 +3336,7 @@ param kind = 'Storage'
 </details>
 <p>
 
-### Example 16: _WAF-aligned_
+### Example 17: _WAF-aligned_
 
 This instance deploys the module in alignment with the best-practices of the Azure Well-Architected Framework.
 
@@ -5235,7 +5351,7 @@ File shares to create.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`accessTier`](#parameter-fileservicessharesaccesstier) | string | Access tier for specific share. Required if the Storage Account kind is set to FileStorage (should be set to "Premium"). GpV2 account can choose between TransactionOptimized (default), Hot, and Cool. |
+| [`accessTier`](#parameter-fileservicessharesaccesstier) | string | Access tier for the share. Defaults to Premium for FileStorage accounts with Premium_LRS or Premium_ZRS, and is omitted by default for provisioned v2 accounts (PremiumV2_* and StandardV2_*). GpV2 accounts can choose between TransactionOptimized (default), Hot, and Cool. |
 | [`enabledProtocols`](#parameter-fileservicessharesenabledprotocols) | string | The authentication protocol that is used for the file share. Can only be specified when creating a share. |
 | [`provisionedBandwidthMibps`](#parameter-fileservicessharesprovisionedbandwidthmibps) | int | The provisioned bandwidth of the share, in mebibytes per second. Only applicable to FileStorage storage accounts (premium file shares). Must be between 0 and 10340. |
 | [`provisionedIops`](#parameter-fileservicessharesprovisionediops) | int | The provisioned IOPS of the share. Only applicable to FileStorage storage accounts (premium file shares). Must be between 0 and 102400. |
@@ -5252,7 +5368,7 @@ The name of the file share.
 
 ### Parameter: `fileServices.shares.accessTier`
 
-Access tier for specific share. Required if the Storage Account kind is set to FileStorage (should be set to "Premium"). GpV2 account can choose between TransactionOptimized (default), Hot, and Cool.
+Access tier for the share. Defaults to Premium for FileStorage accounts with Premium_LRS or Premium_ZRS, and is omitted by default for provisioned v2 accounts (PremiumV2_* and StandardV2_*). GpV2 accounts can choose between TransactionOptimized (default), Hot, and Cool.
 
 - Required: No
 - Type: string

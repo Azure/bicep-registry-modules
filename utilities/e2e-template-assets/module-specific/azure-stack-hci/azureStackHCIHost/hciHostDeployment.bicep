@@ -62,6 +62,18 @@ param waitDeploymentScriptPrefixName string
 @description('Optional. The resource ID of a pre-baked Azure Compute Gallery image for the HCI host VM. When provided, deploys from the gallery image instead of marketplace.')
 param imageReferenceId string = ''
 
+@description('Optional. Grant the host identity subscription Contributor. Disable when providers are already registered and only resource-group access is required.')
+param assignSubscriptionContributor bool = true
+
+@description('Optional. The object ID of the Azure Stack HCI resource provider service principal. When provided, the built-in role assignments of the cluster module are created before stage 7, and stage 7 creates the node edge devices, which install the node extensions on 24H2 and later images.')
+param hciResourceProviderObjectId string = ''
+
+@description('Optional. Install updates on the host VM in a weekly maintenance window (Sunday 08:00-10:00 UTC), restarting it if required. Disable for a host that must not install updates or restart during its multi-hour setup and cluster deployment: the host then uses manual patching, without Windows automatic updates.')
+param enableScheduledPatching bool = true
+
+@description('Optional. Grant the host identity Owner on the resource group. Disable to grant only the roles that Arc registration and the edge-device request need: Azure Connected Machine Onboarding, Azure Connected Machine Resource Administrator and Azure Stack HCI Device Management Role.')
+param assignResourceGroupOwner bool = true
+
 // =================================//
 // Deploy Host VM Infrastructure    //
 // =================================//
@@ -73,7 +85,7 @@ resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@
 }
 
 // grant identity owner permissions on the resource group
-resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (assignResourceGroupOwner) {
   name: guid(subscription().subscriptionId, userAssignedIdentity.name, 'Owner', resourceGroup().id)
   properties: {
     principalId: userAssignedIdentity.properties.principalId
@@ -83,8 +95,27 @@ resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+// Without Owner: register the Arc machines (stage 6) and request their edge devices (stage 7).
+var hostIdentityRoleDefinitionIds = [
+  'b64e21ea-ac4e-4cdf-9dc9-5b892992bee7' // Azure Connected Machine Onboarding
+  'cd570a14-e51a-42ad-bac8-bafd67325302' // Azure Connected Machine Resource Administrator
+  '865ae368-6a45-4bd1-8fbf-0d5151f56fc1' // Azure Stack HCI Device Management Role
+]
+
+resource hostIdentityRoleAssignments 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for roleDefinitionId in hostIdentityRoleDefinitionIds: if (!assignResourceGroupOwner) {
+    name: guid(subscription().subscriptionId, userAssignedIdentity.name, roleDefinitionId, resourceGroup().id)
+    properties: {
+      principalId: userAssignedIdentity.properties.principalId
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roleDefinitionId)
+      principalType: 'ServicePrincipal'
+      description: 'Role assigned used for Azure Stack HCI IaC testing pipeline - remove if identity no longer exists!'
+    }
+  }
+]
+
 // grant identity contributor permissions on the subscription - needed to register resource providers
-module roleAssignment_subscriptionContributor 'modules/subscriptionRoleAssignment.bicep' = {
+module roleAssignment_subscriptionContributor 'modules/subscriptionRoleAssignment.bicep' = if (assignSubscriptionContributor) {
   name: '${uniqueString(deployment().name, location)}-hcihostmi-roleAssignment_subContributor'
   scope: subscription()
   params: {
@@ -154,7 +185,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-07-01' = {
 }
 
 // create a maintenance configuration for the Azure Stack HCI Host VM and proxy server
-resource maintenanceConfig 'Microsoft.Maintenance/maintenanceConfigurations@2023-09-01-preview' = {
+resource maintenanceConfig 'Microsoft.Maintenance/maintenanceConfigurations@2023-09-01-preview' = if (enableScheduledPatching) {
   location: location
   name: maintenanceConfigurationName ?? ''
   properties: {
@@ -229,7 +260,6 @@ resource disks 'Microsoft.Compute/disks@2023-10-02' = [
   }
 ]
 
-
 // Azure Stack HCI Host VM
 resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = {
   location: location
@@ -258,8 +288,8 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = {
     storageProfile: {
       imageReference: !empty(imageReferenceId)
         ? (startsWith(imageReferenceId, '/SharedGalleries/')
-          ? { sharedGalleryImageId: imageReferenceId }
-          : { id: imageReferenceId })
+            ? { sharedGalleryImageId: imageReferenceId }
+            : { id: imageReferenceId })
         : {
             publisher: 'MicrosoftWindowsServer'
             offer: 'WindowsServer'
@@ -283,8 +313,8 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = {
             id: disks[diskNum].id
           }
           deleteOption: 'Delete'
-      }
-    ]
+        }
+      ]
     }
     osProfile: {
       adminPassword: localAdminPassword
@@ -292,20 +322,23 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = {
       computerName: 'hciHost01'
       windowsConfiguration: {
         provisionVMAgent: true
-        enableAutomaticUpdates: true
-        patchSettings: {
-          patchMode: 'AutomaticByPlatform'
-          automaticByPlatformSettings: {
-            bypassPlatformSafetyChecksOnUserSchedule: true
-          }
-        }
+        enableAutomaticUpdates: enableScheduledPatching
+        patchSettings: enableScheduledPatching
+          ? {
+              patchMode: 'AutomaticByPlatform'
+              automaticByPlatformSettings: {
+                bypassPlatformSafetyChecksOnUserSchedule: true
+              }
+            }
+          : {
+              patchMode: 'Manual'
+            }
       }
     }
-    licenseType: 'Windows_Server'
   }
 }
 
-resource maintenanceAssignment_hciHost 'Microsoft.Maintenance/configurationAssignments@2023-04-01' = {
+resource maintenanceAssignment_hciHost 'Microsoft.Maintenance/configurationAssignments@2023-04-01' = if (enableScheduledPatching) {
   location: location
   name: maintenanceConfigurationAssignmentName
   properties: {
@@ -318,9 +351,7 @@ resource maintenanceAssignment_hciHost 'Microsoft.Maintenance/configurationAssig
 // Install Host Roles  //
 // ====================//
 
-// REMOVED - runCommand1, runCommand2, wait1 are baked into the gallery image
-/*
-resource runCommand1 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = {
+resource runCommand1 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = if (empty(imageReferenceId)) {
   parent: vm
   location: location
   name: 'runCommand1'
@@ -333,7 +364,7 @@ resource runCommand1 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
 }
 
 // schedules a reboot of the VM
-resource runCommand2 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = {
+resource runCommand2 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = if (empty(imageReferenceId)) {
   parent: vm
   location: location
   name: 'runCommand2'
@@ -347,7 +378,7 @@ resource runCommand2 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
 }
 
 // initiates a wait for the VM to reboot
-resource wait1 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
+resource wait1 'Microsoft.Resources/deploymentScripts@2023-08-01' = if (empty(imageReferenceId)) {
   location: location
   kind: 'AzurePowerShell'
   name: '${waitDeploymentScriptPrefixName}-wait1'
@@ -358,14 +389,12 @@ resource wait1 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
   }
   dependsOn: [runCommand2]
 }
-*/
 
 // ======================//
 // Configure Host Roles  //
 // ======================//
 
-// mounts data disks, copies VHDX from gallery image, configures AD, routing, DNS, DHCP
-// VHDX download skipped - already pre-baked in gallery image at C:\ISOs\hci_os.vhdx
+// mounts data disks, obtains the HCI VHDX, configures AD, routing, DNS, DHCP
 resource runCommand3 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = {
   parent: vm
   location: location
@@ -377,11 +406,11 @@ resource runCommand3 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
     parameters: [
       {
         name: 'hciVHDXDownloadURL'
-        value: ''              // empty - VHDX already in gallery image
+        value: empty(imageReferenceId) ? hciVHDXDownloadURL : ''
       }
       {
         name: 'hciISODownloadURL'
-        value: ''              // empty - VHDX already in gallery image
+        value: empty(imageReferenceId) ? hciISODownloadURL : ''
       }
       {
         name: 'hciNodeCount'
@@ -390,6 +419,7 @@ resource runCommand3 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
     ]
     treatFailureAsDeploymentFailure: true
   }
+  dependsOn: [wait1]
 }
 
 // schedules a reboot of the VM after AD DS install
@@ -439,7 +469,7 @@ resource runCommand3c 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01'
   name: 'runCommand3c'
   properties: {
     source: {
-      script: loadTextContent('./scripts/hciHostStage2.ps1')  // reuse existing reboot script
+      script: loadTextContent('./scripts/hciHostStage2.ps1') // reuse existing reboot script
     }
     treatFailureAsDeploymentFailure: true
   }
@@ -502,6 +532,8 @@ resource runCommand5 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
         value: localAdminPassword
       }
     ]
+    // Node VM creation, copies and boot waits can exceed the 90-minute default on a slow host.
+    timeoutInSeconds: 10800
     treatFailureAsDeploymentFailure: true
   }
   dependsOn: [runCommand3d]
@@ -576,10 +608,112 @@ resource runCommand6 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
         value: localAdminPassword
       }
     ]
+    // The script can wait about 50 minutes for VMs, internet and Arc onboarding, plus its own work.
+    timeoutInSeconds: 10800
     treatFailureAsDeploymentFailure: true
   }
   dependsOn: [runCommand5]
 }
+
+// ===================================================== //
+// Azure Stack HCI resource provider role assignments    //
+// ===================================================== //
+
+// On 24H2 and later images, Arc initialization no longer installs the node extensions: the edge device resource does,
+// through the resource provider, which needs these roles. Names and properties match the cluster module's built-in
+// role assignments, so its later deployment updates them in place.
+var createHciResourceProviderRoleAssignments = !empty(hciResourceProviderObjectId)
+
+var arcNodeResourceIds = [
+  for i in range(1, hciNodeCount): resourceId('Microsoft.HybridCompute/machines', 'hcinode${i}')
+]
+
+// Stage 6 creates the Arc machines outside this template. ARM reads a resource that `reference()` names outside the
+// template when the deployment starts, whatever the dependencies, so the identities are read in a module that starts
+// after stage 6.
+module arcMachineIdentities 'modules/arcMachineIdentities.bicep' = if (createHciResourceProviderRoleAssignments) {
+  name: '${uniqueString(deployment().name, location)}-hcihost-arcMachineIdentities'
+  params: {
+    machineNames: [for i in range(1, hciNodeCount): 'hcinode${i}']
+  }
+  dependsOn: [runCommand6]
+}
+
+var azureConnectedMachineResourceManagerRoleID = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'f5819b54-e033-4d82-ac66-4fec3cbf3f4c'
+)
+var readerRoleID = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'acdd72a7-3385-48ef-bd42-f606fba81ae7'
+)
+var azureStackHCIDeviceManagementRole = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '865ae368-6a45-4bd1-8fbf-0d5151f56fc1'
+)
+
+resource spConnectedMachineResourceManagerRolePermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (createHciResourceProviderRoleAssignments) {
+  name: guid(
+    subscription().subscriptionId,
+    hciResourceProviderObjectId,
+    'ConnectedMachineResourceManagerRolePermissions',
+    resourceGroup().id
+  )
+  properties: {
+    roleDefinitionId: azureConnectedMachineResourceManagerRoleID
+    principalId: hciResourceProviderObjectId
+    principalType: 'ServicePrincipal'
+    description: 'Created by Azure Stack HCI deployment template'
+  }
+}
+
+resource nodeAzureConnectedMachineResourceManagerRolePermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (hciNode, i) in arcNodeResourceIds: if (createHciResourceProviderRoleAssignments) {
+    name: guid(
+      subscription().subscriptionId,
+      hciResourceProviderObjectId,
+      'azureConnectedMachineResourceManager',
+      hciNode,
+      resourceGroup().id
+    )
+    properties: {
+      roleDefinitionId: azureConnectedMachineResourceManagerRoleID
+      principalId: arcMachineIdentities!.outputs.principalIds[i]
+      principalType: 'ServicePrincipal'
+      description: 'Created by Azure Stack HCI deployment template'
+    }
+  }
+]
+
+resource nodeAzureStackHCIDeviceManagementRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (hciNode, i) in arcNodeResourceIds: if (createHciResourceProviderRoleAssignments) {
+    name: guid(
+      subscription().subscriptionId,
+      hciResourceProviderObjectId,
+      'azureStackHCIDeviceManagementRole',
+      hciNode,
+      resourceGroup().id
+    )
+    properties: {
+      roleDefinitionId: azureStackHCIDeviceManagementRole
+      principalId: arcMachineIdentities!.outputs.principalIds[i]
+      principalType: 'ServicePrincipal'
+      description: 'Created by Azure Stack HCI deployment template'
+    }
+  }
+]
+
+resource nodeReaderRolePermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (hciNode, i) in arcNodeResourceIds: if (createHciResourceProviderRoleAssignments) {
+    name: guid(subscription().subscriptionId, hciResourceProviderObjectId, 'reader', hciNode, resourceGroup().id)
+    properties: {
+      roleDefinitionId: readerRoleID
+      principalId: arcMachineIdentities!.outputs.principalIds[i]
+      principalType: 'ServicePrincipal'
+      description: 'Created by Azure Stack HCI deployment template'
+    }
+  }
+]
 
 // waits for HCI extensions to be in succeeded state
 resource runCommand7 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' = {
@@ -607,10 +741,22 @@ resource runCommand7 'Microsoft.Compute/virtualMachines/runCommands@2024-03-01' 
         name: 'userAssignedManagedIdentityClientId'
         value: userAssignedIdentity.properties.clientId
       }
+      {
+        name: 'ensureEdgeDevices'
+        value: string(createHciResourceProviderRoleAssignments)
+      }
     ]
+    // The script waits up to 180 minutes, longer than the 90-minute default.
+    timeoutInSeconds: 12600
     treatFailureAsDeploymentFailure: true
   }
-  dependsOn: [runCommand6]
+  dependsOn: [
+    runCommand6
+    spConnectedMachineResourceManagerRolePermissions
+    nodeAzureConnectedMachineResourceManagerRolePermissions
+    nodeAzureStackHCIDeviceManagementRole
+    nodeReaderRolePermissions
+  ]
 }
 
 // ============================================= //

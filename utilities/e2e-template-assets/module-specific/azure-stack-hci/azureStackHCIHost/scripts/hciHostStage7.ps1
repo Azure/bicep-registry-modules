@@ -13,7 +13,11 @@ param(
 
     [Parameter()]
     [String]
-    $userAssignedManagedIdentityClientId
+    $userAssignedManagedIdentityClientId,
+
+    [Parameter()]
+    [String]
+    $ensureEdgeDevices = 'False'
 
 )
 Function log {
@@ -60,42 +64,76 @@ If ($timer.Elapsed.TotalMinutes -gt 60) {
 }
 
 log 'Waiting up to two hours for HCI Arc Machine extensions to be installed...'
+$requiredExtensionTypes = @('TelemetryAndDiagnostics', 'DeviceManagementExtension', 'LcmController', 'EdgeRemoteSupport')
+$edgeDeviceRequestTimes = @{}
+
+Function Test-HciEdgeDeviceRequestNeeded {
+    Param (
+        [Parameter(Mandatory)]
+        [string[]]$RequiredExtensionTypes,
+
+        [object[]]$Extensions = @(),
+
+        [Parameter(Mandatory)]
+        [bool]$Due
+    )
+
+    $presentTypes = @($RequiredExtensionTypes | Where-Object { $Extensions.MachineExtensionType -contains $_ })
+    $failedTypes = @($Extensions | Where-Object {
+            $_.MachineExtensionType -in $RequiredExtensionTypes -and $_.ProvisioningState -eq 'Failed'
+        })
+    return $Due -and (
+        $presentTypes.Count -lt $RequiredExtensionTypes.Count -or $failedTypes.Count -gt 0
+    )
+}
+
+# On 24H2 and later images, Arc initialization leaves the node extensions to the edge device resource, which the
+# Azure Stack HCI resource provider reconciles. Create it when no extension arrived, and again when it failed, for
+# example while new role assignments propagate. The cluster module later updates the same resource.
+Function Initialize-EdgeDevice {
+    Param (
+        [Parameter(Mandatory)]
+        [object]$ArcMachine,
+
+        [switch]$Force
+    )
+
+    $path = "$($ArcMachine.Id)/providers/Microsoft.AzureStackHCI/edgeDevices/default?api-version=2026-10-01"
+    try {
+        $current = Invoke-AzRestMethod -Method GET -Path $path
+        If ($current.StatusCode -eq 200) {
+            $state = ($current.Content | ConvertFrom-Json).properties.provisioningState
+            If ($state -ne 'Failed' -and -not $Force) {
+                log "Edge device of HCI Arc Machine '$($ArcMachine.Name)' is in state '$state'"
+                return
+            }
+        }
+        log "Creating the edge device of HCI Arc Machine '$($ArcMachine.Name)'..."
+        $payload = '{"kind":"HCI","properties":{"deviceConfiguration":{"deviceMetadata":"","nicDetails":[]}}}'
+        $response = Invoke-AzRestMethod -Method PUT -Path $path -Payload $payload
+        log "Edge device request for HCI Arc Machine '$($ArcMachine.Name)' returned status code '$($response.StatusCode)'"
+    } catch {
+        log "Edge device request for HCI Arc Machine '$($ArcMachine.Name)' failed, retrying later: $($_.Exception.Message)"
+    }
+}
+
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $allExtensionsReady = $false
 while (!$allExtensionsReady -and $timer.Elapsed.TotalMinutes -lt 120) {
     $allExtensionsReadyCheck = $true
     foreach ($arcMachine in $arcMachines) {
         $extensions = Get-AzConnectedMachineExtension -ResourceGroupName $resourceGroupName -MachineName $arcMachine.Name
+        if ($ensureEdgeDevices -eq 'True' -and $timer.Elapsed.TotalMinutes -ge 5) {
+            $requested = $edgeDeviceRequestTimes.ContainsKey($arcMachine.Name)
+            $due = !$requested -or ($timer.Elapsed.TotalMinutes - $edgeDeviceRequestTimes[$arcMachine.Name]) -ge 5
+            if (Test-HciEdgeDeviceRequestNeeded -RequiredExtensionTypes $requiredExtensionTypes `
+                    -Extensions $extensions -Due $due) {
+                Initialize-EdgeDevice -ArcMachine $arcMachine -Force
+                $edgeDeviceRequestTimes[$arcMachine.Name] = $timer.Elapsed.TotalMinutes
+            }
+        }
         if ($extensions.MachineExtensionType -notcontains 'TelemetryAndDiagnostics' -or $extensions.MachineExtensionType -notcontains 'DeviceManagementExtension' -or $extensions.MachineExtensionType -notcontains 'LcmController' -or $extensions.MachineExtensionType -notcontains 'EdgeRemoteSupport') {
             log "Waiting for extensions to be installed on HCI Arc Machine '$($arcMachine.Name)'..."
-
-            # install extensions if not already installed
-            log "Installing any missing extensions on HCI Arc Machine '$($arcMachine.Name)'..."
-            $extensionParams = @{
-                ResourceGroupName = $resourceGroupName
-                MachineName       = $arcMachine.Name
-                Location          = $arcMachine.Location
-                ErrorAction       = 'Continue'
-            }
-
-            # Invoke-AzStackHciArcInitialization seemingly misses installing some extensions some of the time - so we'll install them here if missing
-            If ($extensions.MachineExtensionType -notcontains 'TelemetryAndDiagnostics') {
-                log "Installing TelemetryAndDiagnostics extension on HCI Arc Machine '$($arcMachine.Name)'..."
-                New-AzConnectedMachineExtension -Name 'AzureEdgeTelemetryAndDiagnostics' -Publisher 'Microsoft.AzureStack.Observability' -ExtensionType 'TelemetryAndDiagnostics' -NoWait @extensionParams
-            }
-            If ($extensions.MachineExtensionType -notcontains 'DeviceManagementExtension') {
-                log "Installing DeviceManagementExtension extension on HCI Arc Machine '$($arcMachine.Name)'..."
-                New-AzConnectedMachineExtension -Name 'AzureEdgeDeviceManagement' -Publisher 'Microsoft.Edge' -ExtensionType 'DeviceManagementExtension' -NoWait @extensionParams
-            }
-            If ($extensions.MachineExtensionType -notcontains 'LcmController') {
-                log "Installing LcmController extension on HCI Arc Machine '$($arcMachine.Name)'..."
-                New-AzConnectedMachineExtension -Name 'AzureEdgeLifecycleManager' -Publisher 'Microsoft.AzureStack.Orchestration' -ExtensionType 'LcmController' -NoWait @extensionParams
-            }
-            If ($extensions.MachineExtensionType -notcontains 'EdgeRemoteSupport') {
-                log "Installing EdgeRemoteSupport extension on HCI Arc Machine '$($arcMachine.Name)'..."
-                New-AzConnectedMachineExtension -Name 'AzureEdgeRemoteSupport' -Publisher 'Microsoft.AzureStack.Observability' -ExtensionType 'EdgeRemoteSupport' -NoWait @extensionParams
-            }
-
             $allExtensionsReadyCheck = $false
             continue
         } elseIf (($extensionState = $extensions | Where-Object MachineExtensionType -EQ 'TelemetryAndDiagnostics').ProvisioningState -ne 'Succeeded') {

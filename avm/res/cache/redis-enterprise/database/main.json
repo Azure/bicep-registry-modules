@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "9492572042805684235"
+      "version": "0.49.2.45890",
+      "templateHash": "9055789281123179105"
     },
     "name": "Redis database",
     "description": "This module deploys a Redis database in a Redis Enterprise or Azure Managed Redis cluster."
@@ -174,7 +174,7 @@
           "type": "string",
           "nullable": true,
           "metadata": {
-            "description": "Optional. Name of the access policy assignment."
+            "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
           }
         },
         "userObjectId": {
@@ -291,7 +291,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a diagnostic setting. To be used if only logs are supported by the resource provider.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     }
@@ -392,6 +392,13 @@
         "description": "Optional. Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules)."
       }
     },
+    "notifyKeyspaceEvents": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/)."
+      }
+    },
     "port": {
       "type": "int",
       "defaultValue": 10000,
@@ -435,21 +442,22 @@
     "redisCluster": {
       "existing": true,
       "type": "Microsoft.Cache/redisEnterprise",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-09-01",
       "name": "[parameters('redisClusterName')]"
     },
     "redisDatabase": {
       "type": "Microsoft.Cache/redisEnterprise/databases",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-09-01",
       "name": "[format('{0}/{1}', parameters('redisClusterName'), parameters('name'))]",
       "properties": {
-        "accessKeysAuthentication": "[if(or(or(or(startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'Balanced'), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'ComputeOptimized')), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'FlashOptimized')), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'MemoryOptimized')), parameters('accessKeysAuthentication'), null())]",
+        "accessKeysAuthentication": "[if(or(or(or(startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'Balanced'), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'ComputeOptimized')), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'FlashOptimized')), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'MemoryOptimized')), parameters('accessKeysAuthentication'), null())]",
         "clientProtocol": "[parameters('clientProtocol')]",
         "clusteringPolicy": "[parameters('clusteringPolicy')]",
         "deferUpgrade": "[parameters('deferUpgrade')]",
         "evictionPolicy": "[parameters('evictionPolicy')]",
         "geoReplication": "[if(not(empty(parameters('geoReplication'))), parameters('geoReplication'), null())]",
         "modules": "[parameters('modules')]",
+        "notifyKeyspaceEvents": "[parameters('notifyKeyspaceEvents')]",
         "port": "[parameters('port')]",
         "persistence": "[if(not(equals(parameters('persistence').type, 'disabled')), createObject('aofEnabled', equals(parameters('persistence').type, 'aof'), 'rdbEnabled', equals(parameters('persistence').type, 'rdb'), 'aofFrequency', if(equals(parameters('persistence').type, 'aof'), parameters('persistence').frequency, null()), 'rdbFrequency', if(equals(parameters('persistence').type, 'rdb'), parameters('persistence').frequency, null())), null())]"
       },
@@ -492,7 +500,9 @@
     "database_accessPolicyAssignments": {
       "copy": {
         "name": "database_accessPolicyAssignments",
-        "count": "[length(coalesce(parameters('accessPolicyAssignments'), createArray()))]"
+        "count": "[length(coalesce(parameters('accessPolicyAssignments'), createArray()))]",
+        "mode": "serial",
+        "batchSize": 1
       },
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
@@ -504,7 +514,7 @@
         "mode": "Incremental",
         "parameters": {
           "name": {
-            "value": "[coalesce(parameters('accessPolicyAssignments'), createArray())[copyIndex()].name]"
+            "value": "[tryGet(coalesce(parameters('accessPolicyAssignments'), createArray())[copyIndex()], 'name')]"
           },
           "clusterName": {
             "value": "[parameters('redisClusterName')]"
@@ -526,8 +536,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "15201669394209392511"
+              "version": "0.49.2.45890",
+              "templateHash": "13698660100516716290"
             },
             "name": "Azure Managed Redis Database Access Policy Assignment",
             "description": "This module deploys an access policy assignment for an Azure Managed Redis database."
@@ -537,7 +547,7 @@
               "type": "string",
               "nullable": true,
               "metadata": {
-                "description": "Optional. Name of the access policy assignment."
+                "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
               }
             },
             "userObjectId": {
@@ -573,19 +583,19 @@
             "redisCluster::database": {
               "existing": true,
               "type": "Microsoft.Cache/redisEnterprise/databases",
-              "apiVersion": "2025-07-01",
+              "apiVersion": "2026-09-01",
               "name": "[format('{0}/{1}', parameters('clusterName'), parameters('databaseName'))]"
             },
             "redisCluster": {
               "existing": true,
               "type": "Microsoft.Cache/redisEnterprise",
-              "apiVersion": "2025-07-01",
+              "apiVersion": "2026-09-01",
               "name": "[parameters('clusterName')]"
             },
             "accessPolicyAssignment": {
               "type": "Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments",
-              "apiVersion": "2025-07-01",
-              "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]",
+              "apiVersion": "2026-09-01",
+              "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]",
               "properties": {
                 "accessPolicyName": "[parameters('accessPolicyName')]",
                 "user": {
@@ -600,14 +610,14 @@
               "metadata": {
                 "description": "The name of the access policy assignment."
               },
-              "value": "[coalesce(parameters('name'), parameters('userObjectId'))]"
+              "value": "[coalesce(parameters('name'), replace(parameters('userObjectId'), '-', ''))]"
             },
             "resourceId": {
               "type": "string",
               "metadata": {
                 "description": "The resource ID of the access policy assignment."
               },
-              "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]"
+              "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]"
             },
             "resourceGroupName": {
               "type": "string",
@@ -680,7 +690,7 @@
       "metadata": {
         "description": "The primary access key."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2025-07-01').primaryKey, null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2026-09-01').primaryKey, null())]"
     },
     "primaryConnectionString": {
       "type": "securestring",
@@ -688,7 +698,7 @@
       "metadata": {
         "description": "The primary connection string."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2025-07-01').primaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2026-09-01').primaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
     },
     "primaryStackExchangeRedisConnectionString": {
       "type": "securestring",
@@ -696,7 +706,7 @@
       "metadata": {
         "description": "The primary StackExchange.Redis connection string."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2025-07-01').primaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2026-09-01').primaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
     },
     "secondaryAccessKey": {
       "type": "securestring",
@@ -704,7 +714,7 @@
       "metadata": {
         "description": "The secondary access key."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2025-07-01').secondaryKey, null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2026-09-01').secondaryKey, null())]"
     },
     "secondaryConnectionString": {
       "type": "securestring",
@@ -712,7 +722,7 @@
       "metadata": {
         "description": "The secondary connection string."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2025-07-01').secondaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2026-09-01').secondaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
     },
     "secondaryStackExchangeRedisConnectionString": {
       "type": "securestring",
@@ -720,7 +730,7 @@
       "metadata": {
         "description": "The secondary StackExchange.Redis connection string."
       },
-      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2025-07-01').secondaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
+      "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2026-09-01').secondaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
     }
   }
 }

@@ -1,0 +1,21 @@
+{
+  "version": "1",
+  "location": "australiaeast",
+  "controlResourceGroupName": "rg-avm-ci-azure-local-control",
+  "foundationResourceGroupName": "rg-avm-ci-azure-local-foundation",
+  "imageResourceGroupName": "rg-avm-ci-azure-local-image",
+  "stagingResourceGroupName": "rg-avm-ci-azure-local-image-build",
+  "galleryName": "galavmciazurelocal",
+  "imageDefinitionName": "hci-host-image",
+  "imageVersion": "26.8.0",
+  "hciVhdxDownloadUri": "https://azlocalvhds.blob.core.windows.net/images/AzLocal2608.vhdx",
+  "hciVhdxSha256": "cd670067f6b07dea2d1a4e7219bf00492de2591557a754a9ed0f13f0b01bfdc5",
+  "imageTemplateName": "hci-host-image-builder",
+  "imageBuilderIdentityName": "id-avm-ci-azure-local-image-builder",
+  "clusterName": "avm-ci-azlocal",
+  "customLocationName": "avm-ci-azure-local-location",
+  "logicalNetworkName": "avm-ci-azure-local-network",
+  "deploymentName": "avm-ci-azure-local-foundation-v1",
+  "imageTimeoutMinutes": 570,
+  "foundationTimeoutMinutes": 660
+}

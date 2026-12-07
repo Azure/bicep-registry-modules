@@ -1881,7 +1881,7 @@ param vpnType = 'RouteBased'
 
 ### Example 12: _P2S Entra ID and Certificate Authentication_
 
-This instance deploys the module with Point-to-Site VPN configured for both Entra ID and certificate authentication.
+This instance deploys Point-to-Site VPN with Entra ID and certificate authentication, combining the legacy root input with a signed intermediate in the certificate array.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/p2sEntraCertificate]
 
@@ -1902,7 +1902,13 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
     virtualNetworkResourceId: '<virtualNetworkResourceId>'
     // Non-required parameters
     clientRevokedCertThumbprint: '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
-    clientRootCertData: 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
+    clientRootCertData: '<clientRootCertData>'
+    clientRootCertificates: [
+      {
+        name: 'IntermediateCert1'
+        publicCertData: '<publicCertData>'
+      }
+    ]
     skuName: 'VpnGw2AZ'
     vpnClientAadConfiguration: {
       aadAudience: '11111111-1234-4321-1234-111111111111'
@@ -1954,7 +1960,15 @@ module virtualNetworkGateway 'br/public:avm/res/network/virtual-network-gateway:
       "value": "1f24c630cda418ef2069ffad4fdd5f463a1b69aa"
     },
     "clientRootCertData": {
-      "value": "MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f"
+      "value": "<clientRootCertData>"
+    },
+    "clientRootCertificates": {
+      "value": [
+        {
+          "name": "IntermediateCert1",
+          "publicCertData": "<publicCertData>"
+        }
+      ]
     },
     "skuName": {
       "value": "VpnGw2AZ"
@@ -2004,7 +2018,13 @@ param name = 'nvgp2sec001'
 param virtualNetworkResourceId = '<virtualNetworkResourceId>'
 // Non-required parameters
 param clientRevokedCertThumbprint = '1f24c630cda418ef2069ffad4fdd5f463a1b69aa'
-param clientRootCertData = 'MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4GA1UECxMXR4xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb8JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMDkwMzE4MTAwMDAwWhcNMjkwMzE4MTAwMDAwWjBMMSAwHgYDVQQLExdHbG9iYWxTaWduIFJvb3QgQ0EgLSBSMzETMBEGA1UEChMKR2xvYmFsU2lnbjETMBEGA1UEAxMKR2xvYmFsU2lnbjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwldpB5BngiFvXAg7aEyiie/QV2EcWtiHL8RgJDx7KKnQRfJMsuS+FggkbhUqsMgUdwbN1k0ev1LKMPgj0MK66X17YUhhB5uzsTgHeMCOFJ0mpiLx9e+pZo34knlTifBtc+ycsmWQ1z3rDI6SYOgxXG71uL0gRgykmmKPZpO/bLyCiR5Z2KYVc3rHQU3HTgOu5yLy6c+9C7v/U9AOEGM+iCK65TpjoWc4zdQQ4gOsC0p6Hpsk+QLjJg6VfLuQSSaGjlOCZgdbKfd/+RFO+uIEn8rUAVSNECMWEZXriX7613t2Saer9fwRPvm2L7DWzgVGkWqQPabumDk3F2xmmFghcCAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFI/wS3+oLkUkrk1Q+mOai97i3Ru8MA0GCSqGSIb3DQEBCwUAA4IBAQBLQNvAUKr+yAzv95ZURUm7lgAJQayzE4aGKAczymvmdLm6AC2upArT9fHxD4q/c2dKg8dEe3jgr25sbwMpjjM5RcOO5LlXbKr8EpbsU8Yt5CRsuZRj+9xTaGdWPoO4zzUhw8lo/s7awlOqzJCK6fBdRoyV3XpYKBovHd7NADdBj+1EbddTKJd+82cEHhXXipa0095MJ6RMG3NzdvQXmcIfeg7jLQitChws/zyrVQ4PkX4268NXSb7hLi18YIvDQVETI53O9zJrlAGomecsMx86OyXShkDOOyyGeMlhLxS67ttVb9+E7gUJTb0o2HLO02JQZR7rkpeDMdmztcpHWD8f'
+param clientRootCertData = '<clientRootCertData>'
+param clientRootCertificates = [
+  {
+    name: 'IntermediateCert1'
+    publicCertData: '<publicCertData>'
+  }
+]
 param skuName = 'VpnGw2AZ'
 param vpnClientAadConfiguration = {
   aadAudience: '11111111-1234-4321-1234-111111111111'
@@ -2550,8 +2570,9 @@ param vpnType = 'RouteBased'
 | [`autoScaleConfiguration`](#parameter-autoscaleconfiguration) | object | Autoscale configuration for virtual network gateway. Only applicable for certain SKUs. |
 | [`clientRevokedCertThumbprint`](#parameter-clientrevokedcertthumbprint) | string | Thumbprint of the revoked certificate. This would revoke VPN client certificates matching this thumbprint from connecting to the VNet. |
 | [`clientRootCertData`](#parameter-clientrootcertdata) | string | Client root certificate data used to authenticate VPN clients. Can be combined with vpnClientAadConfiguration to support both certificate and Entra ID authentication. |
+| [`clientRootCertificates`](#parameter-clientrootcertificates) | array | Additional VPN client root or intermediate certificates. Names must be unique and must not be RootCert1 when clientRootCertData is set. |
 | [`customRoutes`](#parameter-customroutes) | object | The reference to the address space resource which represents the custom routes address space specified by the customer for virtual network gateway and VpnClient. This is used to specify custom routes for Point-to-Site VPN clients. |
-| [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. |
+| [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured. |
 | [`disableIPSecReplayProtection`](#parameter-disableipsecreplayprotection) | bool | disableIPSecReplayProtection flag. Used for VPN Gateways. |
 | [`domainNameLabel`](#parameter-domainnamelabel) | array | DNS name(s) of the Public IP resource(s). If you enabled Active-Active mode, you need to provide 2 DNS names, if you want to use this feature. A region specific suffix will be appended to it, e.g.: your-DNS-name.westeurope.cloudapp.azure.com. |
 | [`domainNameLabelScope`](#parameter-domainnamelabelscope) | string | The domain name label scope for the Public IP DNS settings. This property is a preview feature and not available in all regions. If not specified, the property is omitted from the Public IP deployment. |
@@ -2574,6 +2595,8 @@ param vpnType = 'RouteBased'
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
 | [`skuName`](#parameter-skuname) | string | The SKU of the Gateway. |
 | [`tags`](#parameter-tags) | object | Tags of the resource. |
+| [`virtualNetworkGatewayPolicyGroups`](#parameter-virtualnetworkgatewaypolicygroups) | array | The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`. |
+| [`vngClientConnectionConfigurations`](#parameter-vngclientconnectionconfigurations) | array | The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`. |
 | [`vpnClientAadConfiguration`](#parameter-vpnclientaadconfiguration) | object | Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication. |
 | [`vpnClientAddressPoolPrefix`](#parameter-vpnclientaddresspoolprefix) | string | The IP address range from which VPN clients will receive an IP address when connected. Range specified must not overlap with on-premise network. |
 | [`vpnGatewayGeneration`](#parameter-vpngatewaygeneration) | string | The generation for this VirtualNetworkGateway. Must be None if virtualNetworkGatewayType is not VPN. |
@@ -2915,6 +2938,35 @@ Client root certificate data used to authenticate VPN clients. Can be combined w
 - Type: string
 - Default: `''`
 
+### Parameter: `clientRootCertificates`
+
+Additional VPN client root or intermediate certificates. Names must be unique and must not be RootCert1 when clientRootCertData is set.
+
+- Required: No
+- Type: array
+- Default: `[]`
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-clientrootcertificatesname) | string | The name of the VPN client root certificate. |
+| [`publicCertData`](#parameter-clientrootcertificatespubliccertdata) | string | The public certificate data of the VPN client root certificate. |
+
+### Parameter: `clientRootCertificates.name`
+
+The name of the VPN client root certificate.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `clientRootCertificates.publicCertData`
+
+The public certificate data of the VPN client root certificate.
+
+- Required: Yes
+- Type: string
+
 ### Parameter: `customRoutes`
 
 The reference to the address space resource which represents the custom routes address space specified by the customer for virtual network gateway and VpnClient. This is used to specify custom routes for Point-to-Site VPN clients.
@@ -2984,7 +3036,7 @@ Number of IP addresses to allocate.
 
 ### Parameter: `diagnosticSettings`
 
-The diagnostic settings of the service.
+The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured.
 
 - Required: No
 - Type: array
@@ -3783,6 +3835,86 @@ Tags of the resource.
 
 - Required: No
 - Type: object
+
+### Parameter: `virtualNetworkGatewayPolicyGroups`
+
+The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`isDefault`](#parameter-virtualnetworkgatewaypolicygroupsisdefault) | bool | Whether this is the default policy group. Exactly one policy group must be the default. |
+| [`name`](#parameter-virtualnetworkgatewaypolicygroupsname) | string | Name of the policy group. |
+| [`policyMembers`](#parameter-virtualnetworkgatewaypolicygroupspolicymembers) | array | The members of the policy group. |
+| [`priority`](#parameter-virtualnetworkgatewaypolicygroupspriority) | int | Priority of the policy group. Lower values are evaluated first. |
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.isDefault`
+
+Whether this is the default policy group. Exactly one policy group must be the default.
+
+- Required: Yes
+- Type: bool
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.name`
+
+Name of the policy group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.policyMembers`
+
+The members of the policy group.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `virtualNetworkGatewayPolicyGroups.priority`
+
+Priority of the policy group. Lower values are evaluated first.
+
+- Required: Yes
+- Type: int
+
+### Parameter: `vngClientConnectionConfigurations`
+
+The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-vngclientconnectionconfigurationsname) | string | Name of the client connection configuration. |
+| [`virtualNetworkGatewayPolicyGroupNames`](#parameter-vngclientconnectionconfigurationsvirtualnetworkgatewaypolicygroupnames) | array | The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool. |
+| [`vpnClientAddressPoolPrefixes`](#parameter-vngclientconnectionconfigurationsvpnclientaddresspoolprefixes) | array | The address prefixes from which VPN clients matching the referenced policy groups receive an IP address. |
+
+### Parameter: `vngClientConnectionConfigurations.name`
+
+Name of the client connection configuration.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `vngClientConnectionConfigurations.virtualNetworkGatewayPolicyGroupNames`
+
+The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `vngClientConnectionConfigurations.vpnClientAddressPoolPrefixes`
+
+The address prefixes from which VPN clients matching the referenced policy groups receive an IP address.
+
+- Required: Yes
+- Type: array
 
 ### Parameter: `vpnClientAadConfiguration`
 

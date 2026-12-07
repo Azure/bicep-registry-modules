@@ -215,7 +215,7 @@ param enableStorageProfileSnapshotController bool = false
 param supportPlan resourceInput<'Microsoft.ContainerService/managedClusters@2025-10-01'>.properties.supportPlan = 'KubernetesOfficial'
 
 import { diagnosticSettingFullType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
-@description('Optional. The diagnostic settings of the service.')
+@description('Optional. The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured.')
 param diagnosticSettings diagnosticSettingFullType[]?
 
 @description('Optional. Specifies whether the OMS agent is enabled.')
@@ -383,9 +383,11 @@ var formattedRoleAssignments = [
 // Dependencies //
 // ============ //
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
-resource avmTelemetry 'Microsoft.Resources/deployments@2024-03-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.containerservice-managedcluster.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -418,14 +420,19 @@ resource managedCluster 'Microsoft.ContainerService/managedClusters@2025-10-01' 
   properties: {
     agentPoolProfiles: map(primaryAgentPoolProfiles, profile => {
       name: profile.name
-      count: profile.?count ?? 1
-      availabilityZones: map(profile.?availabilityZones ?? [1, 2, 3], zone => '${zone}')
+      // count and vmSize cannot be set for the 'VirtualMachines' agent pool type; node sizing/scaling is defined via virtualMachinesProfile.
+      count: profile.?type == 'VirtualMachines' ? null : (profile.?count ?? 1)
+      // availabilityZones can only be set for the 'VirtualMachineScaleSets' agent pool type; omit it for 'VirtualMachines'.
+      availabilityZones: profile.?type == 'VirtualMachines'
+        ? null
+        : map(profile.?availabilityZones ?? [1, 2, 3], zone => '${zone}')
       creationData: !empty(profile.?sourceResourceId)
         ? {
             sourceResourceId: profile.?sourceResourceId
           }
         : null
-      enableAutoScaling: profile.?enableAutoScaling ?? false
+      // EnableAutoScaling, minCount and maxCount are VMSS-specific and cannot be set for the 'VirtualMachines' agent pool type.
+      enableAutoScaling: profile.?type == 'VirtualMachines' ? null : (profile.?enableAutoScaling ?? false)
       enableEncryptionAtHost: profile.?enableEncryptionAtHost ?? false
       enableFIPS: profile.?enableFIPS ?? false
       enableNodePublicIP: profile.?enableNodePublicIP ?? false
@@ -439,10 +446,10 @@ resource managedCluster 'Microsoft.ContainerService/managedClusters@2025-10-01' 
       kubeletDiskType: profile.?kubeletDiskType
       linuxOSConfig: profile.?linuxOSConfig
       localDNSProfile: profile.?localDNSProfile
-      maxCount: profile.?maxCount
+      maxCount: profile.?type == 'VirtualMachines' ? null : profile.?maxCount
       maxPods: profile.?maxPods
       messageOfTheDay: profile.?messageOfTheDay
-      minCount: profile.?minCount
+      minCount: profile.?type == 'VirtualMachines' ? null : profile.?minCount
       mode: profile.?mode
       networkProfile: profile.?networkProfile
       nodeLabels: profile.?nodeLabels
@@ -466,7 +473,7 @@ resource managedCluster 'Microsoft.ContainerService/managedClusters@2025-10-01' 
       type: profile.?type
       upgradeSettings: profile.?upgradeSettings
       virtualMachinesProfile: profile.?virtualMachinesProfile
-      vmSize: profile.?vmSize ?? 'Standard_D2s_v3'
+      vmSize: profile.?type == 'VirtualMachines' ? null : (profile.?vmSize ?? 'Standard_D2s_v3')
       vnetSubnetID: profile.?vnetSubnetResourceId
       windowsProfile: profile.?windowsProfile
       workloadRuntime: profile.?workloadRuntime
@@ -713,7 +720,7 @@ module managedCluster_agentPools 'agent-pool/main.bicep' = [
   }
 ]
 
-module managedCluster_extension 'br/public:avm/res/kubernetes-configuration/extension:0.3.8' = if (!empty(fluxExtension)) {
+module managedCluster_extension 'br/public:avm/res/kubernetes-configuration/extension:0.4.0' = if (!empty(fluxExtension)) {
   name: '${uniqueString(deployment().name, location)}-ManagedCluster-FluxExtension'
   params: {
     clusterName: managedCluster.name
@@ -742,6 +749,7 @@ resource managedCluster_lock 'Microsoft.Authorization/locks@2020-05-01' = if (!e
   scope: managedCluster
 }
 
+#disable-next-line use-recent-api-versions
 resource managedCluster_diagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = [
   for (diagnosticSetting, index) in (diagnosticSettings ?? []): {
     name: diagnosticSetting.?name ?? '${name}-diagnosticSettings'
@@ -751,14 +759,18 @@ resource managedCluster_diagnosticSettings 'Microsoft.Insights/diagnosticSetting
       eventHubAuthorizationRuleId: diagnosticSetting.?eventHubAuthorizationRuleResourceId
       eventHubName: diagnosticSetting.?eventHubName
       metrics: [
-        for group in (diagnosticSetting.?metricCategories ?? [{ category: 'AllMetrics' }]): {
+        for group in (diagnosticSetting.?metricCategories ?? (empty(diagnosticSetting.?logCategoriesAndGroups)
+          ? [{ category: 'AllMetrics' }]
+          : [])): {
           category: group.category
           enabled: group.?enabled ?? true
           timeGrain: null
         }
       ]
       logs: [
-        for group in (diagnosticSetting.?logCategoriesAndGroups ?? [{ categoryGroup: 'allLogs' }]): {
+        for group in (diagnosticSetting.?logCategoriesAndGroups ?? (empty(diagnosticSetting.?metricCategories)
+          ? [{ categoryGroup: 'allLogs' }]
+          : [])): {
           categoryGroup: group.?categoryGroup
           category: group.?category
           enabled: group.?enabled ?? true
@@ -1025,7 +1037,7 @@ type agentPoolType = {
   tags: resourceInput<'Microsoft.ContainerService/managedClusters/agentPools@2025-10-01'>.tags?
 
   @description('Optional. The type of the agent pool.')
-  type: ('AvailabilitySet' | 'VirtualMachineScaleSets')?
+  type: ('AvailabilitySet' | 'VirtualMachineScaleSets' | 'VirtualMachines')?
 
   @description('Optional. Upgrade settings.')
   upgradeSettings: resourceInput<'Microsoft.ContainerService/managedClusters/agentPools@2025-10-01'>.properties.upgradeSettings?
@@ -1049,6 +1061,37 @@ type agentPoolType = {
   enableDefaultTelemetry: bool?
 }
 
+// Keep this aligned with extension:0.4.0; Bicep 0.49.2's ArmDeclarationToExpressionConverter crashes when re-exporting its imported `*: any` schema.
+@export()
+@description('The type of a Flux configuration.')
+type fluxConfigurationType = {
+  @description('Required. The namespace to which this configuration is installed to.')
+  namespace: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.namespace
+
+  @description('Required. Scope at which the configuration will be installed.')
+  scope: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.scope
+
+  @description('Optional. Parameters to reconcile to the Bucket source kind type.')
+  bucket: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.bucket?
+
+  @description('Optional. Key-value pairs of protected configuration settings for the configuration.')
+  @secure()
+  configurationProtectedSettings: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.configurationProtectedSettings?
+
+  @description('Optional. Parameters to reconcile to the GitRepository source kind type.')
+  gitRepository: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.gitRepository?
+
+  @description('Required. Kustomizations used to reconcile the artifact pulled by the source type on the cluster.')
+  kustomizations: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.kustomizations
+
+  @description('Optional. Whether this configuration should suspend its reconciliation of its kustomizations and sources.')
+  suspend: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.suspend?
+
+  @description('Optional. Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded.')
+  #disable-next-line no-explicit-any // Keep accepting provider fields that this module does not forward.
+  *: any
+}
+
 @export()
 @description('The type for an extension.')
 type extensionType = {
@@ -1065,6 +1108,7 @@ type extensionType = {
   releaseTrain: string?
 
   @description('Optional. The configuration protected settings of the extension.')
+  @secure()
   configurationProtectedSettings: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties.configurationProtectedSettings?
 
   @description('Optional. The configuration settings of the extension.')
@@ -1074,7 +1118,7 @@ type extensionType = {
   version: string?
 
   @description('Optional. The flux configurations of the extension.')
-  fluxConfigurations: resourceInput<'Microsoft.KubernetesConfiguration/fluxConfigurations@2025-04-01'>.properties[]?
+  fluxConfigurations: fluxConfigurationType[]?
 }
 
 @export()

@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.43.1.21952",
-      "templateHash": "15057814777787607098"
+      "version": "0.48.1.52935",
+      "templateHash": "5279374896413125457"
     },
     "name": "Site App Settings",
     "description": "This module deploys a Site App Setting."
@@ -38,10 +38,10 @@
       }
     },
     "properties": {
-      "type": "object",
+      "type": "secureObject",
       "defaultValue": {},
       "metadata": {
-        "description": "Optional. The properties of the config. Note: This parameter is highly dependent on the config type, defined by its name."
+        "description": "Optional. The properties of the config. The shape depends on its name. The entire object is secure because config properties can contain secrets."
       }
     },
     "storageAccountUseIdentityAuthentication": {
@@ -73,7 +73,7 @@
       }
     },
     "currentAppSettings": {
-      "type": "object",
+      "type": "secureObject",
       "properties": {},
       "additionalProperties": {
         "type": "string",
@@ -83,16 +83,20 @@
       },
       "defaultValue": {},
       "metadata": {
-        "description": "Optional. The current app settings."
+        "description": "Optional. The current app settings. The entire object is secure because retained settings can contain secrets."
       }
     }
+  },
+  "variables": {
+    "$fxv#0": "46d3xbcp.res.f2fcf4e",
+    "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
   "resources": {
     "avmTelemetry": {
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
-      "name": "[format('46d3xbcp.res.web-siteconfig.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
       "properties": {
         "mode": "Incremental",
         "template": {

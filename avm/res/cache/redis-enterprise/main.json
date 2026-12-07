@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "10454120960154732683"
+      "version": "0.49.2.45890",
+      "templateHash": "20254212981112158"
     },
     "name": "Redis Enterprise and Azure Managed Redis",
     "description": "This module deploys a Redis Enterprise or Azure Managed Redis cache."
@@ -102,6 +102,13 @@
           "nullable": true,
           "metadata": {
             "description": "Optional. Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules)."
+          }
+        },
+        "notifyKeyspaceEvents": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/)."
           }
         },
         "port": {
@@ -230,7 +237,7 @@
       },
       "metadata": {
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -272,7 +279,7 @@
       },
       "metadata": {
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -313,7 +320,7 @@
       },
       "metadata": {
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -417,7 +424,7 @@
           "type": "string",
           "nullable": true,
           "metadata": {
-            "description": "Optional. Name of the access policy assignment."
+            "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
           }
         },
         "userObjectId": {
@@ -476,7 +483,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a customer-managed key. To be used if the resource type does not support auto-rotation of the customer-managed key.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -573,7 +580,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a diagnostic setting. To be used if only logs are supported by the resource provider.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -662,7 +669,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a diagnostic setting. To be used if only metrics are supported by the resource provider.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -724,7 +731,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a lock.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -745,7 +752,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a managed identity configuration. To be used if only user-assigned identities are supported by the resource provider.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -941,7 +948,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a private endpoint. To be used if the private endpoint's default service / groupId can be assumed (i.e., for services that only have one Private Endpoint type like 'vault' for key vault).",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -1016,7 +1023,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a role assignment.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     }
@@ -1067,7 +1074,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Cache/redisEnterprise@2025-07-01#properties/tags"
+          "source": "Microsoft.Cache/redisEnterprise@2026-09-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -1107,6 +1114,16 @@
       "metadata": {
         "description": "Optional. The minimum TLS version for the Redis cluster to support."
       }
+    },
+    "maintenanceConfiguration": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Cache/redisEnterprise@2026-09-01#properties/properties/properties/maintenanceConfiguration"
+        },
+        "description": "Optional. Custom maintenance windows for the cluster. Only supported on Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized. [Learn more](https://learn.microsoft.com/azure/redis/scheduled-maintenance)."
+      },
+      "nullable": true
     },
     "capacity": {
       "type": "int",
@@ -1250,11 +1267,13 @@
         "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))]"
       }
     ],
+    "$fxv#0": "46d3xbcp.res.09fcb89",
     "enableReferencedModulesTelemetry": false,
     "isAmr": "[or(or(or(startsWith(parameters('skuName'), 'Balanced'), startsWith(parameters('skuName'), 'ComputeOptimized')), startsWith(parameters('skuName'), 'FlashOptimized')), startsWith(parameters('skuName'), 'MemoryOptimized'))]",
     "isEnterprise": "[or(startsWith(parameters('skuName'), 'Enterprise'), startsWith(parameters('skuName'), 'EnterpriseFlash'))]",
-    "formattedUserAssignedIdentities": "[reduce(map(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createArray()), lambda('id', createObject(format('{0}', lambdaVariables('id')), createObject()))), createObject(), lambda('cur', 'next', union(lambdaVariables('cur'), lambdaVariables('next'))))]",
-    "identity": "[if(not(empty(parameters('managedIdentities'))), createObject('type', if(not(empty(variables('formattedUserAssignedIdentities'))), 'UserAssigned', 'None'), 'userAssignedIdentities', if(not(empty(variables('formattedUserAssignedIdentities'))), variables('formattedUserAssignedIdentities'), null())), null())]",
+    "formattedUserAssignedIdentities": "[reduce(map(union(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createArray()), if(not(empty(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId'))), createArray(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId')), createArray())), lambda('id', createObject(format('{0}', lambdaVariables('id')), createObject()))), createObject(), lambda('cur', 'next', union(lambdaVariables('cur'), lambdaVariables('next'))))]",
+    "identity": "[if(or(not(empty(parameters('managedIdentities'))), not(empty(variables('formattedUserAssignedIdentities')))), createObject('type', if(not(empty(variables('formattedUserAssignedIdentities'))), 'UserAssigned', 'None'), 'userAssignedIdentities', if(not(empty(variables('formattedUserAssignedIdentities'))), variables('formattedUserAssignedIdentities'), null())), null())]",
+    "isHSMManagedCMK": "[equals(tryGet(split(coalesce(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), ''), '/'), 7), 'managedHSMs')]",
     "builtInRoleNames": {
       "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
       "Owner": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8e3af657-a8ff-443c-a75c-2fe8c4bcb635')]",
@@ -1263,14 +1282,14 @@
       "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
       "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
     },
-    "isHSMManagedCMK": "[equals(tryGet(split(coalesce(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), ''), '/'), 7), 'managedHSMs')]"
+    "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
   "resources": {
     "cMKKeyVault::cMKKey": {
       "condition": "[and(and(not(empty(parameters('customerManagedKey'))), not(variables('isHSMManagedCMK'))), and(not(empty(parameters('customerManagedKey'))), not(variables('isHSMManagedCMK'))))]",
       "existing": true,
       "type": "Microsoft.KeyVault/vaults/keys",
-      "apiVersion": "2024-11-01",
+      "apiVersion": "2026-02-01",
       "subscriptionId": "[split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/')[2]]",
       "resourceGroup": "[split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/')[4]]",
       "name": "[format('{0}/{1}', last(split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/')), tryGet(parameters('customerManagedKey'), 'keyName'))]"
@@ -1279,7 +1298,7 @@
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
-      "name": "[format('46d3xbcp.res.cache-redisenterprise.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
       "properties": {
         "mode": "Incremental",
         "template": {
@@ -1299,7 +1318,7 @@
       "condition": "[and(not(empty(parameters('customerManagedKey'))), not(variables('isHSMManagedCMK')))]",
       "existing": true,
       "type": "Microsoft.KeyVault/vaults",
-      "apiVersion": "2024-11-01",
+      "apiVersion": "2026-02-01",
       "subscriptionId": "[split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/')[2]]",
       "resourceGroup": "[split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/')[4]]",
       "name": "[last(split(tryGet(parameters('customerManagedKey'), 'keyVaultResourceId'), '/'))]"
@@ -1315,7 +1334,7 @@
     },
     "redisCluster": {
       "type": "Microsoft.Cache/redisEnterprise",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-09-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -1323,6 +1342,7 @@
       "properties": {
         "encryption": "[if(not(empty(parameters('customerManagedKey'))), createObject('customerManagedKeyEncryption', createObject('keyEncryptionKeyIdentity', if(not(empty(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId'))), createObject('identityType', 'userAssignedIdentity', 'userAssignedIdentityResourceId', extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', split(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId'), '/')[2], split(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId'), '/')[4]), 'Microsoft.ManagedIdentity/userAssignedIdentities', last(split(tryGet(parameters('customerManagedKey'), 'userAssignedIdentityResourceId'), '/')))), null()), 'keyEncryptionKeyUrl', if(not(empty(tryGet(parameters('customerManagedKey'), 'keyVersion'))), if(not(variables('isHSMManagedCMK')), format('{0}/{1}', reference('cMKKeyVault::cMKKey').keyUri, parameters('customerManagedKey').keyVersion), format('https://{0}.managedhsm.azure.net/keys/{1}/{2}', last(split(parameters('customerManagedKey').keyVaultResourceId, '/')), parameters('customerManagedKey').keyName, parameters('customerManagedKey').keyVersion)), if(not(variables('isHSMManagedCMK')), reference('cMKKeyVault::cMKKey').keyUriWithVersion, fail('Managed HSM CMK encryption requires specifying the ''keyVersion''.'))))), null())]",
         "highAvailability": "[if(variables('isAmr'), parameters('highAvailability'), null())]",
+        "maintenanceConfiguration": "[parameters('maintenanceConfiguration')]",
         "minimumTlsVersion": "[parameters('minimumTlsVersion')]",
         "publicNetworkAccess": "[if(not(empty(parameters('publicNetworkAccess'))), parameters('publicNetworkAccess'), if(not(empty(coalesce(parameters('privateEndpoints'), createArray()))), 'Disabled', 'Enabled'))]"
       },
@@ -1439,6 +1459,9 @@
           "modules": {
             "value": "[tryGet(parameters('database'), 'modules')]"
           },
+          "notifyKeyspaceEvents": {
+            "value": "[tryGet(parameters('database'), 'notifyKeyspaceEvents')]"
+          },
           "port": {
             "value": "[tryGet(parameters('database'), 'port')]"
           },
@@ -1456,8 +1479,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "9492572042805684235"
+              "version": "0.49.2.45890",
+              "templateHash": "9055789281123179105"
             },
             "name": "Redis database",
             "description": "This module deploys a Redis database in a Redis Enterprise or Azure Managed Redis cluster."
@@ -1625,7 +1648,7 @@
                   "type": "string",
                   "nullable": true,
                   "metadata": {
-                    "description": "Optional. Name of the access policy assignment."
+                    "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
                   }
                 },
                 "userObjectId": {
@@ -1742,7 +1765,7 @@
               "metadata": {
                 "description": "An AVM-aligned type for a diagnostic setting. To be used if only logs are supported by the resource provider.",
                 "__bicep_imported_from!": {
-                  "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.1"
+                  "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
                 }
               }
             }
@@ -1843,6 +1866,13 @@
                 "description": "Optional. Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules)."
               }
             },
+            "notifyKeyspaceEvents": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/)."
+              }
+            },
             "port": {
               "type": "int",
               "defaultValue": 10000,
@@ -1886,21 +1916,22 @@
             "redisCluster": {
               "existing": true,
               "type": "Microsoft.Cache/redisEnterprise",
-              "apiVersion": "2025-07-01",
+              "apiVersion": "2026-09-01",
               "name": "[parameters('redisClusterName')]"
             },
             "redisDatabase": {
               "type": "Microsoft.Cache/redisEnterprise/databases",
-              "apiVersion": "2025-07-01",
+              "apiVersion": "2026-09-01",
               "name": "[format('{0}/{1}', parameters('redisClusterName'), parameters('name'))]",
               "properties": {
-                "accessKeysAuthentication": "[if(or(or(or(startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'Balanced'), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'ComputeOptimized')), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'FlashOptimized')), startsWith(reference('redisCluster', '2025-07-01', 'full').sku.name, 'MemoryOptimized')), parameters('accessKeysAuthentication'), null())]",
+                "accessKeysAuthentication": "[if(or(or(or(startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'Balanced'), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'ComputeOptimized')), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'FlashOptimized')), startsWith(reference('redisCluster', '2026-09-01', 'full').sku.name, 'MemoryOptimized')), parameters('accessKeysAuthentication'), null())]",
                 "clientProtocol": "[parameters('clientProtocol')]",
                 "clusteringPolicy": "[parameters('clusteringPolicy')]",
                 "deferUpgrade": "[parameters('deferUpgrade')]",
                 "evictionPolicy": "[parameters('evictionPolicy')]",
                 "geoReplication": "[if(not(empty(parameters('geoReplication'))), parameters('geoReplication'), null())]",
                 "modules": "[parameters('modules')]",
+                "notifyKeyspaceEvents": "[parameters('notifyKeyspaceEvents')]",
                 "port": "[parameters('port')]",
                 "persistence": "[if(not(equals(parameters('persistence').type, 'disabled')), createObject('aofEnabled', equals(parameters('persistence').type, 'aof'), 'rdbEnabled', equals(parameters('persistence').type, 'rdb'), 'aofFrequency', if(equals(parameters('persistence').type, 'aof'), parameters('persistence').frequency, null()), 'rdbFrequency', if(equals(parameters('persistence').type, 'rdb'), parameters('persistence').frequency, null())), null())]"
               },
@@ -1943,7 +1974,9 @@
             "database_accessPolicyAssignments": {
               "copy": {
                 "name": "database_accessPolicyAssignments",
-                "count": "[length(coalesce(parameters('accessPolicyAssignments'), createArray()))]"
+                "count": "[length(coalesce(parameters('accessPolicyAssignments'), createArray()))]",
+                "mode": "serial",
+                "batchSize": 1
               },
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
@@ -1955,7 +1988,7 @@
                 "mode": "Incremental",
                 "parameters": {
                   "name": {
-                    "value": "[coalesce(parameters('accessPolicyAssignments'), createArray())[copyIndex()].name]"
+                    "value": "[tryGet(coalesce(parameters('accessPolicyAssignments'), createArray())[copyIndex()], 'name')]"
                   },
                   "clusterName": {
                     "value": "[parameters('redisClusterName')]"
@@ -1977,8 +2010,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.41.2.15936",
-                      "templateHash": "15201669394209392511"
+                      "version": "0.49.2.45890",
+                      "templateHash": "13698660100516716290"
                     },
                     "name": "Azure Managed Redis Database Access Policy Assignment",
                     "description": "This module deploys an access policy assignment for an Azure Managed Redis database."
@@ -1988,7 +2021,7 @@
                       "type": "string",
                       "nullable": true,
                       "metadata": {
-                        "description": "Optional. Name of the access policy assignment."
+                        "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
                       }
                     },
                     "userObjectId": {
@@ -2024,19 +2057,19 @@
                     "redisCluster::database": {
                       "existing": true,
                       "type": "Microsoft.Cache/redisEnterprise/databases",
-                      "apiVersion": "2025-07-01",
+                      "apiVersion": "2026-09-01",
                       "name": "[format('{0}/{1}', parameters('clusterName'), parameters('databaseName'))]"
                     },
                     "redisCluster": {
                       "existing": true,
                       "type": "Microsoft.Cache/redisEnterprise",
-                      "apiVersion": "2025-07-01",
+                      "apiVersion": "2026-09-01",
                       "name": "[parameters('clusterName')]"
                     },
                     "accessPolicyAssignment": {
                       "type": "Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments",
-                      "apiVersion": "2025-07-01",
-                      "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]",
+                      "apiVersion": "2026-09-01",
+                      "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]",
                       "properties": {
                         "accessPolicyName": "[parameters('accessPolicyName')]",
                         "user": {
@@ -2051,14 +2084,14 @@
                       "metadata": {
                         "description": "The name of the access policy assignment."
                       },
-                      "value": "[coalesce(parameters('name'), parameters('userObjectId'))]"
+                      "value": "[coalesce(parameters('name'), replace(parameters('userObjectId'), '-', ''))]"
                     },
                     "resourceId": {
                       "type": "string",
                       "metadata": {
                         "description": "The resource ID of the access policy assignment."
                       },
-                      "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]"
+                      "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]"
                     },
                     "resourceGroupName": {
                       "type": "string",
@@ -2131,7 +2164,7 @@
               "metadata": {
                 "description": "The primary access key."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2025-07-01').primaryKey, null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2026-09-01').primaryKey, null())]"
             },
             "primaryConnectionString": {
               "type": "securestring",
@@ -2139,7 +2172,7 @@
               "metadata": {
                 "description": "The primary connection string."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2025-07-01').primaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2026-09-01').primaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
             },
             "primaryStackExchangeRedisConnectionString": {
               "type": "securestring",
@@ -2147,7 +2180,7 @@
               "metadata": {
                 "description": "The primary StackExchange.Redis connection string."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2025-07-01').primaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2026-09-01').primaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
             },
             "secondaryAccessKey": {
               "type": "securestring",
@@ -2155,7 +2188,7 @@
               "metadata": {
                 "description": "The secondary access key."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2025-07-01').secondaryKey, null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), listKeys('redisDatabase', '2026-09-01').secondaryKey, null())]"
             },
             "secondaryConnectionString": {
               "type": "securestring",
@@ -2163,7 +2196,7 @@
               "metadata": {
                 "description": "The secondary connection string."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2025-07-01').secondaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1}@{2}:{3}', if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'redis://', 'rediss://'), listKeys('redisDatabase', '2026-09-01').secondaryKey, reference('redisCluster').hostName, reference('redisDatabase').port), null())]"
             },
             "secondaryStackExchangeRedisConnectionString": {
               "type": "securestring",
@@ -2171,7 +2204,7 @@
               "metadata": {
                 "description": "The secondary StackExchange.Redis connection string."
               },
-              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2025-07-01').secondaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
+              "value": "[if(equals(parameters('accessKeysAuthentication'), 'Enabled'), format('{0}:{1},password={2},ssl={3},abortConnect=False', reference('redisCluster').hostName, reference('redisDatabase').port, listKeys('redisDatabase', '2026-09-01').secondaryKey, if(equals(reference('redisDatabase').clientProtocol, 'Plaintext'), 'False', 'True')), null())]"
             }
           }
         }
@@ -2242,8 +2275,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "18436885663402767850"
+              "version": "0.49.2.45890",
+              "templateHash": "10317062991137536193"
             },
             "name": "Private Endpoints",
             "description": "This module deploys a Private Endpoint."
@@ -2548,6 +2581,7 @@
                 "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))]"
               }
             ],
+            "$fxv#0": "46d3xbcp.res.37002dc",
             "builtInRoleNames": {
               "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
               "DNS Resolver Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '0f2ebee7-ffd4-4fc0-b3b7-664099fdad5d')]",
@@ -2559,14 +2593,16 @@
               "Private DNS Zone Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b12aa53e-6015-4669-85d0-8515ebb3ae7f')]",
               "Reader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')]",
               "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]"
-            }
+            },
+            "enableReferencedModulesTelemetry": false,
+            "telemetryIdPrefix": "[variables('$fxv#0')]"
           },
           "resources": {
             "avmTelemetry": {
               "condition": "[parameters('enableTelemetry')]",
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
-              "name": "[format('46d3xbcp.res.network-privateendpoint.{0}.{1}', replace('0.12.0', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
+              "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('0.12.2', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
               "properties": {
                 "mode": "Incremental",
                 "template": {
@@ -2664,6 +2700,9 @@
                   },
                   "privateDnsZoneConfigs": {
                     "value": "[parameters('privateDnsZoneGroup').privateDnsZoneGroupConfigs]"
+                  },
+                  "enableTelemetry": {
+                    "value": "[variables('enableReferencedModulesTelemetry')]"
                   }
                 },
                 "template": {
@@ -2673,8 +2712,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.41.2.15936",
-                      "templateHash": "9935179114830442414"
+                      "version": "0.49.2.45890",
+                      "templateHash": "16920289114554454590"
                     },
                     "name": "Private Endpoint Private DNS Zone Groups",
                     "description": "This module deploys a Private Endpoint Private DNS Zone Group."
@@ -2727,7 +2766,18 @@
                       "metadata": {
                         "description": "Optional. The name of the private DNS zone group."
                       }
+                    },
+                    "enableTelemetry": {
+                      "type": "bool",
+                      "defaultValue": true,
+                      "metadata": {
+                        "description": "Optional. Enable/Disable usage telemetry for module."
+                      }
                     }
+                  },
+                  "variables": {
+                    "$fxv#0": "46d3xbcp.res.df88b8c",
+                    "telemetryIdPrefix": "[variables('$fxv#0')]"
                   },
                   "resources": {
                     "privateEndpoint": {
@@ -2735,6 +2785,26 @@
                       "type": "Microsoft.Network/privateEndpoints",
                       "apiVersion": "2025-05-01",
                       "name": "[parameters('privateEndpointName')]"
+                    },
+                    "avmTelemetry": {
+                      "condition": "[parameters('enableTelemetry')]",
+                      "type": "Microsoft.Resources/deployments",
+                      "apiVersion": "2025-04-01",
+                      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+                      "properties": {
+                        "mode": "Incremental",
+                        "template": {
+                          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                          "contentVersion": "1.0.0.0",
+                          "resources": [],
+                          "outputs": {
+                            "telemetry": {
+                              "type": "String",
+                              "value": "For more information, see https://aka.ms/avm/TelemetryInfo"
+                            }
+                          }
+                        }
+                      }
                     },
                     "privateDnsZoneGroup": {
                       "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
@@ -2914,7 +2984,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('redisCluster', '2025-07-01', 'full').location]"
+      "value": "[reference('redisCluster', '2026-09-01', 'full').location]"
     },
     "privateEndpoints": {
       "type": "array",
