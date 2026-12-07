@@ -1,32 +1,30 @@
-targetScope = 'tenant'
-
-@description('Required. The root management group resource ID where the subscriptions will be placed.')
-@secure()
-param rootManagementGroupResourceId string
+targetScope = 'managementGroup'
 
 @description('Required. The scope of the subscription billing.')
 @secure()
 param subscriptionBillingScope string
 
 resource managementGroup 'Microsoft.Management/managementGroups@2023-04-01' = {
-  name: 'test-mgmt-group'
+  scope: tenant()
+  name: 'subpl-${uniqueString(deployment().name)}-enabled'
   properties: {
     displayName: 'Test Management Group'
     details: {
       parent: {
-        id: rootManagementGroupResourceId
+        id: managementGroup().id
       }
     }
   }
 }
 
 resource managementGroup2 'Microsoft.Management/managementGroups@2023-04-01' = {
-  name: 'test-mgmt-group-2'
+  scope: tenant()
+  name: 'subpl-${uniqueString(deployment().name)}-disabled'
   properties: {
     displayName: 'Test Management Group'
     details: {
       parent: {
-        id: rootManagementGroupResourceId
+        id: managementGroup().id
       }
     }
   }
@@ -34,12 +32,13 @@ resource managementGroup2 'Microsoft.Management/managementGroups@2023-04-01' = {
 
 module subVending 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
   name: 'subVendingDeployment'
-  scope: managementGroup
   params: {
     subscriptionAliasEnabled: true
-    subscriptionAliasName: 'AVMSubPlacementSub'
+    subscriptionAliasName: 'subpl-${uniqueString(deployment().name)}'
     subscriptionBillingScope: subscriptionBillingScope
-    subscriptionDisplayName: 'AVMSubPlacementSub'
+    subscriptionDisplayName: 'subpl-${uniqueString(deployment().name)}'
+    subscriptionManagementGroupAssociationEnabled: true
+    subscriptionManagementGroupId: managementGroup().name
 
     subscriptionTags: {
       avmTest: 'true'

@@ -1,17 +1,13 @@
 metadata name = 'Using only defaults.'
 metadata description = 'This instance deploys the module with the minimum set of required parameters.'
 
-targetScope = 'tenant'
+targetScope = 'managementGroup'
 
 @description('Optional. A token to inject into the name of each resource.')
 param namePrefix string = '#_namePrefix_#'
 
 @description('Optional. A short identifier for the kind of deployment. Should be kept short to not run into resource-name length-constraints.')
 param serviceShort string = 'subplmin'
-
-@description('Required. The root management group resource ID where the subscriptions will be placed. This value is tenant-specific and must be stored in the CI Key Vault in a secret named \'CI-RootManagementGroupResourceId\'.')
-@secure()
-param rootManagementGroupResourceId string = ''
 
 @description('Required. The scope of the subscription billing. This value is tenant-specific and must be stored in the CI Key Vault in a secret named \'CI-SubscriptionBillingScope\'.')
 @secure()
@@ -23,10 +19,8 @@ param subscriptionBillingScope string = ''
 
 module dependencies './dependencies.bicep' = {
   name: '${uniqueString(deployment().name, namePrefix)}-dependencies-${serviceShort}'
-  scope: tenant()
   params: {
     subscriptionBillingScope: subscriptionBillingScope
-    rootManagementGroupResourceId: rootManagementGroupResourceId
   }
 }
 
@@ -36,6 +30,7 @@ module dependencies './dependencies.bicep' = {
 
 module testDeployment '../../../main.bicep' = {
   name: '${uniqueString(deployment().name, namePrefix)}-test-${serviceShort}'
+  scope: tenant()
   params: {
     parSubscriptionPlacement: [
       {
@@ -44,7 +39,6 @@ module testDeployment '../../../main.bicep' = {
           dependencies.outputs.subVendingSubscriptionId
           ''
         ]
-        disableSubscriptionPlacement: false
       }
       {
         managementGroupId: dependencies.outputs.managementGroupName2
