@@ -11,7 +11,7 @@ resource managementGroup 'Microsoft.Management/managementGroups@2023-04-01' = {
     displayName: 'Test Management Group'
     details: {
       parent: {
-        id: managementGroup().id
+        id: az.managementGroup().id
       }
     }
   }
@@ -24,7 +24,7 @@ resource managementGroup2 'Microsoft.Management/managementGroups@2023-04-01' = {
     displayName: 'Test Management Group'
     details: {
       parent: {
-        id: managementGroup().id
+        id: az.managementGroup().id
       }
     }
   }
@@ -38,7 +38,7 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
     subscriptionBillingScope: subscriptionBillingScope
     subscriptionDisplayName: 'subpl-${uniqueString(deployment().name)}'
     subscriptionManagementGroupAssociationEnabled: true
-    subscriptionManagementGroupId: managementGroup().name
+    subscriptionManagementGroupId: az.managementGroup().name
 
     subscriptionTags: {
       avmTest: 'true'
