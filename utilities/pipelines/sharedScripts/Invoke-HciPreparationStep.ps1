@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -95,6 +95,26 @@
             $status = Get-HciEnvironmentStatus -Context $context
             $failure = Get-HciFoundationFailureSummary -Context $context
             $status.FoundationDiagnostic = $failure
+            return $status
+        }
+        'RecoverLease' {
+            $registry = Get-HciEnvironmentRegistry -Context $context
+            $oldOwner = [string] $registry.tags['avm-active-owner']
+            if ($registry.tags['avm-state'] -cne 'Preparing' -or
+                $oldOwner -cnotmatch '^[a-f0-9]{64}$' -or
+                $registry.tags['avm-image-state'] -cne 'Ready' -or
+                $registry.tags['avm-foundation-state'] -cne 'Running') {
+                throw 'Lease recovery requires the exact Preparing environment with Ready image and recorded Running foundation state.'
+            }
+            $deployment = Get-HciArmResource -ResourceId $context.DeploymentResourceId -ApiVersion '2022-09-01'
+            $operation = [string] $registry.tags['avm-foundation-operation']
+            if ($deployment.properties.provisioningState -cne 'Failed' -or
+                $operation -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' -or
+                $deployment.properties.correlationId -ine $operation) {
+                throw 'Lease recovery requires the exact recorded foundation deployment in terminal Failed state.'
+            }
+            $status = Get-HciEnvironmentStatus -Context $context
+            $status.RecoveryOperation = $operation
             return $status
         }
         'Bootstrap' {

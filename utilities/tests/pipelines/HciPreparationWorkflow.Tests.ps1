@@ -41,7 +41,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         foreach ($name in @(
                 'job_bootstrap', 'job_begin', 'job_image_wait_1', 'job_image_wait_2', 'job_image_wait_3',
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
-                'job_foundation_wait_3', 'job_ready', 'job_status', 'job_teardown'
+                'job_foundation_wait_3', 'job_ready', 'job_status', 'job_recover_lease', 'job_teardown'
             )) {
             $manual.jobs[$name].concurrency.group | Should -Be '${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}'
             $manual.jobs[$name].concurrency.queue | Should -Be 'max'
@@ -52,7 +52,9 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     It 'Exposes lifecycle operations only through the manual workflow' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
-        @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @('status', 'diagnose', 'prepare', 'teardown', 'recreate')
+        @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @(
+            'status', 'diagnose', 'prepare', 'teardown', 'recreate', 'recover-lease'
+        )
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
@@ -136,10 +138,13 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         }
         $manual.jobs.job_status.env.HCI_STAGE | Should -Be '${{ inputs.operation == ''diagnose'' && ''Diagnose'' || ''Status'' }}'
         $manual.jobs.job_status.if | Should -Be '${{ inputs.operation == ''status'' || inputs.operation == ''diagnose'' }}'
+        $manual.jobs.job_recover_lease.env.HCI_STAGE | Should -Be 'RecoverLease'
+        $manual.jobs.job_recover_lease.if | Should -Be '${{ inputs.operation == ''recover-lease'' }}'
+        $manual.jobs.job_recover_lease.'timeout-minutes' | Should -Be 30
         $manual.jobs.job_status.'timeout-minutes' | Should -Be 30
         $manual.jobs.job_teardown.env.HCI_STAGE | Should -Be 'Teardown'
         $manual.jobs.job_teardown.'timeout-minutes' | Should -Be 180
-        foreach ($name in $preparationJobs + @('job_bootstrap', 'job_status', 'job_teardown')) {
+        foreach ($name in $preparationJobs + @('job_bootstrap', 'job_status', 'job_recover_lease', 'job_teardown')) {
             $manual.jobs[$name].outputs.environmentGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
             $manual.jobs[$name].outputs.environmentState | Should -Be '${{ steps.lifecycle.outputs.environmentState }}'
         }
@@ -185,11 +190,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     It 'Uses the pinned Tools CAS action across lifecycle and history boundaries' {
         $actionRef = 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8'
         $lifecycleLeaseSteps = @($prepareSteps | Where-Object uses -EQ $actionRef)
-        @($lifecycleLeaseSteps.with.operation) | Should -Be @('status', 'acquire', 'acquire', 'acquire', 'release')
+        @($lifecycleLeaseSteps.with.operation) | Should -Be @(
+            'status', 'acquire', 'recover', 'acquire', 'acquire', 'release'
+        )
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Bootstrap'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Status'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Diagnose'"
+        ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'RecoverLease'"
         $postBootstrap = $lifecycleLeaseSteps | Where-Object { $_.if -Match "HCI_STAGE == 'Bootstrap'" }
         $postBootstrap.with.mode | Should -Be 'lifecycle'
         $postBootstrap.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
@@ -219,6 +227,16 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         foreach ($steps in @(@($prepareSteps), $historySteps)) {
             ($steps | ConvertTo-Json -Depth 20) | Should -Match 'steps\.subscription\.outputs\.ownerHash'
         }
+
+        $recover = $prepareSteps | Where-Object {
+            $_.uses -like 'Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@*' -and
+            $_.with.operation -ceq 'recover'
+        }
+        @($recover).Count | Should -Be 1
+        $recover.if | Should -Match "HCI_STAGE == 'RecoverLease'"
+        $recover.with.expectedOwnerHash | Should -Be '${{ steps.lifecycle.outputs.recoveryOwnerHash }}'
+        $recover.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
+        $recover.with.ownerInactiveConfirmed | Should -Be 'true'
     }
 
     It 'Keeps private receipt storage out of HCI consumers' {
