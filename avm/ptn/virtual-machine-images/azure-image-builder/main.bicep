@@ -3,6 +3,8 @@ targetScope = 'subscription'
 metadata name = 'Custom Images using Azure Image Builder'
 metadata description = 'This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery.'
 
+import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
+
 // ================ //
 // Input Parameters //
 // ================ //
@@ -23,6 +25,9 @@ param resourceGroupName string = 'rg-ado-agents'
 @description('Optional. The name of the Resource Group to deploy the Image Template resources into.')
 param imageTemplateResourceGroupName string = '${resourceGroupName}-image-build'
 
+@description('Optional. An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity.')
+param imageTemplateResourceGroupRoleAssignmentsOverride roleAssignmentType[]?
+
 // User Assigned Identity (MSI) Parameters
 @description('Optional. The name of the Managed Identity used by deployment scripts.')
 param deploymentScriptManagedIdentityName string = 'msi-ds'
@@ -38,6 +43,9 @@ import { imageType } from 'br/public:avm/res/compute/gallery:0.9.3'
 @description('Required. The Image Definitions in the Azure Compute Gallery.')
 param computeGalleryImageDefinitions imageType[]
 
+@description('Optional. An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity.')
+param computeGalleryRoleAssignmentsOverride roleAssignmentType[]?
+
 // Storage Account Parameters
 @description('Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking.')
 param assetsStorageAccountName string?
@@ -48,9 +56,18 @@ param deploymentScriptStorageAccountName string = '${assetsStorageAccountName}ds
 @description('Optional. The name of container in the Storage Account.')
 param assetsStorageAccountContainerName string = 'aibscripts'
 
+@description('Optional. An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity.')
+param assetsStorageAccountContainerRoleAssignmentsOverride roleAssignmentType[]?
+
+@description('Optional. An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity.')
+param deploymentScriptStorageAccountRoleAssignmentsOverride roleAssignmentType[]?
+
 // Virtual Network Parameters
 @description('Optional. The name of the Virtual Network.')
 param virtualNetworkName string = 'vnet-it'
+
+@description('Optional. An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity.')
+param virtualNetworkRoleAssignmentsOverride roleAssignmentType[]?
 
 @description('Optional. The address space of the Virtual Network.')
 param virtualNetworkAddressPrefix string = '10.0.0.0/16'
@@ -96,6 +113,9 @@ param imageTemplateImageSource resourceInput<'Microsoft.VirtualMachineImages/ima
 @description('Optional. The customization steps to use for the Image Template.')
 @minLength(1)
 param imageTemplateCustomizationSteps array?
+
+@description('Optional. An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments.')
+param imageTemplateRoleAssignmentsOverride roleAssignmentType[]?
 
 @description('Required. The name of Image Definition of the Azure Compute Gallery to host the new image version.')
 param computeGalleryImageDefinitionName string
@@ -162,7 +182,7 @@ resource imageTemplateRg 'Microsoft.Resources/resourceGroups@2025-04-01' = if ((
 }
 
 // User Assigned Identity (MSI)
-module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.4.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-ds-msi'
   scope: rg
   params: {
@@ -172,7 +192,7 @@ module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.4.1' =
   }
 }
 
-module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.4.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-image-msi'
   scope: rg
   params: {
@@ -183,19 +203,33 @@ module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.4.1
 }
 
 // MSI RG contributor assignment
-module imageMSI_build_rg_rbac 'br/public:avm/res/authorization/role-assignment/rg-scope:0.1.0' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && !empty(imageTemplateResourceGroupName)) {
-  scope: imageTemplateRg
-  name: '${deployment().name}-image-msi-rbac-build-rg'
-  params: {
-    principalId: imageMSI!.outputs.principalId
-    roleDefinitionIdOrName: 'Contributor' // Required to build the image in the build-rg
-    principalType: 'ServicePrincipal'
-    enableTelemetry: enableTelemetry
+module imageMSI_build_rg_rbac 'br/public:avm/res/authorization/role-assignment/rg-scope:0.1.1' = [
+  for (roleAssignment, index) in (imageTemplateResourceGroupRoleAssignmentsOverride ?? [
+    {
+      roleDefinitionIdOrName: 'Contributor'
+      principalType: 'ServicePrincipal'
+    }
+  ]): if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && !empty(imageTemplateResourceGroupName)) {
+    scope: imageTemplateRg
+    name: index == 0
+      ? '${deployment().name}-image-msi-rbac-build-rg'
+      : '${deployment().name}-image-msi-rbac-build-rg-${index}'
+    params: {
+      name: roleAssignment.?name
+      principalId: roleAssignment.?principalId ?? imageMSI!.outputs.principalId
+      roleDefinitionIdOrName: roleAssignment.roleDefinitionIdOrName
+      principalType: roleAssignment.?principalType
+      description: roleAssignment.?description
+      condition: roleAssignment.?condition
+      conditionVersion: roleAssignment.?conditionVersion ?? '2.0'
+      delegatedManagedIdentityResourceId: roleAssignment.?delegatedManagedIdentityResourceId
+      enableTelemetry: enableTelemetry
+    }
   }
-}
+]
 
 // Azure Compute Gallery
-module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.3' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.5' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-acg'
   scope: rg
   params: {
@@ -203,7 +237,7 @@ module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.3' = if (deplo
     images: computeGalleryImageDefinitions
     location: location
     enableTelemetry: enableTelemetry
-    roleAssignments: [
+    roleAssignments: computeGalleryRoleAssignmentsOverride ?? [
       {
         principalId: imageMSI!.outputs.principalId
         roleDefinitionIdOrName: 'Contributor' // Required to publish images to the Azure Compute Gallery (ref: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/image-builder-permissions-cli#allow-vm-image-builder-to-distribute-images)
@@ -214,7 +248,7 @@ module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.3' = if (deplo
 }
 
 // Image Template Virtual Network
-module vnet 'br/public:avm/res/network/virtual-network:0.7.0' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module vnet 'br/public:avm/res/network/virtual-network:0.10.2' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-vnet'
   scope: rg
   params: {
@@ -253,7 +287,7 @@ module vnet 'br/public:avm/res/network/virtual-network:0.7.0' = if (deploymentsT
     ]
     location: location
     enableTelemetry: enableTelemetry
-    roleAssignments: [
+    roleAssignments: virtualNetworkRoleAssignmentsOverride ?? [
       {
         principalId: imageMSI!.outputs.principalId
         roleDefinitionIdOrName: 'Network Contributor' // Required to use private networking (ref: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/image-builder-permissions-cli#permission-to-customize-images-on-your-virtual-networks)
@@ -264,7 +298,7 @@ module vnet 'br/public:avm/res/network/virtual-network:0.7.0' = if (deploymentsT
 }
 
 // Assets Storage Account
-module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.25.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-files-sa'
   scope: rg
   params: {
@@ -294,7 +328,7 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.25.1' =
         {
           name: assetsStorageAccountContainerName
           publicAccess: 'None'
-          roleAssignments: [
+          roleAssignments: assetsStorageAccountContainerRoleAssignmentsOverride ?? [
             {
               // Allow Infra MSI to access storage account container to upload files - DO NOT REMOVE
               roleDefinitionIdOrName: 'Storage Blob Data Contributor'
@@ -317,14 +351,14 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.25.1' =
 }
 
 // Deployment scripts & their storage account
-module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.25.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
+module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') {
   name: '${deployment().name}-ds-sa'
   scope: rg
   params: {
     name: deploymentScriptStorageAccountName
     allowSharedKeyAccess: true // May not be disabled to allow deployment script to access storage account files
     enableTelemetry: enableTelemetry
-    roleAssignments: [
+    roleAssignments: deploymentScriptStorageAccountRoleAssignmentsOverride ?? [
       {
         // Allow MSI to leverage the storage account for private networking of container instance
         // ref: https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-script-bicep#access-private-virtual-network
@@ -362,7 +396,7 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.25.1' = if 
 // ============================== //
 
 // Upload storage account files
-module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') {
+module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.2' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') {
   name: '${deployment().name}-storage-upload-ds'
   scope: resourceGroup(resourceGroupName)
   params: {
@@ -430,7 +464,7 @@ resource dsMsi_existing 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-1
   scope: resourceGroup(resourceGroupName)
 }
 
-module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.6.0' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
+module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.6.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
   name: '${deployment().name}-it'
   scope: resourceGroup(resourceGroupName)
   params: {
@@ -488,7 +522,7 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
           imageTemplateResourceGroupName
         )
       : null
-    roleAssignments: [
+    roleAssignments: imageTemplateRoleAssignmentsOverride ?? [
       {
         roleDefinitionIdOrName: 'Contributor'
         // Allow deployment script to trigger image build. Use 'existing' reference if only part of solution is deployed
@@ -509,7 +543,7 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
 }
 
 // Deployment script to trigger image build
-module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
+module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.2' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
   name: '${deployment().name}-imageTemplate-trigger-ds'
   scope: resourceGroup(resourceGroupName)
   params: {
@@ -559,7 +593,7 @@ module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.
   ]
 }
 
-module imageTemplate_wait 'br/public:avm/res/resources/deployment-script:0.5.1' = if (waitForImageBuild && (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')) {
+module imageTemplate_wait 'br/public:avm/res/resources/deployment-script:0.5.2' = if (waitForImageBuild && (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')) {
   name: '${deployment().name}-imageTemplate-wait-ds'
   scope: resourceGroup(resourceGroupName)
   params: {

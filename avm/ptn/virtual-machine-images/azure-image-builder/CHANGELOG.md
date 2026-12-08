@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/virtual-machine-images/azure-image-builder/CHANGELOG.md).
 
+## 0.2.3
+
+### Changes
+
+- Added optional role assignment overrides for the image template, build resource group, Azure Compute Gallery, virtual network, assets storage account container, and deployment script storage account. Omitted overrides retain the default assignments. The parameters follow the pattern `<ImpactedResource>RoleAssignmentsOverride`.
+
+### Breaking Changes
+
+- None
+
 ## 0.2.2
 
 ### Changes
