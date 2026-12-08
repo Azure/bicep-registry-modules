@@ -490,6 +490,11 @@ type privateEndpointOutputType = {
   networkInterfaceResourceIds: string[]
 }
 
+// Mirrors resourceInput<'Microsoft.Network/applicationGateways@2025-05-01'>.properties.sslCertificates
+// because resourceInput compiles to a plain ARM array without securestring on properties.data and
+// properties.password, and Bicep cannot apply @secure() to an array (BCP124) or override nested
+// fields inside resourceInput. Omits `*: any` because importing and re-exporting a compiled UDT
+// with `*: any` crashes Bicep 0.49.2.
 @export()
 @description('The type for an Application Gateway SSL certificate.')
 type sslCertificateType = {
