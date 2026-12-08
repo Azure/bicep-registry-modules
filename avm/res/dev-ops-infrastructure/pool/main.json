@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "14253927926052124532"
+      "version": "0.49.2.45890",
+      "templateHash": "14427488568691735212"
     },
     "name": "Managed DevOps Pool",
     "description": "This module deploys the Managed DevOps Pool resource."
@@ -136,6 +136,34 @@
             "description": "Optional. The ephemeral type of the image."
           }
         },
+        "provisioningScriptEntryPoint": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The blob container containing the provisioning script and supporting files. Defaults to provisioningscript."
+          }
+        },
+        "provisioningScriptManagedIdentityClientId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The client ID of the managed identity used to access provisioning scripts. Required if the pool has more than one managed identity."
+          }
+        },
+        "provisioningScriptShouldRestart": {
+          "type": "bool",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Whether to restart the machine after running the provisioning script. Defaults to false."
+          }
+        },
+        "provisioningScriptStorageAccountResourceId": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The resource ID of the storage account containing provisioning scripts and their logs."
+          }
+        },
         "wellKnownImageName": {
           "type": "string",
           "nullable": true,
@@ -154,6 +182,22 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "The type of an image."
+      }
+    },
+    "vmSizeType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The name of the VM size."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type of a VM size for instance-mix allocation."
       }
     },
     "dataDiskType": {
@@ -789,6 +833,30 @@
         "description": "Required. The Azure SKU name of the machines in the pool."
       }
     },
+    "fabricProfileSkuLinuxNvmePath": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The mount path for the NVMe striped volume on Linux."
+      }
+    },
+    "fabricProfileSkuVmSizes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vmSizeType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. VM sizes for instance-mix allocation."
+      }
+    },
+    "fabricProfileSkuWindowsNvmeDrive": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The drive letter for the NVMe striped volume on Windows."
+      }
+    },
     "concurrency": {
       "type": "int",
       "minValue": 1,
@@ -856,7 +924,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.DevOpsInfrastructure/pools@2025-09-20#properties/properties/properties/organizationProfile"
+          "source": "Microsoft.DevOpsInfrastructure/pools@2026-06-02#properties/properties/properties/organizationProfile"
         },
         "description": "Required. Defines the organization in which the pool will be used."
       }
@@ -865,7 +933,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.DevOpsInfrastructure/pools@2025-09-20#properties/tags"
+          "source": "Microsoft.DevOpsInfrastructure/pools@2026-06-02#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -917,7 +985,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.DevOpsInfrastructure/pools@2025-09-20#properties/properties/properties/runtimeConfiguration"
+          "source": "Microsoft.DevOpsInfrastructure/pools@2026-06-02#properties/properties/properties/runtimeConfiguration"
         },
         "description": "Optional. The runtime configuration of the pool."
       },
@@ -973,7 +1041,7 @@
     },
     "managedDevOpsPool": {
       "type": "Microsoft.DevOpsInfrastructure/pools",
-      "apiVersion": "2025-09-20",
+      "apiVersion": "2026-06-02",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -984,7 +1052,10 @@
         "devCenterProjectResourceId": "[parameters('devCenterProjectResourceId')]",
         "fabricProfile": {
           "sku": {
-            "name": "[parameters('fabricProfileSkuName')]"
+            "name": "[parameters('fabricProfileSkuName')]",
+            "linuxNvmePath": "[parameters('fabricProfileSkuLinuxNvmePath')]",
+            "vmSizes": "[parameters('fabricProfileSkuVmSizes')]",
+            "windowsNvmeDrive": "[parameters('fabricProfileSkuWindowsNvmeDrive')]"
           },
           "networkProfile": "[if(not(empty(parameters('subnetResourceId'))), createObject('subnetId', parameters('subnetResourceId')), null())]",
           "osProfile": "[parameters('osProfile')]",
@@ -1101,7 +1172,7 @@
       "metadata": {
         "description": "The location the Managed DevOps Pool resource was deployed into."
       },
-      "value": "[reference('managedDevOpsPool', '2025-09-20', 'full').location]"
+      "value": "[reference('managedDevOpsPool', '2026-06-02', 'full').location]"
     },
     "systemAssignedMIPrincipalId": {
       "type": "string",
@@ -1109,7 +1180,7 @@
       "metadata": {
         "description": "The principal ID of the system assigned identity."
       },
-      "value": "[tryGet(tryGet(reference('managedDevOpsPool', '2025-09-20', 'full'), 'identity'), 'principalId')]"
+      "value": "[tryGet(tryGet(reference('managedDevOpsPool', '2026-06-02', 'full'), 'identity'), 'principalId')]"
     }
   }
 }
