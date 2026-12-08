@@ -36,7 +36,7 @@ jobs:
     name: "Select pending module releases"
     permissions:
       contents: write
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-release.yml@d61154016906f5bb6602e1226aea748acda32a8d
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-release.yml@8563df709ccc57105ae1ba07e48feea25fbf832e
     with:
       initializeOnly: true
       authoringSource: ${{ inputs.authoringSource || 'gallery' }}
@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.initialize.outputs.moduleMatrix) }}
-    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime-release.yml@d61154016906f5bb6602e1226aea748acda32a8d
+    uses: Azure/azure-verified-modules-tools/.github/workflows/bicep-module-runtime-release.yml@8563df709ccc57105ae1ba07e48feea25fbf832e
     with:
       modulePath: ${{ matrix.modulePath }}
       plannedTags: ${{ matrix.plannedTags }}
