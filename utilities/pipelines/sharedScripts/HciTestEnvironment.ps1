@@ -1238,7 +1238,24 @@ function Get-HciKubernetesVersionCatalogState {
         [string] $catalog.systemData['lastModifiedAt']
     $versions = $catalog.properties['values']
     $versionCount = $null -eq $versions ? 0 : @($versions).Count
-    return "$catalogState; modified=$lastModifiedAt; versions=$versionCount"
+    $readiness = @(
+        foreach ($minor in @($versions)) {
+            if ($minor -isnot [System.Collections.IDictionary]) { continue }
+            $patchVersions = $minor['patchVersions']
+            if ($patchVersions -isnot [System.Collections.IDictionary]) { continue }
+            foreach ($patch in $patchVersions.Values) {
+                if ($patch -isnot [System.Collections.IDictionary]) { continue }
+                foreach ($record in @($patch['readiness'])) {
+                    if ($record -is [System.Collections.IDictionary] -and
+                        $record['osType'] -ceq 'Linux' -and $record['osSku'] -ceq 'CBLMariner') {
+                        $record
+                    }
+                }
+            }
+        }
+    )
+    $linuxReadyCount = @($readiness | Where-Object { $_['ready'] -ceq $true }).Count
+    return "$catalogState; modified=$lastModifiedAt; versions=$versionCount; linuxReady=$linuxReadyCount/$($readiness.Count)"
 }
 
 function Get-HciStoragePathState {

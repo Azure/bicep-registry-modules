@@ -1123,7 +1123,16 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:resources[$catalogId] = @{
             id = $catalogId
             systemData = @{ lastModifiedAt = '2026-12-08T12:00:00Z' }
-            properties = @{ provisioningState = 'Pending' }
+            properties = @{
+                provisioningState = 'Pending'
+                values = @(@{
+                        version = '1.32'
+                        patchVersions = @{
+                            '1.32.5' = @{ readiness = @(@{ osType = 'Linux'; osSku = 'CBLMariner'; ready = $true }) }
+                            '1.32.6' = @{ readiness = @(@{ osType = 'Linux'; osSku = 'CBLMariner'; ready = $false }) }
+                        }
+                    })
+            }
         }
         $storagePathCollectionId = "$($context.GroupIds.foundation)/providers/Microsoft.AzureStackHCI/storageContainers"
         $script:resources[$storagePathCollectionId] = @{
@@ -1141,7 +1150,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $status = Get-HciEnvironmentStatus -Context $context -IncludeReadinessDiagnostics
 
         $status.FoundationState | Should -Be 'Provisioned'
-        $status.KubernetesCatalogState | Should -Be 'Pending; modified=2026-12-08T12:00:00Z; versions=0'
+        $status.KubernetesCatalogState | Should -Be 'Pending; modified=2026-12-08T12:00:00Z; versions=1; linuxReady=1/2'
         $status.StoragePathState | Should -Be '1:Succeeded/Succeeded'
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         Should -Invoke Update-AzTag -Times 0 -Exactly
