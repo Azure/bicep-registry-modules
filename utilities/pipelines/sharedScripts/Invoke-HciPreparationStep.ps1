@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -37,13 +37,6 @@
     }
     $context = Get-HciEnvironmentContext -RepoRootPath $RepoRootPath -SubscriptionId $subscription.id -TenantId $TenantId `
         -Owner (Get-HciEnvironmentKey -Value "$RunIdentity|$ModulePath|$($TestCase.path)") -HciHostImageReferenceId $externalImageId
-    $providers = @(
-        'Microsoft.Compute', 'Microsoft.VirtualMachineImages', 'Microsoft.ManagedIdentity',
-        'Microsoft.Network', 'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.Maintenance',
-        'Microsoft.ContainerInstance', 'Microsoft.AzureStackHCI', 'Microsoft.HybridCompute',
-        'Microsoft.GuestConfiguration', 'Microsoft.HybridConnectivity', 'Microsoft.ResourceConnector',
-        'Microsoft.ExtendedLocation', 'Microsoft.KubernetesConfiguration', 'Microsoft.HybridContainerService'
-    )
     if ($Stage -eq 'Begin') {
         if (-not $parameters.ContainsKey('arbLocalAdminAndDeploymentUserPass') -or $parameters['arbLocalAdminAndDeploymentUserPass'].Length -eq 0) {
             throw 'Required existing CI credential [arbLocalAdminAndDeploymentUserPass] is missing; preparation has not started.'
@@ -51,18 +44,78 @@
         $null = Get-HciArbServicePrincipalParameterName -Parameters $parameters
     }
     if ($Stage -cin @('Bootstrap', 'Begin')) {
+        $registration = Register-AvmProvider -Path $RepoRootPath -ModulePath $ModulePath `
+            -SubscriptionId $subscription.id -SkipModuleVersionCheck -Confirm:$false
+        $providers = @($registration.RegisteredProviders) + @($registration.AlreadyRegisteredProviders) |
+            Select-Object -Unique
+        if ($registration.Status -cne 'pass' -or $providers.Count -eq 0 -or
+            $providers.Count -ne $registration.ProvidersTotal) {
+            throw "Required Azure Local resource providers were not completely registered for exact module path [$ModulePath]."
+        }
+        $maximumProviderReadbacks = 12
+        $providerReadbackIntervalSeconds = 10
         foreach ($provider in $providers) {
-            $record = @(Get-AzResourceProvider -ProviderNamespace $provider -ErrorAction Stop)
-            if ($record.Count -eq 0 -or @($record | Where-Object {
-                        $_.ProviderNamespace -cne $provider -or $_.RegistrationState -cne 'Registered'
-                    }).Count -gt 0) {
-                throw "Required provider [$provider] is not registered in the reserved subscription. Complete approved subscription preparation first."
+            $registered = $false
+            $record = @()
+            for ($attempt = 1; $attempt -le $maximumProviderReadbacks; $attempt++) {
+                $record = @(Get-AzResourceProvider -ProviderNamespace $provider -ErrorAction Stop)
+                if ($record.Count -eq 0 -or @($record | Where-Object {
+                            $_.ProviderNamespace -isnot [string] -or
+                            $_.ProviderNamespace -ine $provider
+                        }).Count -gt 0) {
+                    throw "Required provider [$provider] returned an unexpected identity during registration preflight."
+                }
+                $states = @($record | ForEach-Object RegistrationState)
+                if ($states.Count -ne $record.Count -or @($states | Where-Object {
+                            $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_)
+                        }).Count -gt 0 -or @($states | Where-Object {
+                            $_ -cnotin @('Registered', 'Registering', 'NotRegistered', 'Unregistered')
+                        }).Count -gt 0) {
+                    throw "Required provider [$provider] returned an invalid registration state during preflight."
+                }
+                if (@($states | Where-Object { $_ -cne 'Registered' }).Count -eq 0) {
+                    $registered = $true
+                    break
+                }
+                if ($attempt -lt $maximumProviderReadbacks) {
+                    Start-Sleep -Seconds $providerReadbackIntervalSeconds
+                }
+            }
+            if (-not $registered) {
+                $lastStates = @($record | ForEach-Object { "$($_.ProviderNamespace):$($_.RegistrationState)" }) -join ', '
+                throw "Required provider [$provider] did not reach Registered after $maximumProviderReadbacks exact readback checks. Last state: [$lastStates]."
             }
         }
     }
     switch ($Stage) {
         'Status' {
             return Get-HciEnvironmentStatus -Context $context
+        }
+        'Diagnose' {
+            $status = Get-HciEnvironmentStatus -Context $context
+            $failure = Get-HciFoundationFailureSummary -Context $context
+            $status.FoundationDiagnostic = $failure
+            return $status
+        }
+        'RecoverLease' {
+            $registry = Get-HciEnvironmentRegistry -Context $context
+            $oldOwner = [string] $registry.tags['avm-active-owner']
+            if ($registry.tags['avm-state'] -cne 'Preparing' -or
+                $oldOwner -cnotmatch '^[a-f0-9]{64}$' -or
+                $registry.tags['avm-image-state'] -cne 'Ready' -or
+                $registry.tags['avm-foundation-state'] -cne 'Running') {
+                throw 'Lease recovery requires the exact Preparing environment with Ready image and recorded Running foundation state.'
+            }
+            $deployment = Get-HciArmResource -ResourceId $context.DeploymentResourceId -ApiVersion '2022-09-01'
+            $operation = [string] $registry.tags['avm-foundation-operation']
+            if ($deployment.properties.provisioningState -cne 'Failed' -or
+                $operation -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' -or
+                $deployment.properties.correlationId -ine $operation) {
+                throw 'Lease recovery requires the exact recorded foundation deployment in terminal Failed state.'
+            }
+            $status = Get-HciEnvironmentStatus -Context $context
+            $status.RecoveryOperation = $operation
+            return $status
         }
         'Bootstrap' {
             if ($ClientId -eq [guid]::Empty) {
