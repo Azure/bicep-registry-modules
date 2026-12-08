@@ -14,6 +14,7 @@ on:
           - prepare
           - teardown
           - recreate
+          - recover-lease
 permissions: {}
 
 jobs:
@@ -124,7 +125,7 @@ jobs:
           enable-AzPSSession: true
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: status
@@ -134,7 +135,7 @@ jobs:
           blobName: ${{ fromJson(needs.job_select_subscription.outputs.testCase).environmentConcurrencyGroup }}
           mode: lifecycle
       - name: "Acquire the shared environment lease"
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
@@ -193,6 +194,9 @@ jobs:
             if ($result -is [System.Collections.IDictionary]) {
               "environmentGeneration=$($result.Generation)" >> $env:GITHUB_OUTPUT
               "environmentState=$($result.State)" >> $env:GITHUB_OUTPUT
+              if ($result.ActiveOwner) {
+                "recoveryOwnerHash=$($result.ActiveOwner)" >> $env:GITHUB_OUTPUT
+              }
               if ($result.StorageAccountResourceId) {
                 "storageAccountResourceId=$($result.StorageAccountResourceId)" >> $env:GITHUB_OUTPUT
               }
@@ -200,6 +204,20 @@ jobs:
                 "storageContainerResourceId=$($result.StorageContainerResourceId)" >> $env:GITHUB_OUTPUT
               }
             }
+      - name: "Recover the shared environment lease"
+        if: ${{ env.HCI_STAGE == 'RecoverLease' && success() }}
+        uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
+        with:
+          operation: recover
+          storageAccountResourceId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control/providers/Microsoft.Storage/storageAccounts/${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
+          fixtureResourceGroupId: /subscriptions/${{ steps.subscription.outputs.subscriptionId }}/resourceGroups/rg-avm-ci-azure-local-control
+          containerName: hci-operation-receipts
+          blobName: ${{ fromJson(needs.job_select_subscription.outputs.testCase).environmentConcurrencyGroup }}
+          expectedOwnerHash: ${{ steps.lifecycle.outputs.recoveryOwnerHash }}
+          expectedGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
+          mode: lifecycle
+          ownerInactiveConfirmed: "true"
+          recoveryReason: "workflow_dispatch recover-lease after exact terminal foundation failure ${{ github.run_id }}"
       - name: "Acquire the lease after bootstrap"
         id: hci-lease-bootstrap
         if: ${{ env.HCI_STAGE == 'Bootstrap' && success() }}
@@ -449,6 +467,26 @@ jobs:
       queue: max
     env:
       HCI_STAGE: ${{ inputs.operation == 'diagnose' && 'Diagnose' || 'Status' }}
+    outputs:
+      environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
+      environmentState: ${{ steps.lifecycle.outputs.environmentState }}
+    steps: *preparation-steps
+
+  job_recover_lease:
+    name: "Recover failed lifecycle lease"
+    if: ${{ inputs.operation == 'recover-lease' }}
+    needs: job_select_subscription
+    environment: avm-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
+      queue: max
+    env:
+      HCI_STAGE: RecoverLease
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}

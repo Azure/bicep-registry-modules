@@ -939,6 +939,44 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
+        It 'Returns exact failed owner and generation for guarded lease recovery' {
+            Add-Registry -State Preparing -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            Add-ReadyFoundation
+            $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Failed'
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            $result = Invoke-HciPreparationStep @recoveryInput
+
+            $result.ActiveOwner | Should -Be ('d' * 64)
+            $result.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            $result.RecoveryOperation | Should -Be '44444444-4444-4444-4444-444444444444'
+            Should -Invoke Register-AvmProvider -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Rejects lease recovery unless the exact foundation operation is terminal Failed' {
+            Add-Registry -State Preparing -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            Add-ReadyFoundation
+            $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Running'
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            { Invoke-HciPreparationStep @recoveryInput } | Should -Throw '*terminal Failed state*'
+
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
         It 'Rejects <case> provider output before preparation' -ForEach @(
             @{ case = 'empty'; records = @(); readbacks = 1; error = '*unexpected identity*' }
             @{ case = 'null'; records = @($null); readbacks = 1; error = '*unexpected identity*' }
