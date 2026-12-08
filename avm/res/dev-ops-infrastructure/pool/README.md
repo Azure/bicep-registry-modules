@@ -1121,6 +1121,9 @@ param organizationProfile = {
 | :-- | :-- | :-- |
 | [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
+| [`fabricProfileSkuLinuxNvmePath`](#parameter-fabricprofileskulinuxnvmepath) | string | The mount path for the NVMe striped volume on Linux. |
+| [`fabricProfileSkuVmSizes`](#parameter-fabricprofileskuvmsizes) | array | VM sizes for instance-mix allocation. |
+| [`fabricProfileSkuWindowsNvmeDrive`](#parameter-fabricprofileskuwindowsnvmedrive) | string | The drive letter for the NVMe striped volume on Windows. |
 | [`location`](#parameter-location) | string | The geo-location where the resource lives. |
 | [`lock`](#parameter-lock) | object | The lock settings of the service. |
 | [`managedIdentities`](#parameter-managedidentities) | object | The managed service identities assigned to this resource. |
@@ -2268,6 +2271,10 @@ The VM images of the machines in the pool.
 | [`aliases`](#parameter-imagesaliases) | array | List of aliases to reference the image by. |
 | [`buffer`](#parameter-imagesbuffer) | string | The percentage of the buffer to be allocated to this image. |
 | [`ephemeralType`](#parameter-imagesephemeraltype) | string | The ephemeral type of the image. |
+| [`provisioningScriptEntryPoint`](#parameter-imagesprovisioningscriptentrypoint) | string | The blob container containing the provisioning script and supporting files. Defaults to provisioningscript. |
+| [`provisioningScriptManagedIdentityClientId`](#parameter-imagesprovisioningscriptmanagedidentityclientid) | string | The client ID of the managed identity used to access provisioning scripts. Required if the pool has more than one managed identity. |
+| [`provisioningScriptShouldRestart`](#parameter-imagesprovisioningscriptshouldrestart) | bool | Whether to restart the machine after running the provisioning script. Defaults to false. |
+| [`provisioningScriptStorageAccountResourceId`](#parameter-imagesprovisioningscriptstorageaccountresourceid) | string | The resource ID of the storage account containing provisioning scripts and their logs. |
 
 ### Parameter: `images.resourceId`
 
@@ -2311,6 +2318,34 @@ The ephemeral type of the image.
     'ResourceDisk'
   ]
   ```
+
+### Parameter: `images.provisioningScriptEntryPoint`
+
+The blob container containing the provisioning script and supporting files. Defaults to provisioningscript.
+
+- Required: No
+- Type: string
+
+### Parameter: `images.provisioningScriptManagedIdentityClientId`
+
+The client ID of the managed identity used to access provisioning scripts. Required if the pool has more than one managed identity.
+
+- Required: No
+- Type: string
+
+### Parameter: `images.provisioningScriptShouldRestart`
+
+Whether to restart the machine after running the provisioning script. Defaults to false.
+
+- Required: No
+- Type: bool
+
+### Parameter: `images.provisioningScriptStorageAccountResourceId`
+
+The resource ID of the storage account containing provisioning scripts and their logs.
+
+- Required: No
+- Type: string
 
 ### Parameter: `name`
 
@@ -2479,6 +2514,40 @@ Enable/Disable usage telemetry for module.
 - Required: No
 - Type: bool
 - Default: `True`
+
+### Parameter: `fabricProfileSkuLinuxNvmePath`
+
+The mount path for the NVMe striped volume on Linux.
+
+- Required: No
+- Type: string
+
+### Parameter: `fabricProfileSkuVmSizes`
+
+VM sizes for instance-mix allocation.
+
+- Required: No
+- Type: array
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-fabricprofileskuvmsizesname) | string | The name of the VM size. |
+
+### Parameter: `fabricProfileSkuVmSizes.name`
+
+The name of the VM size.
+
+- Required: No
+- Type: string
+
+### Parameter: `fabricProfileSkuWindowsNvmeDrive`
+
+The drive letter for the NVMe striped volume on Windows.
+
+- Required: No
+- Type: string
 
 ### Parameter: `location`
 
@@ -2908,6 +2977,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 The Managed DevOps Pool resource requires external permissions in Azure DevOps. Make sure that the deployment principal has permission in Azure DevOps: [Managed DevOps Pools - Verify Azure DevOps Permissions](https://learn.microsoft.com/en-us/azure/devops/managed-devops-pools/prerequisites?view=azure-devops&tabs=azure-portal#verify-azure-devops-permissions)
 
+To use image provisioning scripts, configure the pool's managed identity, storage account, script and log containers, and storage role assignments as described in [Configure provisioning scripts](https://learn.microsoft.com/en-us/azure/devops/managed-devops-pools/configure-provisioning-scripts?view=azure-devops&tabs=bicep). The script container defaults to `provisioningscript`; the log container must be named `mdpprovisioningscriptlogs`. If the pool has multiple managed identities, specify the client ID of the identity used to access the scripts.
 ## Data Collection
 
 The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the [repository](https://aka.ms/avm/telemetry). There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft's privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
