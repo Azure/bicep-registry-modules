@@ -52,7 +52,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
     It 'Exposes lifecycle operations only through the manual workflow' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
-        @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @('status', 'prepare', 'teardown', 'recreate')
+        @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @('status', 'diagnose', 'prepare', 'teardown', 'recreate')
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
@@ -134,7 +134,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
                 $manual.jobs["job_foundation_wait_$index"].needs | Should -Contain "job_foundation_wait_$($index - 1)"
             }
         }
-        $manual.jobs.job_status.env.HCI_STAGE | Should -Be 'Status'
+        $manual.jobs.job_status.env.HCI_STAGE | Should -Be '${{ inputs.operation == ''diagnose'' && ''Diagnose'' || ''Status'' }}'
+        $manual.jobs.job_status.if | Should -Be '${{ inputs.operation == ''status'' || inputs.operation == ''diagnose'' }}'
         $manual.jobs.job_status.'timeout-minutes' | Should -Be 30
         $manual.jobs.job_teardown.env.HCI_STAGE | Should -Be 'Teardown'
         $manual.jobs.job_teardown.'timeout-minutes' | Should -Be 180
@@ -188,6 +189,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($lifecycleLeaseSteps | Where-Object id -EQ 'hci-lease-status') | Should -HaveCount 1
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Bootstrap'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Status'"
+        ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Diagnose'"
         $postBootstrap = $lifecycleLeaseSteps | Where-Object { $_.if -Match "HCI_STAGE == 'Bootstrap'" }
         $postBootstrap.with.mode | Should -Be 'lifecycle'
         $postBootstrap.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'

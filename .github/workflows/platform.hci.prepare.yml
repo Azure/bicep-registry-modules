@@ -10,6 +10,7 @@ on:
         default: status
         options:
           - status
+          - diagnose
           - prepare
           - teardown
           - recreate
@@ -123,7 +124,7 @@ jobs:
           enable-AzPSSession: true
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: status
@@ -133,7 +134,7 @@ jobs:
           blobName: ${{ fromJson(needs.job_select_subscription.outputs.testCase).environmentConcurrencyGroup }}
           mode: lifecycle
       - name: "Acquire the shared environment lease"
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
@@ -184,6 +185,8 @@ jobs:
               -AllowOwnerRecovery:($env:HCI_ALLOW_OWNER_RECOVERY -eq 'true') -Maintenance:$true
             if ($env:HCI_STAGE -ceq 'Ready') {
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
+            } elseif ($env:HCI_STAGE -ceq 'Diagnose') {
+              "Foundation diagnostic: $($result.FoundationDiagnostic | ConvertTo-Json -Depth 10 -Compress)" >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -cin @('Status', 'Bootstrap', 'Teardown')) {
               "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); generation: $($result.Generation)." >> $env:GITHUB_STEP_SUMMARY
             }
@@ -433,7 +436,7 @@ jobs:
 
   job_status:
     name: "Inspect environment"
-    if: ${{ inputs.operation == 'status' }}
+    if: ${{ inputs.operation == 'status' || inputs.operation == 'diagnose' }}
     needs: job_select_subscription
     environment: avm-validation
     runs-on: ubuntu-latest
@@ -445,7 +448,7 @@ jobs:
       group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
       queue: max
     env:
-      HCI_STAGE: Status
+      HCI_STAGE: ${{ inputs.operation == 'diagnose' && 'Diagnose' || 'Status' }}
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}

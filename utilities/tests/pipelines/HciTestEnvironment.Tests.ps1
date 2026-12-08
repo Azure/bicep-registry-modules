@@ -908,6 +908,35 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 Should -Be $script:requiredHciProviders.Count
         }
 
+        It 'Returns a read-only failed foundation diagnostic without acquiring or mutating environment state' {
+            Add-Registry -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            $expected = [ordered]@{
+                deploymentState = 'Failed'
+                correlationId = '44444444-4444-4444-4444-444444444444'
+                failures = @([ordered]@{
+                        resourceType = 'Microsoft.Resources/deployments'
+                        resourceName = 'foundation-cluster'
+                        statusCode = 'Conflict'
+                        errorCodes = @('ResourceDeploymentFailure', 'UpdateDeploymentSettingsDataFailed')
+                    })
+            }
+            Mock Get-HciFoundationFailureSummary { $expected }
+            $diagnoseInput = $beginInput.Clone()
+            $diagnoseInput.Stage = 'Diagnose'
+
+            $result = Invoke-HciPreparationStep @diagnoseInput
+
+            $result.FoundationDiagnostic.deploymentState | Should -Be 'Failed'
+            $result.FoundationDiagnostic.failures[0].errorCodes | Should -Be @(
+                'ResourceDeploymentFailure', 'UpdateDeploymentSettingsDataFailed'
+            )
+            Should -Invoke Register-AvmProvider -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
         It 'Rejects <case> provider output before preparation' -ForEach @(
             @{ case = 'empty'; records = @(); readbacks = 1; error = '*unexpected identity*' }
             @{ case = 'null'; records = @($null); readbacks = 1; error = '*unexpected identity*' }
