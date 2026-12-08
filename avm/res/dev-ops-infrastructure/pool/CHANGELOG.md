@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/dev-ops-infrastructure/pool/CHANGELOG.md).
 
+## 0.9.0
+
+### Changes
+
+- Updated the pool API version to `2026-06-02`, exposing image provisioning scripts, Azure DevOps pool description settings, and SKU instance-mix and NVMe settings.
+
+### Breaking Changes
+
+- None
+
 ## 0.8.0
 
 ### Changes
