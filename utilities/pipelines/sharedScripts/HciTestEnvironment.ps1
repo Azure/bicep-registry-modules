@@ -1203,11 +1203,45 @@ function Remove-HciClusterDeploymentAccess {
     }
 }
 
+function Get-HciKubernetesVersionCatalogState {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry
+    )
+
+    $foundationState = [string] $Registry.tags['avm-foundation-state']
+    if ($foundationState -ceq 'Ready') { return 'Succeeded' }
+    if ($foundationState -cne 'Provisioned') { return 'NotProvisioned' }
+
+    $deployment = Get-HciArmResource -ResourceId $Context.DeploymentResourceId -ApiVersion '2022-09-01'
+    if ($deployment.properties.provisioningState -cne 'Succeeded' -or
+        $deployment.properties.correlationId -ine $Registry.tags['avm-foundation-operation']) {
+        throw 'The exact recorded foundation deployment is no longer successful.'
+    }
+    $customLocationId = [string] $deployment.properties.outputs.environment.value.customLocationResourceId
+    if (-not $customLocationId.StartsWith(
+            "$($Context.GroupIds.foundation)/providers/Microsoft.ExtendedLocation/customLocations/",
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The foundation custom location is outside the registered fixture.'
+    }
+    $catalog = Get-HciArmResource `
+        -ResourceId "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default" `
+        -ApiVersion '2024-01-01' -AllowNotFound
+    if ($null -eq $catalog) { return 'Missing' }
+    $catalogState = [string] $catalog.properties.provisioningState
+    if ([string]::IsNullOrWhiteSpace($catalogState)) {
+        throw 'The Kubernetes version catalog returned no provisioning state.'
+    }
+    return $catalogState
+}
+
 function Get-HciEnvironmentStatus {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
-        [switch] $AllowStaleContract
+        [switch] $AllowStaleContract,
+        [switch] $IncludeKubernetesCatalog
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound `
@@ -1219,6 +1253,7 @@ function Get-HciEnvironmentStatus {
             Generation = ''
             ImageState = 'None'
             FoundationState = 'None'
+            KubernetesCatalogState = 'NotAvailable'
             ExternalImage = $Context.ExternalImage
         }
     }
@@ -1228,6 +1263,9 @@ function Get-HciEnvironmentStatus {
         Generation = [string] $registry.tags['avm-generation']
         ImageState = [string] $registry.tags['avm-image-state']
         FoundationState = [string] $registry.tags['avm-foundation-state']
+        KubernetesCatalogState = $IncludeKubernetesCatalog ?
+            (Get-HciKubernetesVersionCatalogState -Context $Context -Registry $registry) :
+            'NotInspected'
         ExternalImage = $Context.ExternalImage
     }
 }

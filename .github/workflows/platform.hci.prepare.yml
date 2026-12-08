@@ -188,7 +188,11 @@ jobs:
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Diagnose') {
               "Foundation diagnostic: $($result.FoundationDiagnostic | ConvertTo-Json -Depth 10 -Compress)" >> $env:GITHUB_STEP_SUMMARY
-            } elseif ($env:HCI_STAGE -cin @('Status', 'Bootstrap', 'Teardown')) {
+            } elseif ($env:HCI_STAGE -ceq 'Status') {
+              $summary = "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); Kubernetes catalog: $($result.KubernetesCatalogState); generation: $($result.Generation)."
+              $summary
+              $summary >> $env:GITHUB_STEP_SUMMARY
+            } elseif ($env:HCI_STAGE -cin @('Bootstrap', 'Teardown')) {
               "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); generation: $($result.Generation)." >> $env:GITHUB_STEP_SUMMARY
             }
             if ($result -is [System.Collections.IDictionary]) {

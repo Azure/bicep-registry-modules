@@ -1115,6 +1115,25 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:deleted.Count | Should -Be 0
     }
 
+    It 'Reports the current Kubernetes catalog state without refreshing it' {
+        Add-Registry -FoundationState Provisioned
+        Add-ReadyFoundation
+        $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+        $catalogId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+        $script:resources[$catalogId] = @{
+            id = $catalogId
+            properties = @{ provisioningState = 'Pending' }
+        }
+
+        $status = Get-HciEnvironmentStatus -Context $context -IncludeKubernetesCatalog
+
+        $status.FoundationState | Should -Be 'Provisioned'
+        $status.KubernetesCatalogState | Should -Be 'Pending'
+        Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+        $script:deleted.Count | Should -Be 0
+    }
+
     It 'Rotates the generation when <operation> a torn-down external-image environment' -ForEach @(
         @{ operation = 'prepare'; recreate = $false }
         @{ operation = 'recreate'; recreate = $true }
