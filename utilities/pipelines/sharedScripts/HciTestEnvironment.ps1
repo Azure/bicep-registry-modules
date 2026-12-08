@@ -1233,7 +1233,12 @@ function Get-HciKubernetesVersionCatalogState {
     if ([string]::IsNullOrWhiteSpace($catalogState)) {
         throw 'The Kubernetes version catalog returned no provisioning state.'
     }
-    return $catalogState
+    $lastModifiedAt = $catalog.systemData['lastModifiedAt'] -is [datetime] ?
+        $catalog.systemData['lastModifiedAt'].ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') :
+        [string] $catalog.systemData['lastModifiedAt']
+    $versions = $catalog.properties['values']
+    $versionCount = $null -eq $versions ? 0 : @($versions).Count
+    return "$catalogState; modified=$lastModifiedAt; versions=$versionCount"
 }
 
 function Get-HciStoragePathState {
