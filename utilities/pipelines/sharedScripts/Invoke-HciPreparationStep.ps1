@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -90,6 +90,12 @@
     switch ($Stage) {
         'Status' {
             return Get-HciEnvironmentStatus -Context $context
+        }
+        'Diagnose' {
+            $status = Get-HciEnvironmentStatus -Context $context
+            $failure = Get-HciFoundationFailureSummary -Context $context
+            $status.FoundationDiagnostic = $failure
+            return $status
         }
         'Bootstrap' {
             if ($ClientId -eq [guid]::Empty) {
