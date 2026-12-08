@@ -15,7 +15,9 @@
     "Microsoft.ResourceConnector",
     "Microsoft.ExtendedLocation",
     "Microsoft.KubernetesConfiguration",
+    "Microsoft.Kubernetes",
     "Microsoft.HybridContainerService",
+    "Microsoft.Attestation",
     "Microsoft.Insights"
   ],
   "avm/res/dev-center/devcenter": ["Microsoft.DevCenter"],

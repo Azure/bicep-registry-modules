@@ -746,7 +746,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $script:providerRegistrationInputs.ModulePath | Should -BeExactly 'avm/res/azure-stack-hci/logical-network'
             $script:providerRegistrationInputs.SubscriptionId | Should -BeExactly $context.SubscriptionId
             $script:providerRegistrationInputs.SkipModuleVersionCheck | Should -BeTrue
-            Should -Invoke Get-AzResourceProvider -Times 17 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times 19 -Exactly
             Should -Invoke Update-AzTag -Times 1 -Exactly -ParameterFilter { $Tag['avm-state'] -ceq 'Preparing' }
             $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
@@ -767,7 +767,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
             Invoke-HciPreparationStep @beginInput
 
-            Should -Invoke Get-AzResourceProvider -Times 17 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times 19 -Exactly
             $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
         }
 
@@ -899,7 +899,9 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 'Microsoft.ResourceConnector'
                 'Microsoft.ExtendedLocation'
                 'Microsoft.KubernetesConfiguration'
+                'Microsoft.Kubernetes'
                 'Microsoft.HybridContainerService'
+                'Microsoft.Attestation'
                 'Microsoft.Insights'
             )
             @($script:requiredHciProviders | Select-Object -Unique).Count |
