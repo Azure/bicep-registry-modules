@@ -7,6 +7,8 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 ### Changes
 
 - Added optional role assignment overrides for the image template, build resource group, Azure Compute Gallery, virtual network, assets storage account container, and deployment script storage account. Omitted overrides retain the default assignments. The parameters follow the pattern `<ImpactedResource>RoleAssignmentsOverride`.
+- Added optional resource IDs to reuse either resource group, either managed identity, the gallery, virtual network, and either storage account without modifying reused resources or their configuration.
+- Resolved resource IDs and child resources through typed `existing` declarations and symbolic references.
 
 ### Breaking Changes
 

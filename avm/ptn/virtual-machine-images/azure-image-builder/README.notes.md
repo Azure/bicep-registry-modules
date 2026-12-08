@@ -34,6 +34,26 @@ When triggering the deployment for the first time, make sure you either select `
 
 The steps the _Azure Image Builder_ performs on the image are defined by elements configured in the `customizationSteps` parameter of the image template parameter file. In our setup we [Usage Examples](#usage-examples) we use one or multiple custom scripts that are uploaded by the template to a storage account ahead of the image deployment.
 
+### Reusing existing resources
+
+Each parent resource has an optional `existing<Resource>ResourceId` parameter: the primary and image build resource groups, deployment script and image managed identities, Azure Compute Gallery, virtual network, and assets and deployment script storage accounts. Provide the full resource ID to reuse a resource, including resources in another resource group or subscription where supported by Azure Image Builder and deployment scripts. The ID takes precedence over the corresponding name parameter. Omit the ID to retain the selected `deploymentsToPerform` behavior.
+
+Existing resources are caller-managed. The module does not redeploy them or configure their children, networking, or role assignments. Use the existing name parameters to select the gallery image definition, storage container, and subnets within reused parents. `computeGalleryName` and `computeGalleryImageDefinitions` do not need to be supplied when reusing a gallery.
+
+Resource selection is explicit, rather than automatically detecting whether resources exist. Typed `existing` declarations resolve the selected resources and their children without deploying them. A missing caller-managed dependency is not silently replaced or created.
+
+Before deploying, ensure the reused resources meet the same prerequisites as module-created resources:
+
+- The image managed identity has permission to build resources in the image build resource group, publish to the gallery, use the virtual network, and read the assets container.
+- The deployment script managed identity can upload to the assets container and access the deployment script storage account.
+- The gallery image definition and assets container already exist.
+- The virtual network contains the named image, optional container instance, and deployment script subnets, with the required delegations, private link policies, and storage service endpoints.
+- The deployment script storage account permits shared key access and allows the deployment script subnet through its firewall.
+
+Role assignment overrides apply only to resources created by this module. The image template is always module-managed, so its role assignments can still grant the deployment script identity access, including when that identity is reused.
+
+You can mix existing and newly created resources with `deploymentsToPerform: 'All'` or `'Only base'`. Providing all eight IDs with `'All'` deploys only the upload/build/wait deployment scripts and image template. As before, `'Only assets & image'` and `'Only image'` do not create base resources; they can now resolve those resources from either IDs or the existing name parameters.
+
 ### Mermaid Graphs
 
 The following graphs show which services are created based on the chosen `deploymentsToPerform`. As such, they show a (simplified) view of the order and relations in between the included deployments.
