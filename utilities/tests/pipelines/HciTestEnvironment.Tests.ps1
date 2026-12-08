@@ -20,6 +20,12 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         function Get-AzResourceGroupDeployment { param ($ResourceGroupName, $Name, $DefaultProfile) }
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
         function Get-AzResource { [CmdletBinding()] param ($ResourceGroupName) }
+        function Wait-TemplateDeployment { param ($DeploymentScope, $DeploymentName, $SubscriptionId, $ResourceGroupName, $ExpectedDeploymentId, $ExpectedCorrelationId, $RecoveryDeadlineUtc) }
+        function Get-DeploymentOperationAtScope { param ($Name, $Scope, $SubscriptionId, $ResourceGroupName, [switch] $IncludeAllOperations) }
+        function Register-AvmProvider {
+            [CmdletBinding(SupportsShouldProcess)]
+            param ([string] $Path, [string] $ModulePath, [string] $SubscriptionId, [switch] $SkipModuleVersionCheck)
+        }
         function Add-Group($Id, $Tags) {
             $script:resources[$Id] = @{
                 id = $Id
@@ -670,6 +676,27 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
     Context 'Begin provider registration' {
         BeforeEach {
+            Mock Get-AzResourceProvider { throw 'Unexpected provider verification.' }
+            $script:providerRegistrationInputs = $null
+            $script:requiredHciProviders = @(
+                (Get-Content -LiteralPath (Join-Path $RepoRootPath '.required-resource-providers.json') -Raw |
+                    ConvertFrom-Json -AsHashtable)['avm/res/azure-stack-hci/logical-network']
+            )
+            Mock Register-AvmProvider {
+                $script:providerRegistrationInputs = @{
+                    Path = $Path
+                    ModulePath = $ModulePath
+                    SubscriptionId = $SubscriptionId
+                    SkipModuleVersionCheck = $SkipModuleVersionCheck
+                }
+                [pscustomobject]@{
+                    Status = 'pass'
+                    ProvidersTotal = $script:requiredHciProviders.Count
+                    RegisteredProviders = @()
+                    AlreadyRegisteredProviders = $script:requiredHciProviders
+                    Reason = ''
+                }
+            }
             $key = Get-HciEnvironmentKey -Value $context.SubscriptionId
             $beginInput = @{
                 Stage               = 'Begin'
@@ -716,12 +743,64 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
             Invoke-HciPreparationStep @beginInput
 
-            Should -Invoke Get-AzResourceProvider -Times 16 -Exactly
+            Should -Invoke Register-AvmProvider -Times 1 -Exactly
+            $script:providerRegistrationInputs.Path | Should -BeExactly $RepoRootPath
+            $script:providerRegistrationInputs.ModulePath | Should -BeExactly 'avm/res/azure-stack-hci/logical-network'
+            $script:providerRegistrationInputs.SubscriptionId | Should -BeExactly $context.SubscriptionId
+            $script:providerRegistrationInputs.SkipModuleVersionCheck | Should -BeTrue
+            Should -Invoke Get-AzResourceProvider -Times 19 -Exactly
             Should -Invoke Update-AzTag -Times 1 -Exactly -ParameterFilter { $Tag['avm-state'] -ceq 'Preparing' }
             $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Accepts case-insensitive Azure provider namespace readback' {
+            Mock Get-AzResourceProvider {
+                [pscustomobject]@{
+                    ProviderNamespace = $ProviderNamespace.ToLowerInvariant()
+                    RegistrationState = 'Registered'
+                    ResourceTypes     = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                }
+            }
+            Add-Registry -State Idle
+            Add-ReadyImage
+
+            Invoke-HciPreparationStep @beginInput
+
+            Should -Invoke Get-AzResourceProvider -Times 19 -Exactly
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
+        }
+
+        It 'Waits for bounded Az PowerShell readback after Tools registration completes' {
+            Mock Get-AzResourceProvider {
+                if ($ProviderNamespace -ceq 'Microsoft.Compute') {
+                    $script:providerReadbackCount++
+                    [pscustomobject]@{
+                        ProviderNamespace = $ProviderNamespace
+                        RegistrationState = $script:providerReadbackCount -lt 3 ? 'Registering' : 'Registered'
+                        ResourceTypes = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                    }
+                    return
+                }
+                [pscustomobject]@{
+                    ProviderNamespace = $ProviderNamespace
+                    RegistrationState = 'Registered'
+                    ResourceTypes = @([pscustomobject]@{ ResourceTypeName = 'offline-type' })
+                }
+            }
+            $script:providerReadbackCount = 0
+            Add-Registry -State Idle
+            Add-ReadyImage
+
+            Invoke-HciPreparationStep @beginInput
+
+            Should -Invoke Get-AzResourceProvider -Times 3 -Exactly -ParameterFilter {
+                $ProviderNamespace -ceq 'Microsoft.Compute'
+            }
+            Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 10 }
+            $script:resources[$context.GroupIds.control].tags['avm-state'] | Should -BeExactly 'Preparing'
         }
 
         It 'Rejects a partial resource-bridge service principal before preparation' {
@@ -760,24 +839,156 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock New-AzResourceGroupDeployment { throw 'Bootstrap provider preflight must run before deployment.' }
 
             { Invoke-HciPreparationStep @bootstrapInput } |
-                Should -Throw '*Required provider*Microsoft.Storage*not registered*'
+                Should -Throw '*Microsoft.Storage*12 exact readback checks*'
 
-            Should -Invoke Get-AzResourceProvider -Times 5 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times 16 -Exactly
+            Should -Invoke Start-Sleep -Times 11 -Exactly -ParameterFilter { $Seconds -eq 10 }
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzResourceGroupDeployment -Times 0 -Exactly
         }
 
+        It 'Propagates provider registration failure before verification or bootstrap mutation' {
+            Mock Register-AvmProvider { throw 'Synthetic provider registration failure.' }
+            Mock New-AzResourceGroupDeployment {}
+            $bootstrapInput = $beginInput.Clone()
+            $bootstrapInput.Stage = 'Bootstrap'
+            $bootstrapInput.ClientId = [guid] '66666666-6666-6666-6666-666666666666'
+            $bootstrapInput.ReceiptStorageAccountName = 'sthcircpabcdefghijklm'
+
+            { Invoke-HciPreparationStep @bootstrapInput } |
+                Should -Throw '*Synthetic provider registration failure*'
+
+            Should -Invoke Get-AzResourceProvider -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroupDeployment -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Rejects incomplete provider registration output before ARM preflight' {
+            Mock Register-AvmProvider {
+                [pscustomobject]@{
+                    Status = 'pass'
+                    ProvidersTotal = $script:requiredHciProviders.Count
+                    RegisteredProviders = @()
+                    AlreadyRegisteredProviders = @($script:requiredHciProviders | Select-Object -Skip 1)
+                    Reason = ''
+                }
+            }
+
+            { Invoke-HciPreparationStep @beginInput } |
+                Should -Throw '*not completely registered*'
+
+            Should -Invoke Get-AzResourceProvider -Times 0 -Exactly
+            Should -Invoke New-AzResourceGroup -Times 0 -Exactly
+            Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Declares every literal and indirect fixture provider exactly once for the logical-network module' {
+            $script:requiredHciProviders | Should -Be @(
+                'Microsoft.Compute'
+                'Microsoft.VirtualMachineImages'
+                'Microsoft.ManagedIdentity'
+                'Microsoft.Network'
+                'Microsoft.Storage'
+                'Microsoft.KeyVault'
+                'Microsoft.Maintenance'
+                'Microsoft.ContainerInstance'
+                'Microsoft.AzureStackHCI'
+                'Microsoft.HybridCompute'
+                'Microsoft.GuestConfiguration'
+                'Microsoft.HybridConnectivity'
+                'Microsoft.ResourceConnector'
+                'Microsoft.ExtendedLocation'
+                'Microsoft.KubernetesConfiguration'
+                'Microsoft.Kubernetes'
+                'Microsoft.HybridContainerService'
+                'Microsoft.Attestation'
+                'Microsoft.Insights'
+            )
+            @($script:requiredHciProviders | Select-Object -Unique).Count |
+                Should -Be $script:requiredHciProviders.Count
+        }
+
+        It 'Returns a read-only failed foundation diagnostic without acquiring or mutating environment state' {
+            Add-Registry -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            $expected = [ordered]@{
+                deploymentState = 'Failed'
+                correlationId = '44444444-4444-4444-4444-444444444444'
+                failures = @([ordered]@{
+                        resourceType = 'Microsoft.Resources/deployments'
+                        resourceName = 'foundation-cluster'
+                        statusCode = 'Conflict'
+                        errorCodes = @('ResourceDeploymentFailure', 'UpdateDeploymentSettingsDataFailed')
+                    })
+            }
+            Mock Get-HciFoundationFailureSummary { $expected }
+            $diagnoseInput = $beginInput.Clone()
+            $diagnoseInput.Stage = 'Diagnose'
+
+            $result = Invoke-HciPreparationStep @diagnoseInput
+
+            $result.FoundationDiagnostic.deploymentState | Should -Be 'Failed'
+            $result.FoundationDiagnostic.failures[0].errorCodes | Should -Be @(
+                'ResourceDeploymentFailure', 'UpdateDeploymentSettingsDataFailed'
+            )
+            Should -Invoke Register-AvmProvider -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Returns exact failed owner and generation for guarded lease recovery' {
+            Add-Registry -State Preparing -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            Add-ReadyFoundation
+            $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Failed'
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            $result = Invoke-HciPreparationStep @recoveryInput
+
+            $result.ActiveOwner | Should -Be ('d' * 64)
+            $result.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            $result.RecoveryOperation | Should -Be '44444444-4444-4444-4444-444444444444'
+            Should -Invoke Register-AvmProvider -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Rejects lease recovery unless the exact foundation operation is terminal Failed' {
+            Add-Registry -State Preparing -FoundationState Running
+            $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+                '44444444-4444-4444-4444-444444444444'
+            Add-ReadyFoundation
+            $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Running'
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            { Invoke-HciPreparationStep @recoveryInput } | Should -Throw '*terminal Failed state*'
+
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
         It 'Rejects <case> provider output before preparation' -ForEach @(
-            @{ case = 'empty'; records = @() }
-            @{ case = 'null'; records = @($null) }
-            @{ case = 'missing namespace'; records = @([pscustomobject]@{ RegistrationState = 'Registered' }) }
-            @{ case = 'missing state'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute' }) }
-            @{ case = 'wrong namespace'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }) }
-            @{ case = 'wrong namespace case'; records = @([pscustomobject]@{ ProviderNamespace = 'microsoft.compute'; RegistrationState = 'Registered' }) }
-            @{ case = 'NotRegistered'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }) }
-            @{ case = 'wrong state case'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'registered' }) }
+            @{ case = 'empty'; records = @(); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'null'; records = @($null); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'missing namespace'; records = @([pscustomobject]@{ RegistrationState = 'Registered' }); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'missing state'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute' }); readbacks = 1; error = '*invalid registration state*' }
+            @{ case = 'wrong namespace'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }); readbacks = 1; error = '*unexpected identity*' }
+            @{ case = 'NotRegistered'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }); readbacks = 12; error = '*12 exact readback checks*' }
+            @{ case = 'wrong state case'; records = @([pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'registered' }); readbacks = 1; error = '*invalid registration state*' }
             @{
                 case    = 'mixed states'
+                readbacks = 12
+                error = '*12 exact readback checks*'
                 records = @(
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'Registered' }
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'NotRegistered' }
@@ -785,6 +996,8 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             }
             @{
                 case    = 'mixed namespaces'
+                readbacks = 1
+                error = '*unexpected identity*'
                 records = @(
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Compute'; RegistrationState = 'Registered' }
                     [pscustomobject]@{ ProviderNamespace = 'Microsoft.Network'; RegistrationState = 'Registered' }
@@ -794,9 +1007,9 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             $script:providerRecords = $records
             Mock Get-AzResourceProvider { $script:providerRecords }
 
-            { Invoke-HciPreparationStep @beginInput } | Should -Throw '*Required provider*Microsoft.Compute*not registered*'
+            { Invoke-HciPreparationStep @beginInput } | Should -Throw $error
 
-            Should -Invoke Get-AzResourceProvider -Times 1 -Exactly
+            Should -Invoke Get-AzResourceProvider -Times $readbacks -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly
             Should -Invoke New-AzResourceGroup -Times 0 -Exactly
             Should -Invoke New-AzSubscriptionDeployment -Times 0 -Exactly
@@ -2296,6 +2509,54 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-foundation-deadline'] | Should -Be $deadline
         Start-HciEnvironmentFoundation -Context $context -Parameters @{}
         Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+    }
+
+    It 'Reports only structured foundation failure fields and excludes ARM messages' {
+        Add-Registry
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-state'] = 'Running'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+            '44444444-4444-4444-4444-444444444444'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        Add-ReadyFoundation
+        $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Failed'
+        Mock Wait-TemplateDeployment {
+            [pscustomobject]@{
+                ProvisioningState = 'Failed'
+                CorrelationId = '44444444-4444-4444-4444-444444444444'
+            }
+        }
+        Mock Get-DeploymentOperationAtScope {
+            @(
+                @{
+                    provisioningState = 'Failed'
+                    statusCode = 'Conflict'
+                    targetResource = @{
+                        resourceType = 'Microsoft.AzureStackHCI/clusters'
+                        resourceName = 'avm-ci-azlocal'
+                    }
+                    statusMessage = @{
+                        error = @{
+                            code = 'DeploymentFailed'
+                            message = 'private-sensitive-message'
+                            details = @(@{ code = 'QuotaExceeded'; message = 'private-secret-detail' })
+                        }
+                    }
+                }
+            ) | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+        }
+
+        $errorRecord = { Wait-HciEnvironmentFoundation -Context $context } | Should -Throw -PassThru
+        $errorText = $errorRecord.ToString()
+
+        $errorText | Should -Match 'Microsoft.AzureStackHCI/clusters'
+        $errorText | Should -Match 'avm-ci-azlocal'
+        $errorText | Should -Match 'Conflict'
+        $errorText | Should -Match 'DeploymentFailed'
+        $errorText | Should -Match 'QuotaExceeded'
+        $errorText | Should -Not -Match 'private-sensitive-message|private-secret-detail'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-state'] | Should -Be 'Running'
+        Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
     It 'Submits a foundation without the optional resource-bridge service principal' {

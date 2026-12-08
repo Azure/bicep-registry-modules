@@ -5,157 +5,13 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "15152420957645433017"
+      "version": "0.49.2.45890",
+      "templateHash": "2877703636648199179"
     },
     "name": "Virtual Network Gateways",
     "description": "This module deploys a Virtual Network Gateway."
   },
   "definitions": {
-    "autoScaleBoundsType": {
-      "type": "object",
-      "properties": {
-        "max": {
-          "type": "int",
-          "metadata": {
-            "description": "Required. Maximum Scale Units for autoscale configuration."
-          }
-        },
-        "min": {
-          "type": "int",
-          "metadata": {
-            "description": "Required. Minimum Scale Units for autoscale configuration."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for Virtual Network Gateway autoscale bounds."
-      }
-    },
-    "autoScaleConfigurationType": {
-      "type": "object",
-      "properties": {
-        "bounds": {
-          "$ref": "#/definitions/autoScaleBoundsType",
-          "metadata": {
-            "description": "Required. The bounds of the autoscale configuration."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for Virtual Network Gateway autoscale."
-      }
-    },
-    "vpnClientAadConfigurationType": {
-      "type": "object",
-      "properties": {
-        "aadTenant": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD tenant property for VPN client connection used for AAD authentication."
-          }
-        },
-        "aadAudience": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD audience property for VPN client connection used for AAD authentication."
-          }
-        },
-        "aadIssuer": {
-          "type": "string",
-          "metadata": {
-            "description": "Required. The AAD issuer property for VPN client connection used for AAD authentication."
-          }
-        },
-        "vpnAuthenticationTypes": {
-          "type": "array",
-          "allowedValues": [
-            "AAD",
-            "Certificate",
-            "Radius"
-          ],
-          "metadata": {
-            "description": "Required. VPN authentication types for the virtual network gateway."
-          }
-        },
-        "vpnClientProtocols": {
-          "type": "array",
-          "allowedValues": [
-            "IkeV2",
-            "OpenVPN",
-            "SSTP"
-          ],
-          "metadata": {
-            "description": "Required. VPN client protocols for Virtual network gateway."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for VPN client AAD authentication."
-      }
-    },
-    "ipamPoolPrefixAllocationType": {
-      "type": "object",
-      "properties": {
-        "numberOfIpAddresses": {
-          "type": "string",
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. Number of IP addresses to allocate."
-          }
-        },
-        "pool": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "metadata": {
-                "description": "Required. Resource id of the associated Azure IpamPool resource."
-              }
-            }
-          },
-          "metadata": {
-            "description": "Required. Pool configuration for IPAM."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for IPAM Pool Prefix Allocation."
-      }
-    },
-    "customRoutesType": {
-      "type": "object",
-      "properties": {
-        "addressPrefixes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. A list of address blocks reserved for this virtual network in CIDR notation."
-          }
-        },
-        "ipamPoolPrefixAllocations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ipamPoolPrefixAllocationType"
-          },
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. A list of IPAM Pools allocating IP address prefixes."
-          }
-        }
-      },
-      "metadata": {
-        "__bicep_export!": true,
-        "description": "Configuration for custom routes address space."
-      }
-    },
     "clusterSettingType": {
       "type": "object",
       "discriminator": {
@@ -442,6 +298,219 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "Configuration for a VPN client root certificate."
+      }
+    },
+    "autoScaleBoundsType": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Maximum Scale Units for autoscale configuration."
+          }
+        },
+        "min": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Minimum Scale Units for autoscale configuration."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for Virtual Network Gateway autoscale bounds."
+      }
+    },
+    "autoScaleConfigurationType": {
+      "type": "object",
+      "properties": {
+        "bounds": {
+          "$ref": "#/definitions/autoScaleBoundsType",
+          "metadata": {
+            "description": "Required. The bounds of the autoscale configuration."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for Virtual Network Gateway autoscale."
+      }
+    },
+    "vpnClientAadConfigurationType": {
+      "type": "object",
+      "properties": {
+        "aadTenant": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD tenant property for VPN client connection used for AAD authentication."
+          }
+        },
+        "aadAudience": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD audience property for VPN client connection used for AAD authentication."
+          }
+        },
+        "aadIssuer": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The AAD issuer property for VPN client connection used for AAD authentication."
+          }
+        },
+        "vpnAuthenticationTypes": {
+          "type": "array",
+          "allowedValues": [
+            "AAD",
+            "Certificate",
+            "Radius"
+          ],
+          "metadata": {
+            "description": "Required. VPN authentication types for the virtual network gateway."
+          }
+        },
+        "vpnClientProtocols": {
+          "type": "array",
+          "allowedValues": [
+            "IkeV2",
+            "OpenVPN",
+            "SSTP"
+          ],
+          "metadata": {
+            "description": "Required. VPN client protocols for Virtual network gateway."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for VPN client AAD authentication."
+      }
+    },
+    "virtualNetworkGatewayPolicyGroupType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the policy group."
+          }
+        },
+        "isDefault": {
+          "type": "bool",
+          "metadata": {
+            "description": "Required. Whether this is the default policy group. Exactly one policy group must be the default."
+          }
+        },
+        "priority": {
+          "type": "int",
+          "metadata": {
+            "description": "Required. Priority of the policy group. Lower values are evaluated first."
+          }
+        },
+        "policyMembers": {
+          "type": "array",
+          "metadata": {
+            "__bicep_resource_derived_type!": {
+              "source": "Microsoft.Network/virtualNetworkGateways@2025-01-01#properties/properties/properties/virtualNetworkGatewayPolicyGroups/items/properties/properties/properties/policyMembers"
+            },
+            "description": "Required. The members of the policy group."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a Virtual Network Gateway policy group (P2S user group)."
+      }
+    },
+    "vngClientConnectionConfigurationType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the client connection configuration."
+          }
+        },
+        "vpnClientAddressPoolPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The address prefixes from which VPN clients matching the referenced policy groups receive an IP address."
+          }
+        },
+        "virtualNetworkGatewayPolicyGroupNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. The names of the policy groups (defined in `virtualNetworkGatewayPolicyGroups`) that use this address pool."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for a P2S client connection configuration, which maps policy groups (user groups) to a VPN client address pool."
+      }
+    },
+    "ipamPoolPrefixAllocationType": {
+      "type": "object",
+      "properties": {
+        "numberOfIpAddresses": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Number of IP addresses to allocate."
+          }
+        },
+        "pool": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "metadata": {
+                "description": "Required. Resource id of the associated Azure IpamPool resource."
+              }
+            }
+          },
+          "metadata": {
+            "description": "Required. Pool configuration for IPAM."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for IPAM Pool Prefix Allocation."
+      }
+    },
+    "customRoutesType": {
+      "type": "object",
+      "properties": {
+        "addressPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. A list of address blocks reserved for this virtual network in CIDR notation."
+          }
+        },
+        "ipamPoolPrefixAllocations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ipamPoolPrefixAllocationType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. A list of IPAM Pools allocating IP address prefixes."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "Configuration for custom routes address space."
       }
     },
     "diagnosticSettingFullType": {
@@ -1023,6 +1092,26 @@
         "description": "Optional. Configuration for Entra ID (AAD) authentication for P2S tunnel type. Can be combined with clientRootCertData to support both certificate and Entra ID authentication."
       }
     },
+    "virtualNetworkGatewayPolicyGroups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/virtualNetworkGatewayPolicyGroupType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The policy groups (P2S user groups) of the gateway. Used to assign different VPN client address pools based on the Entra ID group, certificate group or RADIUS group of the connecting user. Requires `vpnClientAddressPoolPrefix` and `vngClientConnectionConfigurations`."
+      }
+    },
+    "vngClientConnectionConfigurations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vngClientConnectionConfigurationType"
+      },
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The P2S client connection configurations, mapping policy groups (user groups) to VPN client address pools. Requires `virtualNetworkGatewayPolicyGroups`."
+      }
+    },
     "managedIdentity": {
       "$ref": "#/definitions/managedIdentityAllType",
       "nullable": true,
@@ -1107,7 +1196,7 @@
     "legacyClientRootCertificates": "[if(not(empty(parameters('clientRootCertData'))), createArray(createObject('name', 'RootCert1', 'properties', createObject('publicCertData', parameters('clientRootCertData')))), createArray())]",
     "hasClientRootCertificate": "[or(not(empty(parameters('clientRootCertData'))), not(empty(parameters('clientRootCertificates'))))]",
     "hasVpnClientAadConfiguration": "[not(empty(parameters('vpnClientAadConfiguration')))]",
-    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), concat(variables('legacyClientRootCertificates'), variables('additionalClientRootCertificates')), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null())), null())]",
+    "vpnClientConfiguration": "[if(or(variables('hasClientRootCertificate'), variables('hasVpnClientAadConfiguration')), createObject('vpnClientAddressPool', createObject('addressPrefixes', createArray(parameters('vpnClientAddressPoolPrefix'))), 'vpnClientRootCertificates', if(variables('hasClientRootCertificate'), concat(variables('legacyClientRootCertificates'), variables('additionalClientRootCertificates')), null()), 'vpnClientRevokedCertificates', if(and(variables('hasClientRootCertificate'), not(empty(parameters('clientRevokedCertThumbprint')))), createArray(createObject('name', 'RevokedCert1', 'properties', createObject('thumbprint', parameters('clientRevokedCertThumbprint')))), null()), 'aadTenant', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadTenant, null()), 'aadAudience', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadAudience, null()), 'aadIssuer', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').aadIssuer, null()), 'vpnAuthenticationTypes', if(variables('hasVpnClientAadConfiguration'), if(and(variables('hasClientRootCertificate'), not(contains(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, 'Certificate'))), concat(parameters('vpnClientAadConfiguration').vpnAuthenticationTypes, createArray('Certificate')), parameters('vpnClientAadConfiguration').vpnAuthenticationTypes), null()), 'vpnClientProtocols', if(variables('hasVpnClientAadConfiguration'), parameters('vpnClientAadConfiguration').vpnClientProtocols, null()), 'vngClientConnectionConfigurations', if(not(empty(parameters('vngClientConnectionConfigurations'))), map(parameters('vngClientConnectionConfigurations'), lambda('config', createObject('name', lambdaVariables('config').name, 'properties', createObject('vpnClientAddressPool', createObject('addressPrefixes', lambdaVariables('config').vpnClientAddressPoolPrefixes), 'virtualNetworkGatewayPolicyGroups', map(lambdaVariables('config').virtualNetworkGatewayPolicyGroupNames, lambda('groupName', createObject('id', resourceId('Microsoft.Network/virtualNetworkGateways/virtualNetworkGatewayPolicyGroups', parameters('name'), lambdaVariables('groupName'))))))))), null())), if(not(empty(parameters('vngClientConnectionConfigurations'))), fail('If the parameter `vngClientConnectionConfigurations` is provided, either `clientRootCertData`, `clientRootCertificates` or `vpnClientAadConfiguration` must be provided as well.'), null()))]",
     "builtInRoleNames": {
       "Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]",
       "Network Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]",
@@ -1191,7 +1280,8 @@
           "tier": "[parameters('skuName')]"
         },
         "vpnType": "[if(variables('isExpressRoute'), 'RouteBased', parameters('vpnType'))]",
-        "vpnClientConfiguration": "[if(not(empty(parameters('vpnClientAddressPoolPrefix'))), variables('vpnClientConfiguration'), null())]",
+        "vpnClientConfiguration": "[if(not(empty(parameters('vpnClientAddressPoolPrefix'))), variables('vpnClientConfiguration'), if(not(empty(parameters('vngClientConnectionConfigurations'))), fail('If the parameter `vngClientConnectionConfigurations` is provided, `vpnClientAddressPoolPrefix` may not be empty.'), null()))]",
+        "virtualNetworkGatewayPolicyGroups": "[if(not(empty(parameters('virtualNetworkGatewayPolicyGroups'))), if(not(empty(parameters('vpnClientAddressPoolPrefix'))), map(parameters('virtualNetworkGatewayPolicyGroups'), lambda('group', createObject('name', lambdaVariables('group').name, 'properties', createObject('isDefault', lambdaVariables('group').isDefault, 'priority', lambdaVariables('group').priority, 'policyMembers', lambdaVariables('group').policyMembers)))), fail('If the parameter `virtualNetworkGatewayPolicyGroups` is provided, `vpnClientAddressPoolPrefix` may not be empty.')), null())]",
         "vpnGatewayGeneration": "[if(equals(parameters('gatewayType'), 'Vpn'), parameters('vpnGatewayGeneration'), 'None')]",
         "customRoutes": "[parameters('customRoutes')]",
         "adminState": "[if(variables('isExpressRoute'), parameters('adminState'), null())]",
@@ -2076,8 +2166,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "10358980953065340455"
+              "version": "0.49.2.45890",
+              "templateHash": "9272295077970405960"
             },
             "name": "VPN Gateway NAT Rules",
             "description": "This module deploys a Virtual Network Gateway NAT Rule."
