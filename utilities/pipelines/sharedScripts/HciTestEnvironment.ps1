@@ -1203,11 +1203,104 @@ function Remove-HciClusterDeploymentAccess {
     }
 }
 
+function Get-HciKubernetesVersionCatalogState {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry
+    )
+
+    $foundationState = [string] $Registry.tags['avm-foundation-state']
+    if ($foundationState -ceq 'Ready') { return 'Succeeded' }
+    if ($foundationState -cne 'Provisioned') { return 'NotProvisioned' }
+
+    $deployment = Get-HciArmResource -ResourceId $Context.DeploymentResourceId -ApiVersion '2022-09-01'
+    if ($deployment.properties.provisioningState -cne 'Succeeded' -or
+        $deployment.properties.correlationId -ine $Registry.tags['avm-foundation-operation']) {
+        throw 'The exact recorded foundation deployment is no longer successful.'
+    }
+    $customLocationId = [string] $deployment.properties.outputs.environment.value.customLocationResourceId
+    if (-not $customLocationId.StartsWith(
+            "$($Context.GroupIds.foundation)/providers/Microsoft.ExtendedLocation/customLocations/",
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The foundation custom location is outside the registered fixture.'
+    }
+    $catalog = Get-HciArmResource `
+        -ResourceId "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default" `
+        -ApiVersion '2024-01-01' -AllowNotFound
+    if ($null -eq $catalog) { return 'Missing' }
+    $catalogState = [string] $catalog.properties.provisioningState
+    if ([string]::IsNullOrWhiteSpace($catalogState)) {
+        throw 'The Kubernetes version catalog returned no provisioning state.'
+    }
+    $lastModifiedAt = $catalog.systemData['lastModifiedAt'] -is [datetime] ?
+        $catalog.systemData['lastModifiedAt'].ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') :
+        [string] $catalog.systemData['lastModifiedAt']
+    $versions = $catalog.properties['values']
+    $versionCount = $null -eq $versions ? 0 : @($versions).Count
+    $readiness = @(
+        foreach ($minor in @($versions)) {
+            if ($minor -isnot [System.Collections.IDictionary]) { continue }
+            $patchVersions = $minor['patchVersions']
+            if ($patchVersions -isnot [System.Collections.IDictionary]) { continue }
+            foreach ($patch in $patchVersions.Values) {
+                if ($patch -isnot [System.Collections.IDictionary]) { continue }
+                foreach ($record in @($patch['readiness'])) {
+                    if ($record -is [System.Collections.IDictionary] -and
+                        $record['osType'] -ceq 'Linux' -and $record['osSku'] -ceq 'CBLMariner') {
+                        $record
+                    }
+                }
+            }
+        }
+    )
+    $linuxReadyCount = @($readiness | Where-Object { $_['ready'] -ceq $true }).Count
+    return "$catalogState; modified=$lastModifiedAt; versions=$versionCount; linuxReady=$linuxReadyCount/$($readiness.Count)"
+}
+
+function Get-HciStoragePathState {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry
+    )
+
+    if ([string] $Registry.tags['avm-foundation-state'] -cnotin @('Provisioned', 'Ready')) {
+        return 'NotProvisioned'
+    }
+    $resourceId = "$($Context.GroupIds.foundation)/providers/Microsoft.AzureStackHCI/storageContainers"
+    $response = Invoke-AzRestMethod -Method GET -Path "$resourceId`?api-version=2024-01-01" -ErrorAction Stop
+    if ($response.StatusCode -ne 200) {
+        throw "Cannot inspect Azure Local storage paths [HTTP $($response.StatusCode)]."
+    }
+    $body = ConvertFrom-Json -InputObject $response.Content -AsHashtable -ErrorAction Stop
+    if ($body -isnot [System.Collections.IDictionary] -or $body.value -isnot [array]) {
+        throw 'Azure Local storage paths returned an unexpected list response.'
+    }
+    if ($body.nextLink) {
+        throw 'Azure Local storage paths could not be inspected completely because the result was paged.'
+    }
+    if ($body.value.Count -eq 0) { return 'Missing' }
+    $states = foreach ($path in $body.value) {
+        $provisioningState = [string] $path.properties.provisioningState
+        $operationState = [string] $path.properties.status.provisioningStatus.status
+        if ([string]::IsNullOrWhiteSpace($provisioningState)) {
+            throw 'An Azure Local storage path returned no provisioning state.'
+        }
+        $state = "$provisioningState/$operationState"
+        $errorCode = [string] $path.properties.status.errorCode
+        if ($errorCode) { $state = "$state [$errorCode]" }
+        $state
+    }
+    return "$($states.Count):$($states -join ',')"
+}
+
 function Get-HciEnvironmentStatus {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
-        [switch] $AllowStaleContract
+        [switch] $AllowStaleContract,
+        [switch] $IncludeReadinessDiagnostics
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound `
@@ -1219,6 +1312,8 @@ function Get-HciEnvironmentStatus {
             Generation = ''
             ImageState = 'None'
             FoundationState = 'None'
+            KubernetesCatalogState = 'NotAvailable'
+            StoragePathState = 'NotAvailable'
             ExternalImage = $Context.ExternalImage
         }
     }
@@ -1228,6 +1323,12 @@ function Get-HciEnvironmentStatus {
         Generation = [string] $registry.tags['avm-generation']
         ImageState = [string] $registry.tags['avm-image-state']
         FoundationState = [string] $registry.tags['avm-foundation-state']
+        KubernetesCatalogState = $IncludeReadinessDiagnostics ?
+            (Get-HciKubernetesVersionCatalogState -Context $Context -Registry $registry) :
+            'NotInspected'
+        StoragePathState = $IncludeReadinessDiagnostics ?
+            (Get-HciStoragePathState -Context $Context -Registry $registry) :
+            'NotInspected'
         ExternalImage = $Context.ExternalImage
     }
 }
