@@ -20,6 +20,8 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         function Get-AzResourceGroupDeployment { param ($ResourceGroupName, $Name, $DefaultProfile) }
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
         function Get-AzResource { [CmdletBinding()] param ($ResourceGroupName) }
+        function Wait-TemplateDeployment { param ($DeploymentScope, $DeploymentName, $SubscriptionId, $ResourceGroupName, $ExpectedDeploymentId, $ExpectedCorrelationId, $RecoveryDeadlineUtc) }
+        function Get-DeploymentOperationAtScope { param ($Name, $Scope, $SubscriptionId, $ResourceGroupName, [switch] $IncludeAllOperations) }
         function Register-AvmProvider {
             [CmdletBinding(SupportsShouldProcess)]
             param ([string] $Path, [string] $ModulePath, [string] $SubscriptionId, [switch] $SkipModuleVersionCheck)
@@ -2438,6 +2440,54 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $tags['avm-foundation-deadline'] | Should -Be $deadline
         Start-HciEnvironmentFoundation -Context $context -Parameters @{}
         Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+    }
+
+    It 'Reports only structured foundation failure fields and excludes ARM messages' {
+        Add-Registry
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-state'] = 'Running'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-operation'] =
+            '44444444-4444-4444-4444-444444444444'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-deadline'] =
+            [datetimeoffset]::UtcNow.AddMinutes(30).ToString('o')
+        Add-ReadyFoundation
+        $script:resources[$context.DeploymentResourceId].properties.provisioningState = 'Failed'
+        Mock Wait-TemplateDeployment {
+            [pscustomobject]@{
+                ProvisioningState = 'Failed'
+                CorrelationId = '44444444-4444-4444-4444-444444444444'
+            }
+        }
+        Mock Get-DeploymentOperationAtScope {
+            @(
+                @{
+                    provisioningState = 'Failed'
+                    statusCode = 'Conflict'
+                    targetResource = @{
+                        resourceType = 'Microsoft.AzureStackHCI/clusters'
+                        resourceName = 'avm-ci-azlocal'
+                    }
+                    statusMessage = @{
+                        error = @{
+                            code = 'DeploymentFailed'
+                            message = 'private-sensitive-message'
+                            details = @(@{ code = 'QuotaExceeded'; message = 'private-secret-detail' })
+                        }
+                    }
+                }
+            ) | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+        }
+
+        $errorRecord = { Wait-HciEnvironmentFoundation -Context $context } | Should -Throw -PassThru
+        $errorText = $errorRecord.ToString()
+
+        $errorText | Should -Match 'Microsoft.AzureStackHCI/clusters'
+        $errorText | Should -Match 'avm-ci-azlocal'
+        $errorText | Should -Match 'Conflict'
+        $errorText | Should -Match 'DeploymentFailed'
+        $errorText | Should -Match 'QuotaExceeded'
+        $errorText | Should -Not -Match 'private-sensitive-message|private-secret-detail'
+        $script:resources[$context.GroupIds.control].tags['avm-foundation-state'] | Should -Be 'Running'
+        Should -Invoke Update-AzTag -Times 0 -Exactly
     }
 
     It 'Submits a foundation without the optional resource-bridge service principal' {

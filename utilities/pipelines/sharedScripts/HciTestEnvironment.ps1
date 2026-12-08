@@ -994,7 +994,52 @@ function Wait-HciEnvironmentFoundation {
         return
     }
     if ($result.ProvisioningState -cne 'Succeeded' -or $result.CorrelationId -ine $registry.tags['avm-foundation-operation']) {
-        throw 'The recorded foundation operation did not succeed; no replacement or automatic destruction will occur.'
+        . (Join-Path $Context.RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Get-DeploymentOperationAtScope.ps1')
+        $failureSummary = 'unavailable'
+        try {
+            $operations = @(Get-DeploymentOperationAtScope -Scope resourcegroup `
+                    -Name $Context.Config.deploymentName -SubscriptionId $Context.SubscriptionId `
+                    -ResourceGroupName $Context.Config.foundationResourceGroupName -IncludeAllOperations)
+            $failed = @(
+                foreach ($operation in $operations) {
+                    if ($operation.provisioningState -cne 'Failed') { continue }
+                    $codes = [System.Collections.Generic.List[string]]::new()
+                    $pending = [System.Collections.Generic.Stack[object]]::new()
+                    $pending.Push($operation.statusMessage)
+                    while ($pending.Count -gt 0) {
+                        $value = $pending.Pop()
+                        if ($null -eq $value) { continue }
+                        if ($value -is [System.Collections.IDictionary]) {
+                            if ($value['code'] -is [string] -and $value['code'] -and -not $codes.Contains($value['code'])) {
+                                $codes.Add($value['code'])
+                            }
+                            foreach ($child in $value.Values) { $pending.Push($child) }
+                        } elseif ($value -is [System.Management.Automation.PSCustomObject]) {
+                            foreach ($property in $value.PSObject.Properties) {
+                                if ($property.Name -ceq 'code' -and $property.Value -is [string] -and
+                                    $property.Value -and -not $codes.Contains($property.Value)) {
+                                    $codes.Add($property.Value)
+                                } else {
+                                    $pending.Push($property.Value)
+                                }
+                            }
+                        } elseif ($value -is [System.Collections.IEnumerable] -and $value -isnot [string]) {
+                            foreach ($child in $value) { $pending.Push($child) }
+                        }
+                    }
+                    [ordered]@{
+                        resourceType = [string] $operation.targetResource.resourceType
+                        resourceName = [string] $operation.targetResource.resourceName
+                        statusCode = [string] $operation.statusCode
+                        errorCodes = @($codes)
+                    }
+                }
+            )
+            $failureSummary = $failed.Count -gt 0 ? ($failed | ConvertTo-Json -Depth 5 -Compress) : 'no failed operation'
+        } catch {
+            Write-Warning "Failed to read the exact foundation operation failure summary ($($_.Exception.GetType().Name))."
+        }
+        throw "The recorded foundation operation did not succeed [$failureSummary]; no replacement or automatic destruction will occur."
     }
     Set-HciEnvironmentState -Context $Context -Values @{ 'avm-foundation-state' = 'Provisioned' }
 }
