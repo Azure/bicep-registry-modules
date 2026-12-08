@@ -1490,12 +1490,12 @@ param virtualNetworkName = '<virtualNetworkName>'
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`assetsStorageAccountContainerName`](#parameter-assetsstorageaccountcontainername) | string | The name of container in the Storage Account. |
-| [`assetsStorageAccountContainerRoleAssignmentsOverride`](#parameter-assetsstorageaccountcontainerroleassignmentsoverride) | array | An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. |
+| [`assetsStorageAccountContainerRoleAssignmentsOverride`](#parameter-assetsstorageaccountcontainerroleassignmentsoverride) | array | An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`assetsStorageAccountName`](#parameter-assetsstorageaccountname) | string | The name of the storage account. Only needed if you want to upload scripts to be used during image baking. |
-| [`computeGalleryRoleAssignmentsOverride`](#parameter-computegalleryroleassignmentsoverride) | array | An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. |
+| [`computeGalleryRoleAssignmentsOverride`](#parameter-computegalleryroleassignmentsoverride) | array | An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptManagedIdentityName`](#parameter-deploymentscriptmanagedidentityname) | string | The name of the Managed Identity used by deployment scripts. |
 | [`deploymentScriptStorageAccountName`](#parameter-deploymentscriptstorageaccountname) | string | The name of the storage account. |
-| [`deploymentScriptStorageAccountRoleAssignmentsOverride`](#parameter-deploymentscriptstorageaccountroleassignmentsoverride) | array | An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. |
+| [`deploymentScriptStorageAccountRoleAssignmentsOverride`](#parameter-deploymentscriptstorageaccountroleassignmentsoverride) | array | An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptSubnetName`](#parameter-deploymentscriptsubnetname) | string | The name of the Image Template Virtual Network Subnet to create. |
 | [`deploymentsToPerform`](#parameter-deploymentstoperform) | string | A parameter to control which deployments should be executed. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
@@ -1515,8 +1515,8 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`imageTemplateDeploymentScriptName`](#parameter-imagetemplatedeploymentscriptname) | string | The name of the Deployment Script to trigger the image template baking. |
 | [`imageTemplateName`](#parameter-imagetemplatename) | string | The name of the Image Template. |
 | [`imageTemplateResourceGroupName`](#parameter-imagetemplateresourcegroupname) | string | The name of the Resource Group to deploy the Image Template resources into. |
-| [`imageTemplateResourceGroupRoleAssignmentsOverride`](#parameter-imagetemplateresourcegrouproleassignmentsoverride) | array | An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. |
-| [`imageTemplateRoleAssignmentsOverride`](#parameter-imagetemplateroleassignmentsoverride) | array | An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. |
+| [`imageTemplateResourceGroupRoleAssignmentsOverride`](#parameter-imagetemplateresourcegrouproleassignmentsoverride) | array | An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
+| [`imageTemplateRoleAssignmentsOverride`](#parameter-imagetemplateroleassignmentsoverride) | array | An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely. |
 | [`location`](#parameter-location) | string | The location to deploy into. |
 | [`resourceGroupName`](#parameter-resourcegroupname) | string | The name of the Resource Group. |
 | [`storageAccountFilesToUpload`](#parameter-storageaccountfilestoupload) | array | The files to upload to the Assets Storage Account. Note, the file you're uploading should not contain emojis as they may cause problems when loaded into the environment of the uploading deployment script. |
@@ -1524,7 +1524,7 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`virtualNetworkAddressPrefix`](#parameter-virtualnetworkaddressprefix) | string | The address space of the Virtual Network. |
 | [`virtualNetworkDeploymentScriptSubnetAddressPrefix`](#parameter-virtualnetworkdeploymentscriptsubnetaddressprefix) | string | The address space of the Virtual Network Subnet used by the deployment script. |
 | [`virtualNetworkName`](#parameter-virtualnetworkname) | string | The name of the Virtual Network. |
-| [`virtualNetworkRoleAssignmentsOverride`](#parameter-virtualnetworkroleassignmentsoverride) | array | An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity. |
+| [`virtualNetworkRoleAssignmentsOverride`](#parameter-virtualnetworkroleassignmentsoverride) | array | An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`virtualNetworkSubnetAddressPrefix`](#parameter-virtualnetworksubnetaddressprefix) | string | The address space of the Virtual Network Subnet. |
 | [`waitDeploymentScriptName`](#parameter-waitdeploymentscriptname) | string | The name of the Deployment Script to wait for for the image baking to conclude. |
 | [`waitForImageBuild`](#parameter-waitforimagebuild) | bool | A parameter to control if the deployment should wait for the image build to complete. |
@@ -1901,7 +1901,7 @@ The name of container in the Storage Account.
 
 ### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride`
 
-An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity.
+An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array
@@ -2005,7 +2005,7 @@ The name of the storage account. Only needed if you want to upload scripts to be
 
 ### Parameter: `computeGalleryRoleAssignmentsOverride`
 
-An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity.
+An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array
@@ -2118,7 +2118,7 @@ The name of the storage account.
 
 ### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride`
 
-An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity.
+An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array
@@ -2367,7 +2367,7 @@ The name of the Resource Group to deploy the Image Template resources into.
 
 ### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride`
 
-An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity.
+An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array
@@ -2464,7 +2464,7 @@ The principal type of the assigned principal ID.
 
 ### Parameter: `imageTemplateRoleAssignmentsOverride`
 
-An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments.
+An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array
@@ -2650,7 +2650,7 @@ The name of the Virtual Network.
 
 ### Parameter: `virtualNetworkRoleAssignmentsOverride`
 
-An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity.
+An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
 
 - Required: No
 - Type: array

@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "10878515167376760925"
+      "templateHash": "12987449984276305647"
     },
     "name": "Custom Images using Azure Image Builder",
     "description": "This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery."
@@ -443,7 +443,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the image template build resource group. By default, the module assigns the \"Contributor\" role to the image managed identity."
+        "description": "Optional. An override for the role assignments applied to the image template build resource group. By default, the module assigns the \"Contributor\" role to the image managed identity. Provide an empty array to skip role assignments entirely."
       }
     },
     "deploymentScriptManagedIdentityName": {
@@ -508,7 +508,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the \"Contributor\" role to the image managed identity."
+        "description": "Optional. An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the \"Contributor\" role to the image managed identity. Provide an empty array to skip role assignments entirely."
       }
     },
     "assetsStorageAccountName": {
@@ -555,7 +555,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the assets storage account container. By default, the module assigns \"Storage Blob Data Contributor\" to the deployment script managed identity and \"Storage Blob Data Reader\" to the image managed identity."
+        "description": "Optional. An override for the role assignments applied to the assets storage account container. By default, the module assigns \"Storage Blob Data Contributor\" to the deployment script managed identity and \"Storage Blob Data Reader\" to the image managed identity. Provide an empty array to skip role assignments entirely."
       }
     },
     "deploymentScriptStorageAccountRoleAssignmentsOverride": {
@@ -565,7 +565,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the deployment script storage account. By default, the module assigns \"Storage File Data Privileged Contributor\" to the deployment script managed identity."
+        "description": "Optional. An override for the role assignments applied to the deployment script storage account. By default, the module assigns \"Storage File Data Privileged Contributor\" to the deployment script managed identity. Provide an empty array to skip role assignments entirely."
       }
     },
     "virtualNetworkName": {
@@ -590,7 +590,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the Virtual Network. By default, the module assigns the \"Network Contributor\" role to the image managed identity."
+        "description": "Optional. An override for the role assignments applied to the Virtual Network. By default, the module assigns the \"Network Contributor\" role to the image managed identity. Provide an empty array to skip role assignments entirely."
       }
     },
     "virtualNetworkAddressPrefix": {
@@ -704,7 +704,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. An override for the role assignments applied to the image template resource. By default, the module assigns the \"Contributor\" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments."
+        "description": "Optional. An override for the role assignments applied to the image template resource. By default, the module assigns the \"Contributor\" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely."
       }
     },
     "computeGalleryImageDefinitionName": {
