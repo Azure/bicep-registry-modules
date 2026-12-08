@@ -189,7 +189,7 @@ jobs:
             } elseif ($env:HCI_STAGE -ceq 'Diagnose') {
               "Foundation diagnostic: $($result.FoundationDiagnostic | ConvertTo-Json -Depth 10 -Compress)" >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Status') {
-              $summary = "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); Kubernetes catalog: $($result.KubernetesCatalogState); generation: $($result.Generation)."
+              $summary = "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); Kubernetes catalog: $($result.KubernetesCatalogState); storage paths: $($result.StoragePathState); generation: $($result.Generation)."
               $summary
               $summary >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -cin @('Bootstrap', 'Teardown')) {

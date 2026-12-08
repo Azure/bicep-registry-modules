@@ -1124,11 +1124,24 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             id = $catalogId
             properties = @{ provisioningState = 'Pending' }
         }
+        $storagePathCollectionId = "$($context.GroupIds.foundation)/providers/Microsoft.AzureStackHCI/storageContainers"
+        $script:resources[$storagePathCollectionId] = @{
+            value = @(@{
+                    properties = @{
+                        provisioningState = 'Succeeded'
+                        status = @{
+                            errorCode = ''
+                            provisioningStatus = @{ status = 'Succeeded' }
+                        }
+                    }
+                })
+        }
 
-        $status = Get-HciEnvironmentStatus -Context $context -IncludeKubernetesCatalog
+        $status = Get-HciEnvironmentStatus -Context $context -IncludeReadinessDiagnostics
 
         $status.FoundationState | Should -Be 'Provisioned'
         $status.KubernetesCatalogState | Should -Be 'Pending'
+        $status.StoragePathState | Should -Be '1:Succeeded/Succeeded'
         Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         Should -Invoke Update-AzTag -Times 0 -Exactly
         $script:deleted.Count | Should -Be 0

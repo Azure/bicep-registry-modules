@@ -1236,12 +1236,49 @@ function Get-HciKubernetesVersionCatalogState {
     return $catalogState
 }
 
+function Get-HciStoragePathState {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [hashtable] $Registry
+    )
+
+    if ([string] $Registry.tags['avm-foundation-state'] -cnotin @('Provisioned', 'Ready')) {
+        return 'NotProvisioned'
+    }
+    $resourceId = "$($Context.GroupIds.foundation)/providers/Microsoft.AzureStackHCI/storageContainers"
+    $response = Invoke-AzRestMethod -Method GET -Path "$resourceId`?api-version=2024-01-01" -ErrorAction Stop
+    if ($response.StatusCode -ne 200) {
+        throw "Cannot inspect Azure Local storage paths [HTTP $($response.StatusCode)]."
+    }
+    $body = ConvertFrom-Json -InputObject $response.Content -AsHashtable -ErrorAction Stop
+    if ($body -isnot [System.Collections.IDictionary] -or $body.value -isnot [array]) {
+        throw 'Azure Local storage paths returned an unexpected list response.'
+    }
+    if ($body.nextLink) {
+        throw 'Azure Local storage paths could not be inspected completely because the result was paged.'
+    }
+    if ($body.value.Count -eq 0) { return 'Missing' }
+    $states = foreach ($path in $body.value) {
+        $provisioningState = [string] $path.properties.provisioningState
+        $operationState = [string] $path.properties.status.provisioningStatus.status
+        if ([string]::IsNullOrWhiteSpace($provisioningState)) {
+            throw 'An Azure Local storage path returned no provisioning state.'
+        }
+        $state = "$provisioningState/$operationState"
+        $errorCode = [string] $path.properties.status.errorCode
+        if ($errorCode) { $state = "$state [$errorCode]" }
+        $state
+    }
+    return "$($states.Count):$($states -join ',')"
+}
+
 function Get-HciEnvironmentStatus {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [switch] $AllowStaleContract,
-        [switch] $IncludeKubernetesCatalog
+        [switch] $IncludeReadinessDiagnostics
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound `
@@ -1254,6 +1291,7 @@ function Get-HciEnvironmentStatus {
             ImageState = 'None'
             FoundationState = 'None'
             KubernetesCatalogState = 'NotAvailable'
+            StoragePathState = 'NotAvailable'
             ExternalImage = $Context.ExternalImage
         }
     }
@@ -1263,8 +1301,11 @@ function Get-HciEnvironmentStatus {
         Generation = [string] $registry.tags['avm-generation']
         ImageState = [string] $registry.tags['avm-image-state']
         FoundationState = [string] $registry.tags['avm-foundation-state']
-        KubernetesCatalogState = $IncludeKubernetesCatalog ?
+        KubernetesCatalogState = $IncludeReadinessDiagnostics ?
             (Get-HciKubernetesVersionCatalogState -Context $Context -Registry $registry) :
+            'NotInspected'
+        StoragePathState = $IncludeReadinessDiagnostics ?
+            (Get-HciStoragePathState -Context $Context -Registry $registry) :
             'NotInspected'
         ExternalImage = $Context.ExternalImage
     }
