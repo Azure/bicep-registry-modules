@@ -41,7 +41,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         foreach ($name in @(
                 'job_bootstrap', 'job_begin', 'job_image_wait_1', 'job_image_wait_2', 'job_image_wait_3',
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
-                'job_foundation_wait_3', 'job_ready', 'job_status', 'job_recover_lease', 'job_teardown'
+                'job_foundation_wait_3', 'job_ready', 'job_ready_resume', 'job_status',
+                'job_recover_lease', 'job_teardown'
             )) {
             $manual.jobs[$name].concurrency.group | Should -Be '${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}'
             $manual.jobs[$name].concurrency.queue | Should -Be 'max'
@@ -53,9 +54,9 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @(
-            'status', 'diagnose', 'prepare', 'teardown', 'recreate', 'recover-lease'
+            'status', 'diagnose', 'prepare', 'teardown', 'recreate', 'resume-readiness', 'recover-lease'
         )
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'resumeRunId')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
@@ -128,6 +129,10 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_foundation_start.env.HCI_STAGE | Should -Be 'FoundationStart'
         $manual.jobs.job_ready.needs | Should -Contain 'job_foundation_wait_3'
         $manual.jobs.job_ready.env.HCI_STAGE | Should -Be 'Ready'
+        $manual.jobs.job_ready_resume.needs | Should -Be 'job_select_subscription'
+        $manual.jobs.job_ready_resume.if | Should -Be '${{ inputs.operation == ''resume-readiness'' }}'
+        $manual.jobs.job_ready_resume.env.HCI_STAGE | Should -Be 'Ready'
+        $manual.jobs.job_ready_resume.env.HCI_RESUME_RUN_ID | Should -Be '${{ inputs.resumeRunId }}'
         foreach ($index in 1..3) {
             $manual.jobs["job_image_wait_$index"].env.HCI_STAGE | Should -Be 'ImageObserve'
             $manual.jobs["job_foundation_wait_$index"].env.HCI_STAGE | Should -Be 'FoundationObserve'
@@ -144,7 +149,9 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_status.'timeout-minutes' | Should -Be 30
         $manual.jobs.job_teardown.env.HCI_STAGE | Should -Be 'Teardown'
         $manual.jobs.job_teardown.'timeout-minutes' | Should -Be 180
-        foreach ($name in $preparationJobs + @('job_bootstrap', 'job_status', 'job_recover_lease', 'job_teardown')) {
+        foreach ($name in $preparationJobs + @(
+                'job_bootstrap', 'job_ready_resume', 'job_status', 'job_recover_lease', 'job_teardown'
+            )) {
             $manual.jobs[$name].outputs.environmentGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
             $manual.jobs[$name].outputs.environmentState | Should -Be '${{ steps.lifecycle.outputs.environmentState }}'
         }
@@ -158,7 +165,9 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('Invoke-HciPreparationStep -Stage $env:HCI_STAGE'))
         $invoke.with.inlineScript | Should -Match ([regex]::Escape("-ModulePath 'avm/res/azure-stack-hci/logical-network'"))
         $invoke.with.inlineScript | Should -Match 'git rev-parse HEAD'
-        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
+        $selector.run | Should -Match 'resumeRunId must be the numeric original lifecycle run ID'
+        $selector.run | Should -Match 'runIdentity=\$runIdentity'
+        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ steps.subscription.outputs.runIdentity }}'
         $invoke.env.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT | Should -Be '${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}'
         $invoke.env.CI_KEY_VAULT_NAME | Should -Be '${{ vars.CI_KEY_VAULT_NAME }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'))
@@ -166,6 +175,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.id | Should -Be 'lifecycle'
         $invoke.with.inlineScript | Should -Match '-ClientId \$env:VALIDATE_CLIENT_ID'
         $invoke.with.inlineScript | Should -Match '-AllowOwnerRecovery:\(\$env:HCI_ALLOW_OWNER_RECOVERY -eq ''true''\)'
+        $invoke.with.inlineScript | Should -Match '-ResumeKubernetesRefresh:\(\[bool\] \$env:HCI_RESUME_RUN_ID\)'
         $invoke.env.VALIDATE_CLIENT_ID | Should -Be '${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}'
         $invoke.with.inlineScript | Should -Match 'environmentGeneration=\$\(\$result\.Generation\)'
         $invoke.with.inlineScript | Should -Match 'environmentState=\$\(\$result\.State\)'
@@ -241,7 +251,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
 
     It 'Keeps private receipt storage out of HCI consumers' {
         $consumerScript | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'resumeRunId')
         ($manual | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
     }
 
@@ -357,6 +367,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $init.variables[$Matches.variable].Replace("`r`n", "`n").Trim() | Should -Be $source.Replace("`r`n", "`n").Trim()
         $shared = Get-Content (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'HciTestEnvironment.ps1') -Raw
         $shared | Should -Match 'Initialize-KubernetesVersionReadiness\.ps1'
+        $shared | Should -Match '-AllowPendingCurrentFixture'
+        $shared | Should -Match '-CatalogModifiedNotBefore'
         $source | Should -Not -Match '-Method DELETE'
     }
 

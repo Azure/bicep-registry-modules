@@ -12,7 +12,13 @@ param (
     [int] $RetryInterval = 60,
     [Parameter(Mandatory = $false)]
     [ValidateRange(1, [int]::MaxValue)]
-    [int] $MaxRetryCount = 30
+    [int] $MaxRetryCount = 30,
+    [Parameter(Mandatory = $false)]
+    [switch] $AllowPendingCurrentFixture,
+    [Parameter(Mandatory = $false)]
+    [datetimeoffset] $CatalogModifiedNotBefore = [datetimeoffset]::MinValue,
+    [Parameter(Mandatory = $false)]
+    [switch] $ResumePendingCurrentFixture
 )
 
 $ErrorActionPreference = 'Stop'
@@ -155,8 +161,48 @@ function Get-KubernetesVersionReadiness {
     }
 }
 
+function Assert-CurrentFixtureCatalog {
+    param (
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary] $Content,
+        [Parameter(Mandatory)]
+        [string] $CustomLocationResourceId
+    )
+
+    $expectedResourceId = "$CustomLocationResourceId/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+    if ($Content.id -isnot [string] -or $Content.id -ine $expectedResourceId) {
+        throw 'Kubernetes version catalog does not belong to the exact current fixture custom location.'
+    }
+    $extendedLocation = $Content.extendedLocation
+    if ($extendedLocation -isnot [System.Collections.IDictionary] -or
+        $extendedLocation.type -cne 'CustomLocation' -or
+        $extendedLocation.name -ine $CustomLocationResourceId) {
+        throw 'Kubernetes version catalog does not reference the exact current fixture custom location.'
+    }
+    $modifiedValue = $Content.systemData.lastModifiedAt
+    $modifiedAt = [datetimeoffset]::MinValue
+    $parsed = if ($modifiedValue -is [datetimeoffset]) {
+        $modifiedAt = $modifiedValue
+        $true
+    } elseif ($modifiedValue -is [datetime]) {
+        $modifiedAt = [datetimeoffset] $modifiedValue
+        $true
+    } else {
+        [datetimeoffset]::TryParse([string] $modifiedValue, [ref] $modifiedAt)
+    }
+    if (-not $parsed -or $modifiedAt -lt $CatalogModifiedNotBefore) {
+        throw 'Kubernetes version catalog was not modified after the current fixture foundation.'
+    }
+}
+
 if ($KubernetesVersion.Build -lt 0 -or $KubernetesVersion.Revision -ge 0) {
     throw 'KubernetesVersion must be a complete major.minor.patch version.'
+}
+if ($AllowPendingCurrentFixture -and $CatalogModifiedNotBefore -eq [datetimeoffset]::MinValue) {
+    throw 'Current-fixture Pending readiness requires a foundation modification boundary.'
+}
+if ($ResumePendingCurrentFixture -and -not $AllowPendingCurrentFixture) {
+    throw 'Resume mode requires current-fixture Pending readiness validation.'
 }
 
 $url = [uri] "https://management.azure.com${CustomLocationResourceId}/providers/Microsoft.HybridContainerService/kubernetesVersions/default?api-version=2024-01-01"
@@ -177,11 +223,34 @@ for ($attempt = 1; $attempt -le $MaxRetryCount; $attempt++) {
     } else {
         $response = Invoke-AzureWebRequest -Method GET -Uri $url -AllowNotFound
         if (-not $response) {
+            if ($ResumePendingCurrentFixture) {
+                throw 'The recorded Kubernetes version refresh disappeared during same-owner resume.'
+            }
             $refreshRequired = -not $refreshStarted
             $lastStatus = 'Kubernetes version catalog is not yet available.'
         } else {
             $state = Get-KubernetesResponseState -Content $response.Content
+            if ($AllowPendingCurrentFixture -and $state -in @('Accepted', 'Pending')) {
+                Assert-CurrentFixtureCatalog -Content $response.Content -CustomLocationResourceId $CustomLocationResourceId
+                $readiness = Get-KubernetesVersionReadiness -Content $response.Content -Version $KubernetesVersion -OSSku $OSSku
+                if (-not $readiness.Ready) {
+                    throw "Kubernetes version [$($readiness.Version)] is not ready for Linux/${OSSku}: $($readiness.Detail)"
+                }
+                $DeploymentScriptOutputs = @{ kubernetesVersion = $readiness.Version }
+                Write-Information "Current-fixture Kubernetes version [$($readiness.Version)] is ready for Linux/$OSSku while the catalog is [$state]." -InformationAction Continue
+                return
+            }
             if ($state -eq 'Succeeded') {
+                if ($ResumePendingCurrentFixture) {
+                    Assert-CurrentFixtureCatalog -Content $response.Content -CustomLocationResourceId $CustomLocationResourceId
+                    $readiness = Get-KubernetesVersionReadiness -Content $response.Content -Version $KubernetesVersion -OSSku $OSSku
+                    if (-not $readiness.Ready) {
+                        throw "Kubernetes version [$($readiness.Version)] is not ready for Linux/${OSSku}: $($readiness.Detail)"
+                    }
+                    $DeploymentScriptOutputs = @{ kubernetesVersion = $readiness.Version }
+                    Write-Information "Resumed Kubernetes version [$($readiness.Version)] is ready for Linux/$OSSku." -InformationAction Continue
+                    return
+                }
                 if ($refreshStarted) {
                     $readiness = Get-KubernetesVersionReadiness -Content $response.Content -Version $KubernetesVersion -OSSku $OSSku
                     if ($readiness.Ready) {

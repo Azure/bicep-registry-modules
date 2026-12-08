@@ -1070,13 +1070,17 @@ function Get-HciEnvironmentReadiness {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [bool] $ImageOnly = $false,
-        [switch] $RefreshKubernetes
+        [switch] $RefreshKubernetes,
+        [switch] $ResumeKubernetesRefresh
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context
     if ($RefreshKubernetes -and
         ($registry.tags['avm-state'] -cne 'Preparing' -or $registry.tags['avm-active-owner'] -cne $Context.Owner)) {
         throw 'Kubernetes readiness refresh requires active setup ownership.'
+    }
+    if ($ResumeKubernetesRefresh -and -not $RefreshKubernetes) {
+        throw 'Kubernetes readiness resume requires an active refresh request.'
     }
     if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
         $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
@@ -1145,7 +1149,11 @@ function Get-HciEnvironmentReadiness {
         throw 'The shared Azure Local readiness network does not match the prepared topology.'
     }
     if ($RefreshKubernetes) {
-        . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') -CustomLocationResourceId $expected.customLocationResourceId
+        . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') `
+            -CustomLocationResourceId $expected.customLocationResourceId `
+            -AllowPendingCurrentFixture `
+            -CatalogModifiedNotBefore ([datetimeoffset] $deployment.properties.timestamp) `
+            -ResumePendingCurrentFixture:$ResumeKubernetesRefresh
         Set-HciEnvironmentState -Context $Context -Values @{
             'avm-foundation-state'   = 'Ready'
             'avm-kubernetes-version' = $DeploymentScriptOutputs.kubernetesVersion

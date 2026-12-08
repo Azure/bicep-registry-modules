@@ -131,6 +131,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 properties = @{
                     provisioningState = 'Succeeded'
                     correlationId = '44444444-4444-4444-4444-444444444444'
+                    timestamp = '2026-12-08T12:00:00Z'
                     outputs = @{ environment = @{ value = @{
                                 clusterResourceId = $clusterId
                                 customLocationResourceId = $customLocationId
@@ -2708,7 +2709,13 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         It 'Removes the grants after readiness and before releasing setup ownership' {
             Add-Registry -FoundationState Ready
             $script:order = [System.Collections.Generic.List[string]]::new()
-            Mock Get-HciEnvironmentReadiness { $script:order.Add('readiness'); @{ OwnedResourceIds = @() } }
+            $script:resumeKubernetes = $null
+            Mock Get-HciEnvironmentReadiness {
+                param([switch] $ResumeKubernetesRefresh)
+                $script:resumeKubernetes = [bool] $ResumeKubernetesRefresh
+                $script:order.Add('readiness')
+                @{ OwnedResourceIds = @() }
+            }
             Mock Remove-HciClusterDeploymentAccess { $script:order.Add('remove') }
             Mock Exit-HciEnvironment { $script:order.Add('release') }
             $key = Get-HciEnvironmentKey -Value $context.SubscriptionId
@@ -2716,8 +2723,10 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
 
             $null = Invoke-HciPreparationStep -Stage Ready -RepoRootPath $RepoRootPath -ModulePath 'avm/res/azure-stack-hci/logical-network' `
                 -TestCase @{ path = 'tests/e2e/defaults'; subscriptionIndex = 0; subscriptionKey = $key; environmentConcurrencyGroup = "avm-hci-$key" } `
-                -TestSubscriptionIds $pool -TenantId $context.TenantId -RunIdentity 'offline' -SourceCommit ('b' * 40) -Maintenance:$true
+                -TestSubscriptionIds $pool -TenantId $context.TenantId -RunIdentity 'offline' -SourceCommit ('b' * 40) `
+                -ResumeKubernetesRefresh:$true -Maintenance:$true
 
+            $script:resumeKubernetes | Should -BeTrue
             @($script:order) | Should -Be @('readiness', 'remove', 'release')
         }
 
