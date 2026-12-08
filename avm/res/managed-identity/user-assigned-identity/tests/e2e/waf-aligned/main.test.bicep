@@ -20,9 +20,8 @@ param serviceShort string = 'miuaiwaf'
 @description('Optional. A token to inject into the name of each resource.')
 param namePrefix string = '#_namePrefix_#'
 
-// Set to fixed location as the RP function returns unsupported locations
-// Right now (2024/03) the following locations are NOT supported for federated identity credentials: East Asia, Qatar Central, Malaysia South, Italy North, Israel Central
-param enforcedLocation string = 'westeurope'
+// FIC is not supported on user-assigned identities in Malaysia South.
+var testLocation = resourceLocation == 'malaysiasouth' ? 'eastus' : resourceLocation
 
 // ============ //
 // Dependencies //
@@ -46,7 +45,7 @@ module testDeployment '../../../main.bicep' = [
     name: '${uniqueString(deployment().name, resourceLocation)}-test-${serviceShort}-${iteration}'
     params: {
       name: '${namePrefix}${serviceShort}001'
-      location: enforcedLocation
+      location: testLocation
       isolationScope: 'Regional'
       lock: {
         kind: 'CanNotDelete'
