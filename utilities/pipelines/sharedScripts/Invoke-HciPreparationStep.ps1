@@ -16,7 +16,6 @@
         [string] $ReceiptStorageAccountName,
         [bool] $Recreate = $false,
         [bool] $AllowOwnerRecovery = $false,
-        [bool] $ResumeKubernetesRefresh = $false,
         [bool] $Maintenance = $false
     )
 
@@ -157,8 +156,7 @@
                 $registry.tags['avm-foundation-state'] -ceq 'Ready') {
                 $result = Get-HciEnvironmentReadiness -Context $context
             } else {
-                $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes `
-                    -ResumeKubernetesRefresh:$ResumeKubernetesRefresh
+                $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes
                 Remove-HciClusterDeploymentAccess -Context $context
                 Exit-HciEnvironment -Context $context -Maintenance:$true
             }

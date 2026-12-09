@@ -14,12 +14,7 @@ on:
           - prepare
           - teardown
           - recreate
-          - resume-readiness
           - recover-lease
-      resumeRunId:
-        description: "Original lifecycle run ID to resume for resume-readiness only"
-        type: string
-        required: false
 permissions: {}
 
 jobs:
@@ -105,6 +100,7 @@ jobs:
         env:
           TEST_CASE: ${{ needs.job_select_subscription.outputs.testCase }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
           HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT: ${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
@@ -116,18 +112,10 @@ jobs:
           $subscription = Get-HciTestSubscription -ModulePath 'avm/res/azure-stack-hci/logical-network' `
             -TestSubscriptionIds $env:TEST_SUBSCRIPTION_IDS -SubscriptionIndex $testCase.subscriptionIndex `
             -SubscriptionKey $testCase.subscriptionKey -RepoRootPath $env:GITHUB_WORKSPACE
-          $runIdentity = "$env:GITHUB_REPOSITORY|$env:GITHUB_RUN_ID"
-          if ($env:HCI_RESUME_RUN_ID) {
-            if ($env:HCI_RESUME_RUN_ID -cnotmatch '^\d+$') {
-              throw 'resumeRunId must be the numeric original lifecycle run ID.'
-            }
-            $runIdentity = "$env:GITHUB_REPOSITORY|$env:HCI_RESUME_RUN_ID"
-          }
           Register-HciLogMask -AdditionalMasks $env:HCI_LOG_MASKS -Value @(
             [string] $subscription.id, [string] $env:VALIDATE_TENANT_ID, [string] $env:VALIDATE_CLIENT_ID, [string] $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT)
           "subscriptionId=$($subscription.id)" >> $env:GITHUB_OUTPUT
-          "runIdentity=$runIdentity" >> $env:GITHUB_OUTPUT
-          "ownerHash=$(Get-HciEnvironmentKey -Value "$runIdentity|avm/res/azure-stack-hci/logical-network|$($testCase.path)")" >> $env:GITHUB_OUTPUT
+          "ownerHash=$(Get-HciEnvironmentKey -Value "$env:HCI_RUN_IDENTITY|avm/res/azure-stack-hci/logical-network|$($testCase.path)")" >> $env:GITHUB_OUTPUT
       - name: "Log in to the reserved subscription"
         uses: azure/login@7ddb5af1ef8758cf1353cf3b42f940aee27ba21c # v3.0.2
         with:
@@ -165,7 +153,7 @@ jobs:
         env:
           TEST_CASE: ${{ needs.job_select_subscription.outputs.testCase }}
           HCI_RECREATE: ${{ inputs.operation == 'recreate' && (env.HCI_STAGE == 'Bootstrap' || env.HCI_STAGE == 'Begin') }}
-          HCI_RUN_IDENTITY: ${{ steps.subscription.outputs.runIdentity }}
+          HCI_RUN_IDENTITY: ${{ github.repository }}|${{ github.run_id }}
           TEST_SUBSCRIPTION_IDS: ${{ vars.VALIDATE_SUBSCRIPTION_IDS || vars.TEST_SUBSCRIPTION_IDS || secrets.VALIDATE_SUBSCRIPTION_IDS || secrets.TEST_SUBSCRIPTION_IDS }}
           VALIDATE_TENANT_ID: ${{ vars.VALIDATE_TENANT_ID || secrets.VALIDATE_TENANT_ID }}
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
@@ -199,7 +187,6 @@ jobs:
               -GitHubVariables $env:AVM_CI_VARIABLES -GitHubSecrets $env:AVM_CI_SECRETS -KeyVaultName $env:CI_KEY_VAULT_NAME `
               -ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT `
               -Recreate:([bool]::Parse($env:HCI_RECREATE)) `
-              -ResumeKubernetesRefresh:([bool] $env:HCI_RESUME_RUN_ID) `
               -AllowOwnerRecovery:($env:HCI_ALLOW_OWNER_RECOVERY -eq 'true') -Maintenance:$true
             if ($env:HCI_STAGE -ceq 'Ready') {
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
@@ -468,27 +455,6 @@ jobs:
       queue: max
     env:
       HCI_STAGE: Ready
-    outputs:
-      environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
-      environmentState: ${{ steps.lifecycle.outputs.environmentState }}
-    steps: *preparation-steps
-
-  job_ready_resume:
-    name: "Resume readiness"
-    if: ${{ inputs.operation == 'resume-readiness' }}
-    needs: job_select_subscription
-    environment: avm-validation
-    runs-on: ubuntu-latest
-    timeout-minutes: 330
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
-      queue: max
-    env:
-      HCI_STAGE: Ready
-      HCI_RESUME_RUN_ID: ${{ inputs.resumeRunId }}
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}

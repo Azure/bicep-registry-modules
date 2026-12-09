@@ -4,11 +4,8 @@ Describe 'Shared Azure Local Kubernetes node-image readiness' {
     BeforeAll {
         $scriptPath = Join-Path $RepoRootPath 'utilities' 'e2e-template-assets' 'module-specific' 'azure-stack-hci' 'Initialize-KubernetesVersionReadiness.ps1'
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
-        function New-Catalog([object] $Ready = $true, [string] $State = 'Succeeded', [string] $ModifiedAt = '2026-12-08T12:05:00Z') {
+        function New-Catalog([object] $Ready = $true, [string] $State = 'Succeeded') {
             @{
-                id = "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
-                extendedLocation = @{ type = 'CustomLocation'; name = $customLocationId }
-                systemData = @{ lastModifiedAt = $ModifiedAt }
                 properties = @{
                     provisioningState = $State
                     values = @(@{
@@ -73,87 +70,6 @@ Describe 'Shared Azure Local Kubernetes node-image readiness' {
         $script:responses.Enqueue((New-Response (New-Catalog)))
         . $scriptPath -CustomLocationResourceId $customLocationId -RetryInterval 0 -MaxRetryCount 2
         $DeploymentScriptOutputs.kubernetesVersion | Should -Be '1.32.6'
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Accepts ready <state> readiness only for the exact current fixture without a refresh PUT' -ForEach @(
-        @{ state = 'Accepted' }
-        @{ state = 'Pending' }
-    ) {
-        $script:responses.Enqueue((New-Response (New-Catalog -State $state)))
-
-        . $scriptPath -CustomLocationResourceId $customLocationId -KubernetesVersion '1.32.6' `
-            -RetryInterval 0 -MaxRetryCount 1 `
-            -AllowPendingCurrentFixture -CatalogModifiedNotBefore ([datetimeoffset] '2026-12-08T12:00:00Z')
-
-        $DeploymentScriptOutputs.kubernetesVersion | Should -Be '1.32.6'
-        $script:requests.Count | Should -Be 1
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Keeps Pending readiness strict for the default shared-consumer path' {
-        $script:responses.Enqueue((New-Response (New-Catalog -State 'Pending')))
-
-        { . $scriptPath -CustomLocationResourceId $customLocationId -RetryInterval 0 -MaxRetryCount 1 } |
-            Should -Throw '*exhausted 1 attempts*'
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Rejects current-fixture Pending readiness with unproven <field>' -ForEach @(
-        @{ field = 'resource ID' }
-        @{ field = 'custom location name' }
-        @{ field = 'custom location type' }
-        @{ field = 'modification timestamp' }
-        @{ field = 'old modification timestamp' }
-    ) {
-        $catalog = New-Catalog -State 'Pending'
-        switch ($field) {
-            'resource ID' { $catalog.id = "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/other" }
-            'custom location name' { $catalog.extendedLocation.name = "$customLocationId-other" }
-            'custom location type' { $catalog.extendedLocation.type = 'Unrelated' }
-            'modification timestamp' { $catalog.systemData.Remove('lastModifiedAt') }
-            'old modification timestamp' { $catalog.systemData.lastModifiedAt = '2026-12-08T11:59:59Z' }
-        }
-        $script:responses.Enqueue((New-Response $catalog))
-
-        { . $scriptPath -CustomLocationResourceId $customLocationId -RetryInterval 0 -MaxRetryCount 1 `
-                -AllowPendingCurrentFixture -CatalogModifiedNotBefore ([datetimeoffset] '2026-12-08T12:00:00Z') } |
-            Should -Throw
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Rejects false target readiness while a current-fixture catalog is Pending' {
-        $script:responses.Enqueue((New-Response (New-Catalog -Ready $false -State 'Pending')))
-
-        { . $scriptPath -CustomLocationResourceId $customLocationId -KubernetesVersion '1.32.6' `
-                -RetryInterval 0 -MaxRetryCount 1 `
-                -AllowPendingCurrentFixture -CatalogModifiedNotBefore ([datetimeoffset] '2026-12-08T12:00:00Z') } |
-            Should -Throw '*is not ready for Linux/CBLMariner*'
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Resumes a terminal current-fixture refresh without issuing another PUT' {
-        $script:responses.Enqueue((New-Response (New-Catalog)))
-
-        . $scriptPath -CustomLocationResourceId $customLocationId -KubernetesVersion '1.32.6' `
-            -RetryInterval 0 -MaxRetryCount 1 -AllowPendingCurrentFixture -ResumePendingCurrentFixture `
-            -CatalogModifiedNotBefore ([datetimeoffset] '2026-12-08T12:00:00Z')
-
-        $DeploymentScriptOutputs.kubernetesVersion | Should -Be '1.32.6'
-        $script:requests.Count | Should -Be 1
-        @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
-    }
-
-    It 'Rejects a missing or false resumed current-fixture refresh without PUT' -ForEach @(
-        @{ case = 'missing'; status = 404; ready = $true }
-        @{ case = 'false'; status = 200; ready = $false }
-    ) {
-        $script:responses.Enqueue((New-Response (New-Catalog -Ready $ready) $status))
-
-        { . $scriptPath -CustomLocationResourceId $customLocationId -KubernetesVersion '1.32.6' `
-                -RetryInterval 0 -MaxRetryCount 1 -AllowPendingCurrentFixture -ResumePendingCurrentFixture `
-                -CatalogModifiedNotBefore ([datetimeoffset] '2026-12-08T12:00:00Z') } |
-            Should -Throw
         @($script:requests | Where-Object { $_ -like 'PUT *' }).Count | Should -Be 0
     }
 
