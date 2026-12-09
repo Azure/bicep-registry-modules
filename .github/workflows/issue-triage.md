@@ -156,7 +156,8 @@ steps:
 # output the agent requested, including the full comment, to the run summary.
 # It is most useful with `staged: true` or `gh aw trial`, where nothing reaches
 # the issue. gh-aw rejects post-steps that read agent output, so this is a
-# custom job that the compiler gates on threat detection passing.
+# custom job that the compiler gates on threat detection passing. Delete this
+# job once github/gh-aw#86521 is fixed and the built-in summary shows bodies.
 jobs:
   triage_summary:
     needs: [agent, detection]
