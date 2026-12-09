@@ -52,7 +52,7 @@ param imageManagedIdentityName string = 'msi-aib'
 param existingImageManagedIdentityResourceId string?
 
 // Azure Compute Gallery Parameters
-@description('Conditional. The name of the Azure Compute Gallery. Required unless existingComputeGalleryResourceId is provided.')
+@description('Conditional. The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided.')
 param computeGalleryName string?
 
 @description('Optional. The resource ID of an existing Azure Compute Gallery. Takes precedence over computeGalleryName. Image definitions and role assignments must already be configured.')
@@ -60,7 +60,7 @@ param computeGalleryName string?
 param existingComputeGalleryResourceId string?
 
 import { imageType } from 'br/public:avm/res/compute/gallery:0.9.3'
-@description('Conditional. The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Ignored when existingComputeGalleryResourceId is provided.')
+@description('Conditional. The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided.')
 param computeGalleryImageDefinitions imageType[]?
 
 @description('Optional. An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.')

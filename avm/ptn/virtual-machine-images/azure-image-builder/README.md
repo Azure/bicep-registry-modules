@@ -1482,8 +1482,8 @@ param virtualNetworkName = '<virtualNetworkName>'
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`computeGalleryImageDefinitions`](#parameter-computegalleryimagedefinitions) | array | The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Ignored when existingComputeGalleryResourceId is provided. |
-| [`computeGalleryName`](#parameter-computegalleryname) | string | The name of the Azure Compute Gallery. Required unless existingComputeGalleryResourceId is provided. |
+| [`computeGalleryImageDefinitions`](#parameter-computegalleryimagedefinitions) | array | The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided. |
+| [`computeGalleryName`](#parameter-computegalleryname) | string | The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided. |
 
 **Optional parameters**
 
@@ -1552,7 +1552,7 @@ The image source to use for the Image Template.
 
 ### Parameter: `computeGalleryImageDefinitions`
 
-The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Ignored when existingComputeGalleryResourceId is provided.
+The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided.
 
 - Required: No
 - Type: array
@@ -1886,7 +1886,7 @@ The minimum number of the resource.
 
 ### Parameter: `computeGalleryName`
 
-The name of the Azure Compute Gallery. Required unless existingComputeGalleryResourceId is provided.
+The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided.
 
 - Required: No
 - Type: string

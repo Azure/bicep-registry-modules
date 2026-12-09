@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "12987449984276305647"
+      "templateHash": "9908700533094778610"
     },
     "name": "Custom Images using Azure Image Builder",
     "description": "This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery."
@@ -480,7 +480,7 @@
       "type": "string",
       "nullable": true,
       "metadata": {
-        "description": "Conditional. The name of the Azure Compute Gallery. Required unless existingComputeGalleryResourceId is provided."
+        "description": "Conditional. The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided."
       }
     },
     "existingComputeGalleryResourceId": {
@@ -498,7 +498,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Conditional. The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Ignored when existingComputeGalleryResourceId is provided."
+        "description": "Conditional. The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided."
       }
     },
     "computeGalleryRoleAssignmentsOverride": {
