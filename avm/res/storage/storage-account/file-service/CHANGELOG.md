@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/storage/storage-account/file-service/CHANGELOG.md).
 
+## 0.2.3
+
+### Changes
+
+- Updated file service input type references (`protocolSettings` and `shareDeleteRetentionPolicy`) to use `Microsoft.Storage/storageAccounts/fileServices@2025-06-01`.
+
+### Breaking Changes
+
+- None
+
 ## 0.2.2
 
 ### Changes
