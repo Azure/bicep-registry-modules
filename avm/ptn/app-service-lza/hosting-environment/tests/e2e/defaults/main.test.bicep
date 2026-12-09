@@ -5,7 +5,10 @@ targetScope = 'subscription'
 
 @description('Optional. The resource group to use for the test deployment.')
 @maxLength(90)
-param resourceGroupName string = 'dep-${namePrefix}-ptn.appsvclza-defaults-rg'
+param resourceGroupName string = 'dep-${namePrefix}-ptn.appsvclza-${serviceShort}-rg'
+
+@description('Optional. A short identifier for the deployment scenario.')
+param serviceShort string = 'apamin'
 
 @description('Optional. Test name prefix.')
 param namePrefix string = '#_namePrefix_#'
@@ -22,13 +25,13 @@ module dependencies '../front-door/dependencies.bicep' = {
   scope: resourceGroup
   name: '${uniqueString(deployment().name, enforcedLocation)}-dependencies'
   params: {
-    logAnalyticsWorkspaceName: 'dep-${namePrefix}-law-defaults'
+    logAnalyticsWorkspaceName: 'dep-${namePrefix}-law-${serviceShort}'
     location: enforcedLocation
   }
 }
 
 module testDeployment '../../../main.bicep' = {
-  name: '${uniqueString(deployment().name, enforcedLocation)}-test-defaults'
+  name: '${uniqueString(deployment().name, enforcedLocation)}-test-${serviceShort}'
   params: {
     logAnalyticsWorkspaceResourceId: dependencies.outputs.logAnalyticsWorkspaceResourceId
     location: enforcedLocation
