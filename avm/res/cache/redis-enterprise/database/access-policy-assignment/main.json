@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "15201669394209392511"
+      "version": "0.49.2.45890",
+      "templateHash": "13698660100516716290"
     },
     "name": "Azure Managed Redis Database Access Policy Assignment",
     "description": "This module deploys an access policy assignment for an Azure Managed Redis database."
@@ -16,7 +16,7 @@
       "type": "string",
       "nullable": true,
       "metadata": {
-        "description": "Optional. Name of the access policy assignment."
+        "description": "Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens."
       }
     },
     "userObjectId": {
@@ -52,19 +52,19 @@
     "redisCluster::database": {
       "existing": true,
       "type": "Microsoft.Cache/redisEnterprise/databases",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-09-01",
       "name": "[format('{0}/{1}', parameters('clusterName'), parameters('databaseName'))]"
     },
     "redisCluster": {
       "existing": true,
       "type": "Microsoft.Cache/redisEnterprise",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-09-01",
       "name": "[parameters('clusterName')]"
     },
     "accessPolicyAssignment": {
       "type": "Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments",
-      "apiVersion": "2025-07-01",
-      "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]",
+      "apiVersion": "2026-09-01",
+      "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]",
       "properties": {
         "accessPolicyName": "[parameters('accessPolicyName')]",
         "user": {
@@ -79,14 +79,14 @@
       "metadata": {
         "description": "The name of the access policy assignment."
       },
-      "value": "[coalesce(parameters('name'), parameters('userObjectId'))]"
+      "value": "[coalesce(parameters('name'), replace(parameters('userObjectId'), '-', ''))]"
     },
     "resourceId": {
       "type": "string",
       "metadata": {
         "description": "The resource ID of the access policy assignment."
       },
-      "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), parameters('userObjectId')))]"
+      "value": "[resourceId('Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments', parameters('clusterName'), parameters('databaseName'), coalesce(parameters('name'), replace(parameters('userObjectId'), '-', '')))]"
     },
     "resourceGroupName": {
       "type": "string",

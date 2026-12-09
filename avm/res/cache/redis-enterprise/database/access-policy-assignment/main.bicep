@@ -1,7 +1,7 @@
 metadata name = 'Azure Managed Redis Database Access Policy Assignment'
 metadata description = 'This module deploys an access policy assignment for an Azure Managed Redis database.'
 
-@description('Optional. Name of the access policy assignment.')
+@description('Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens.')
 param name string?
 
 @description('Required. Object ID to which the access policy will be assigned.')
@@ -19,16 +19,16 @@ param databaseName string
 @description('Optional. Name of the access policy to be assigned.')
 param accessPolicyName string = 'default'
 
-resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' existing = {
+resource redisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
   name: clusterName
 
-  resource database 'databases@2025-07-01' existing = {
+  resource database 'databases@2026-09-01' existing = {
     name: databaseName
   }
 }
 
-resource accessPolicyAssignment 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2025-07-01' = {
-  name: name ?? userObjectId
+resource accessPolicyAssignment 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = {
+  name: name ?? replace(userObjectId, '-', '')
   parent: redisCluster::database
   properties: {
     accessPolicyName: accessPolicyName

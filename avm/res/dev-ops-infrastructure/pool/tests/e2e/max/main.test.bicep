@@ -55,7 +55,9 @@ module nestedDependencies 'dependencies.bicep' = {
     devCenterProjectName: 'dep-${namePrefix}-dcp-${serviceShort}'
     managedIdentityName: 'dep-${namePrefix}-msi-${serviceShort}'
     virtualNetworkName: 'dep-${namePrefix}-vnet-${serviceShort}'
-    devOpsInfrastructureObjectID: builtInServicePrincipalObjectId != null ? builtInServicePrincipalObjectId! : devOpsInfrastructure!.id
+    devOpsInfrastructureObjectID: builtInServicePrincipalObjectId != null
+      ? builtInServicePrincipalObjectId!
+      : devOpsInfrastructure!.id
   }
 }
 

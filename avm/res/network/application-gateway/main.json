@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "5676062510545279538"
+      "version": "0.49.2.45890",
+      "templateHash": "17226769981721312705"
     },
     "name": "Network Application Gateways",
     "description": "This module deploys a Network Application Gateway."
@@ -74,6 +74,59 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "The type for the private endpoint output."
+      }
+    },
+    "sslCertificateType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Name of the SSL certificate that is unique within an Application Gateway."
+          }
+        },
+        "id": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource ID."
+          }
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "securestring",
+              "nullable": true,
+              "metadata": {
+                "description": "Conditional. Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided."
+              }
+            },
+            "password": {
+              "type": "securestring",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Password for the PFX file specified in `data`."
+              }
+            },
+            "keyVaultSecretId": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Conditional. Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided."
+              }
+            }
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Properties of the SSL certificate."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for an Application Gateway SSL certificate."
       }
     },
     "_1.privateEndpointCustomDnsConfigType": {
@@ -839,13 +892,13 @@
     },
     "sslCertificates": {
       "type": "array",
-      "metadata": {
-        "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/applicationGateways@2025-05-01#properties/properties/properties/sslCertificates"
-        },
-        "description": "Optional. SSL certificates of the application gateway resource."
+      "items": {
+        "$ref": "#/definitions/sslCertificateType"
       },
-      "defaultValue": []
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional. SSL certificates of the application gateway resource."
+      }
     },
     "sslPolicyCipherSuites": {
       "type": "array",

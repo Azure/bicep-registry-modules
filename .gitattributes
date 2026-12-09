@@ -8,3 +8,5 @@
 *.yaml text eol=lf
 README.md text eol=lf
 docs/templates/avm-readme-v1.scriban text eol=lf
+
+.github/workflows/*.lock.yml linguist-generated=true

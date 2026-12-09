@@ -1024,10 +1024,10 @@ import { corsRuleType as fileCorsRuleType, fileShareType } from 'file-service/ma
 @description('The type of a file service.')
 type fileServiceType = {
   @description('Optional. Protocol settings for file service.')
-  protocolSettings: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.protocolSettings?
+  protocolSettings: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.protocolSettings?
 
   @description('Optional. The service properties for soft delete.')
-  shareDeleteRetentionPolicy: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.shareDeleteRetentionPolicy?
+  shareDeleteRetentionPolicy: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.shareDeleteRetentionPolicy?
 
   @description('Optional. File shares to create.')
   shares: fileShareType[]?

@@ -2,6 +2,26 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/storage/storage-account/CHANGELOG.md).
 
+## 0.33.4
+
+### Changes
+
+- Updated file service input type references (`protocolSettings` and `shareDeleteRetentionPolicy`) to use `Microsoft.Storage/storageAccounts/fileServices@2025-06-01` for consistency with deployed resources.
+
+### Breaking Changes
+
+- None
+
+## 0.33.3
+
+### Changes
+
+- Fixed file share creation on StandardV2 storage accounts by omitting the default access tier.
+
+### Breaking Changes
+
+- None
+
 ## 0.33.2
 
 ### Changes
