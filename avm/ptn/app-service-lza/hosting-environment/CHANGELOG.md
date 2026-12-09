@@ -7,6 +7,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 ### Changes
 
 - Updated `avm/res/network/application-gateway` from `0.9.0` to `0.11.0`. Inline SSL certificate data and passwords are now secure strings at both deployment boundaries. Key Vault secret IDs and the public certificate inputs are unchanged.
+- Made `tags` nullable while keeping the existing behavior when no tags are supplied. Added the required defaults deployment test.
 
 ### Breaking Changes
 

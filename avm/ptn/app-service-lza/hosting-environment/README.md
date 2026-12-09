@@ -98,9 +98,10 @@ The following section provides usage examples for the module, which were used to
 - [App Service Environment](#example-1-app-service-environment)
 - [Bring Your Own Storage](#example-2-bring-your-own-storage)
 - [Application Gateway with Linux container and egress lockdown](#example-3-application-gateway-with-linux-container-and-egress-lockdown)
-- [Existing App Service Plan](#example-4-existing-app-service-plan)
-- [Front Door](#example-5-front-door)
-- [Managed Instance](#example-6-managed-instance)
+- [Using only defaults](#example-4-using-only-defaults)
+- [Existing App Service Plan](#example-5-existing-app-service-plan)
+- [Front Door](#example-6-front-door)
+- [Managed Instance](#example-7-managed-instance)
 
 ### Example 1: _App Service Environment_
 
@@ -782,7 +783,83 @@ param workloadName = '<workloadName>'
 </details>
 <p>
 
-### Example 4: _Existing App Service Plan_
+### Example 4: _Using only defaults_
+
+This instance deploys the default App Service plan, web app, and Front Door ingress with a test Log Analytics workspace.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/defaults]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module hostingEnvironment 'br/public:avm/ptn/app-service-lza/hosting-environment:<version>' = {
+  params: {
+    // Required parameters
+    logAnalyticsWorkspaceResourceId: '<logAnalyticsWorkspaceResourceId>'
+    // Non-required parameters
+    location: '<location>'
+    spokeNetworkConfig: {
+      resourceGroupName: '<resourceGroupName>'
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "logAnalyticsWorkspaceResourceId": {
+      "value": "<logAnalyticsWorkspaceResourceId>"
+    },
+    // Non-required parameters
+    "location": {
+      "value": "<location>"
+    },
+    "spokeNetworkConfig": {
+      "value": {
+        "resourceGroupName": "<resourceGroupName>"
+      }
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/ptn/app-service-lza/hosting-environment:<version>'
+
+// Required parameters
+param logAnalyticsWorkspaceResourceId = '<logAnalyticsWorkspaceResourceId>'
+// Non-required parameters
+param location = '<location>'
+param spokeNetworkConfig = {
+  resourceGroupName: '<resourceGroupName>'
+}
+```
+
+</details>
+<p>
+
+### Example 5: _Existing App Service Plan_
 
 This instance validates using a pre-created App Service Plan with a Linux container workload behind Application Gateway.
 
@@ -917,7 +994,7 @@ param workloadName = '<workloadName>'
 </details>
 <p>
 
-### Example 5: _Front Door_
+### Example 6: _Front Door_
 
 This instance deploys the module with Azure Front Door as the public ingress and a Linux web app.
 
@@ -1037,7 +1114,7 @@ param workloadName = '<workloadName>'
 </details>
 <p>
 
-### Example 6: _Managed Instance_
+### Example 7: _Managed Instance_
 
 This instance deploys a Managed Instance (Custom Mode) App Service Plan with Application Gateway and a jumpbox VM.
 
@@ -5323,7 +5400,6 @@ Tags to apply to all resources.
 
 - Required: No
 - Type: object
-- Default: `{}`
 
 ### Parameter: `workloadName`
 

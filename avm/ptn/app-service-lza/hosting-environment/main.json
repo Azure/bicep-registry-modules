@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "13327495408309517559"
+      "templateHash": "680466541186351906"
     },
     "name": "App Service Landing Zone Accelerator",
     "description": "This Azure App Service pattern module represents an Azure App Service deployment aligned with the cloud adoption framework"
@@ -2246,7 +2246,7 @@
     },
     "tags": {
       "type": "object",
-      "defaultValue": {},
+      "nullable": true,
       "metadata": {
         "description": "Optional. Tags to apply to all resources."
       }
@@ -2323,6 +2323,7 @@
   },
   "variables": {
     "$fxv#0": "46d3xbcp.ptn.be3d912",
+    "resourceTags": "[coalesce(parameters('tags'), createObject())]",
     "vnetSpokeAddressSpace": "[coalesce(tryGet(parameters('spokeNetworkConfig'), 'vnetAddressSpace'), '10.240.0.0/20')]",
     "subnetSpokeAppSvcAddressSpace": "[coalesce(tryGet(parameters('spokeNetworkConfig'), 'appSvcSubnetAddressSpace'), '10.240.0.0/26')]",
     "subnetSpokePrivateEndpointAddressSpace": "[coalesce(tryGet(parameters('spokeNetworkConfig'), 'privateEndpointSubnetAddressSpace'), '10.240.11.0/24')]",
@@ -2553,7 +2554,7 @@
             "value": "[parameters('location')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "enableTelemetry": {
             "value": "[parameters('enableTelemetry')]"
@@ -3676,7 +3677,7 @@
             "value": "[variables('virtualNetworkBgpCommunity')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -8516,7 +8517,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "subnetResourceId": {
             "value": "[reference('networking').outputs.snetAppSvcResourceId.value]"
@@ -9378,7 +9379,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "a": {
             "value": [
@@ -12809,7 +12810,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "workspaceResourceId": {
             "value": "[parameters('logAnalyticsWorkspaceResourceId')]"
@@ -13612,7 +13613,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "skuName": {
             "value": "[variables('webAppPlanSku')]"
@@ -14516,7 +14517,7 @@
           },
           "privateEndpoints": "[if(and(not(empty(variables('subnetSpokePrivateEndpointAddressSpace'))), not(parameters('deployAseV3'))), createObject('value', createArray(createObject('name', 'webApp', 'subnetResourceId', reference('networking').outputs.snetPeResourceId.value, 'privateDnsZoneGroup', createObject('name', 'webApp', 'privateDnsZoneGroupConfigs', createArray(createObject('name', variables('webAppDnsZoneName'), 'privateDnsZoneResourceId', coalesce(tryGet(tryGet(tryGet(if(and(not(empty(variables('subnetSpokePrivateEndpointAddressSpace'))), not(parameters('deployAseV3'))), reference('webAppPrivateDnsZone'), null()), 'outputs'), 'resourceId'), 'value'), ''))))))), createObject('value', createArray()))]",
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -27219,7 +27220,7 @@
             ]
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -30617,7 +30618,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -31126,7 +31127,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "privateDnsZoneGroup": "[if(and(not(empty(variables('subnetSpokePrivateEndpointAddressSpace'))), not(parameters('deployAseV3'))), createObject('value', createObject('privateDnsZoneGroupConfigs', createArray(createObject('privateDnsZoneResourceId', coalesce(tryGet(tryGet(tryGet(if(and(not(empty(variables('subnetSpokePrivateEndpointAddressSpace'))), not(parameters('deployAseV3'))), reference('webAppPrivateDnsZone'), null()), 'outputs'), 'resourceId'), 'value'), ''))))), createObject('value', null()))]",
           "subnetResourceId": {
@@ -31840,7 +31841,7 @@
           },
           "diagnosticSettings": "[if(not(empty(variables('frontDoorDiagnosticSettings'))), createObject('value', variables('frontDoorDiagnosticSettings')), createObject('value', createArray(createObject('name', 'frontdoor-diagnosticSettings', 'workspaceResourceId', parameters('logAnalyticsWorkspaceResourceId'), 'logCategoriesAndGroups', createArray(createObject('category', 'FrontdoorAccessLog'), createObject('category', 'FrontdoorWebApplicationFirewallLog'))))))]",
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -37052,7 +37053,7 @@
             "value": "[createObject('aseName', coalesce(tryGet(parameters('aseConfig'), 'name'), reference('naming').outputs.names.value.appServiceEnvironment.nameUnique), 'aspName', coalesce(tryGet(parameters('servicePlanConfig'), 'name'), reference('naming').outputs.names.value.appServicePlan.name), 'webApp', coalesce(tryGet(parameters('appServiceConfig'), 'name'), reference('naming').outputs.names.value.appService.nameUnique), 'appSvcUserAssignedManagedIdentity', coalesce(tryGet(parameters('appServiceConfig'), 'managedIdentityName'), take(format('{0}-appSvc', reference('naming').outputs.names.value.managedIdentity.name), 128)), 'frontDoorEndPoint', coalesce(tryGet(parameters('frontDoorConfig'), 'endpointName'), format('webAppLza-{0}', take(uniqueString(variables('resourceGroupName')), 6))), 'frontDoorWaf', replace(coalesce(tryGet(parameters('frontDoorConfig'), 'wafName'), reference('naming').outputs.names.value.frontDoorFirewallPolicy.name), '-', ''), 'frontDoor', coalesce(tryGet(parameters('frontDoorConfig'), 'name'), reference('naming').outputs.names.value.frontDoor.name), 'frontDoorOriginGroup', coalesce(tryGet(parameters('frontDoorConfig'), 'originGroupName'), format('{0}-originGroup', reference('naming').outputs.names.value.frontDoor.name)), 'idAfdApprovePeAutoApprover', coalesce(tryGet(parameters('frontDoorConfig'), 'afdPeAutoApproverName'), take(format('{0}-AfdApprovePe', reference('naming').outputs.names.value.managedIdentity.name), 128))).idAfdApprovePeAutoApprover]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           }
         },
         "template": {
@@ -38262,7 +38263,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "subnetResourceId": {
             "value": "[reference('networking').outputs.snetAppGwResourceId.value]"
@@ -42270,7 +42271,7 @@
             "value": "[reference('naming').outputs.names.value.keyVault.nameUnique]"
           },
           "tags": {
-            "value": "[parameters('tags')]"
+            "value": "[variables('resourceTags')]"
           },
           "enableTelemetry": {
             "value": "[parameters('enableTelemetry')]"

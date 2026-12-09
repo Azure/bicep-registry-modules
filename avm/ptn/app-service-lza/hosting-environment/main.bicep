@@ -33,7 +33,7 @@ param environmentName string = 'test'
 param deployAseV3 bool = false
 
 @description('Optional. Tags to apply to all resources.')
-param tags object = {}
+param tags object?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -76,6 +76,8 @@ param aseConfig aseConfigType?
 // ======================== //
 // Resolved Configuration   //
 // ======================== //
+
+var resourceTags = tags ?? {}
 
 // Spoke Network
 var vnetSpokeAddressSpace = spokeNetworkConfig.?vnetAddressSpace ?? '10.240.0.0/20'
@@ -317,7 +319,7 @@ module spokeResourceGroup 'br/public:avm/res/resources/resource-group:0.4.3' = {
   params: {
     name: resourceGroupName
     location: location
-    tags: tags
+    tags: resourceTags
     enableTelemetry: enableTelemetry
   }
 }
@@ -366,7 +368,7 @@ module networking './modules/networking/network.module.bicep' = {
     flowTimeoutInMinutes: flowTimeoutInMinutes
     enableVmProtection: enableVmProtection
     virtualNetworkBgpCommunity: virtualNetworkBgpCommunity
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -465,7 +467,7 @@ module aseEnvironment 'br/public:avm/res/web/hosting-environment:0.5.0' = if (de
     name: resourceNames.aseName
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     subnetResourceId: networking.outputs.snetAppSvcResourceId
     clusterSettings: aseClusterSettings
     dedicatedHostCount: aseDedicatedHostCount != 0 ? aseDedicatedHostCount : null
@@ -515,7 +517,7 @@ module asePrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1' = if
     name: '${aseEnvironment.outputs.name}.appserviceenvironment.net'
     virtualNetworkLinks: virtualNetworkLinks
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     a: [
       {
         name: '*'
@@ -559,7 +561,7 @@ module appInsights 'br/public:avm/res/insights/component:0.7.1' = {
     name: 'appi-${resourceNames.webApp}'
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     workspaceResourceId: logAnalyticsWorkspaceResourceId
     applicationType: 'web'
     publicNetworkAccessForIngestion: appInsightsPublicNetworkAccessForIngestion
@@ -592,7 +594,7 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (deployPlan)
     name: resourceNames.aspName
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     skuName: webAppPlanSku
     skuCapacity: skuCapacity
     zoneRedundant: zoneRedundant
@@ -730,7 +732,7 @@ module webAppSite 'br/public:avm/res/web/site:0.22.0' = {
           }
         ]
       : []
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -742,7 +744,7 @@ module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1' =
     location: 'global'
     enableTelemetry: enableTelemetry
     virtualNetworkLinks: virtualNetworkLinks
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -753,7 +755,7 @@ module webAppUserAssignedManagedIdentity 'br/public:avm/res/managed-identity/use
     name: resourceNames.appSvcUserAssignedManagedIdentity
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -764,7 +766,7 @@ module peWebAppSlot 'br/public:avm/res/network/private-endpoint:0.12.0' = if (!e
     name: take('pe-${resourceNames.webApp}-slot-${slotName}', 64)
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     privateDnsZoneGroup: (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3)
       ? {
           privateDnsZoneGroupConfigs: [
@@ -838,7 +840,7 @@ module afd './modules/front-door/front-door.module.bicep' = if (networkingOption
             ]
           }
         ]
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -849,7 +851,7 @@ module autoApproveAfdPe './modules/front-door/approve-afd-pe.module.bicep' = if 
     location: location
     enableTelemetry: enableTelemetry
     idAfdPeAutoApproverName: resourceNames.idAfdApprovePeAutoApprover
-    tags: tags
+    tags: resourceTags
   }
   dependsOn: [
     afd
@@ -867,7 +869,7 @@ module appGw './modules/networking/application-gateway.module.bicep' = if (netwo
     appGwName: appGatewayConfig.?name ?? '${names.applicationGateway.name}-${workloadName}'
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     subnetResourceId: networking.outputs.snetAppGwResourceId
     backendHostName: webAppSite.outputs.defaultHostname
     healthProbePath: appGatewayHealthProbePath
@@ -929,7 +931,7 @@ module keyVault './modules/supporting-services/modules/key-vault.bicep' = {
   params: {
     location: location
     keyVaultName: names.keyVault.nameUnique
-    tags: tags
+    tags: resourceTags
     enableTelemetry: enableTelemetry
     hubVNetResourceId: vnetHubResourceId
     spokeVNetResourceId: networking.outputs.vnetSpokeResourceId
