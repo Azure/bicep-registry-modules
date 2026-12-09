@@ -151,14 +151,14 @@ steps:
       # Explicit so `gh aw trial --logical-repo` rewrites it; the action's own
       # default resolves to the trial host repository instead.
       repository: ${{ github.repository }}
-# Staged mode only: gh-aw's staged summary lists each safe output but never the
-# comment body, so reviewers had to download the agent artifact to read it.
-# This job prints every staged output, including the full comment, to the run
-# summary. gh-aw rejects post-steps that read agent output, so this is a custom
-# job that the compiler gates on threat detection passing. Remove it in the
-# same change that removes `staged: true`; live runs post the comment instead.
+# gh-aw's safe-outputs summary lists each output but never the comment body, so
+# reading it meant downloading the agent artifact. This job writes every safe
+# output the agent requested, including the full comment, to the run summary.
+# It is most useful with `staged: true` or `gh aw trial`, where nothing reaches
+# the issue. gh-aw rejects post-steps that read agent output, so this is a
+# custom job that the compiler gates on threat detection passing.
 jobs:
-  staged_preview:
+  triage_summary:
     needs: [agent, detection]
     runs-on: ubuntu-latest
     permissions: {}
@@ -170,21 +170,41 @@ jobs:
         with:
           pattern: "{agent,agent-output-fallback}"
           merge-multiple: true
-          path: ${{ runner.temp }}/staged-preview/
-      - name: Show staged triage output in run summary
+          path: ${{ runner.temp }}/triage-output/
+      - name: Show triage output in run summary
+        shell: pwsh
         run: |
-          f="$RUNNER_TEMP/staged-preview/agent_output.json"
-          if [ ! -s "$f" ] || ! jq -e '.items | type == "array"' "$f" >/dev/null 2>&1; then
-            echo "No readable agent output; nothing to preview."
+          $path = Join-Path $env:RUNNER_TEMP 'triage-output/agent_output.json'
+          try {
+            $output = Get-Content -Path $path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            $output = $null
+          }
+          if ($null -eq $output -or $null -eq $output.items) {
+            Write-Output 'No readable agent output; nothing to show.'
             exit 0
-          fi
-          {
-            echo "## Staged triage output (preview only, not applied)"
-            echo
-            jq -r 'if (.items | length) == 0 then "No safe outputs were produced." else empty end' "$f"
-            jq -r '.items[] | select(.type != "add_comment") | "- **\(.type)**: \(del(.type, .output_id) | tojson)"' "$f"
-            jq -r '.items[] | select(.type == "add_comment") | "\n### Comment\n\n\(.body)"' "$f"
-          } >> "$GITHUB_STEP_SUMMARY" || true
+          }
+
+          $items = @($output.items)
+          $lines = [System.Collections.Generic.List[string]]::new()
+          $lines.Add('## Triage agent output')
+          $lines.Add('')
+          $lines.Add('What the agent asked to do. With `staged: true` or in a trial, nothing was applied. Otherwise, the `safe_outputs` job applied what it accepted.')
+          $lines.Add('')
+          if ($items.Count -eq 0) {
+            $lines.Add('No safe outputs were produced.')
+          }
+          foreach ($item in $items | Where-Object type -ne 'add_comment') {
+            $fields = $item | Select-Object -Property * -ExcludeProperty type, output_id | ConvertTo-Json -Compress -Depth 10
+            $lines.Add(('- **{0}**: `{1}`' -f $item.type, $fields))
+          }
+          foreach ($comment in $items | Where-Object type -eq 'add_comment') {
+            $lines.Add('')
+            $lines.Add('### Comment')
+            $lines.Add('')
+            $lines.Add($comment.body)
+          }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $lines
 tools:
   bash: true
   cache-memory: true
