@@ -33,7 +33,7 @@ param environmentName string = 'test'
 param deployAseV3 bool = false
 
 @description('Optional. Tags to apply to all resources.')
-param tags object = {}
+param tags object?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -76,6 +76,8 @@ param aseConfig aseConfigType?
 // ======================== //
 // Resolved Configuration   //
 // ======================== //
+
+var resourceTags = tags ?? {}
 
 // Spoke Network
 var vnetSpokeAddressSpace = spokeNetworkConfig.?vnetAddressSpace ?? '10.240.0.0/20'
@@ -286,12 +288,18 @@ var resourceNames = {
   aseName: aseConfig.?name ?? names.appServiceEnvironment.nameUnique
   aspName: servicePlanConfig.?name ?? names.appServicePlan.name
   webApp: appServiceConfig.?name ?? names.appService.nameUnique
-  appSvcUserAssignedManagedIdentity: appServiceConfig.?managedIdentityName ?? take('${names.managedIdentity.name}-appSvc', 128)
+  appSvcUserAssignedManagedIdentity: appServiceConfig.?managedIdentityName ?? take(
+    '${names.managedIdentity.name}-appSvc',
+    128
+  )
   frontDoorEndPoint: frontDoorConfig.?endpointName ?? 'webAppLza-${take(uniqueString(resourceGroupName), 6)}'
   frontDoorWaf: replace(frontDoorConfig.?wafName ?? names.frontDoorFirewallPolicy.name, '-', '')
   frontDoor: frontDoorConfig.?name ?? names.frontDoor.name
   frontDoorOriginGroup: frontDoorConfig.?originGroupName ?? '${names.frontDoor.name}-originGroup'
-  idAfdApprovePeAutoApprover: frontDoorConfig.?afdPeAutoApproverName ?? take('${names.managedIdentity.name}-AfdApprovePe', 128)
+  idAfdApprovePeAutoApprover: frontDoorConfig.?afdPeAutoApproverName ?? take(
+    '${names.managedIdentity.name}-AfdApprovePe',
+    128
+  )
 }
 
 var virtualNetworkLinks = [
@@ -311,7 +319,7 @@ module spokeResourceGroup 'br/public:avm/res/resources/resource-group:0.4.3' = {
   params: {
     name: resourceGroupName
     location: location
-    tags: tags
+    tags: resourceTags
     enableTelemetry: enableTelemetry
   }
 }
@@ -351,9 +359,7 @@ module networking './modules/networking/network.module.bicep' = {
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceResourceId
     dnsServers: dnsServers
     ddosProtectionPlanResourceId: ddosProtectionPlanResourceId
-    vnetDiagnosticSettings: !empty(vnetDiagnosticSettings)
-      ? vnetDiagnosticSettings
-      : null
+    vnetDiagnosticSettings: !empty(vnetDiagnosticSettings) ? vnetDiagnosticSettings : null
     vnetLock: vnetLock
     disableBgpRoutePropagation: disableBgpRoutePropagation
     vnetRoleAssignments: vnetRoleAssignments
@@ -362,7 +368,7 @@ module networking './modules/networking/network.module.bicep' = {
     flowTimeoutInMinutes: flowTimeoutInMinutes
     enableVmProtection: enableVmProtection
     virtualNetworkBgpCommunity: virtualNetworkBgpCommunity
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -382,9 +388,12 @@ var isWindowsContainer = contains(webAppKind, 'container') && contains(webAppKin
 
 // Merge container-specific site config properties
 var containerSiteConfig = isContainer && !empty(containerImageName)
-  ? union(siteConfig, isLinux
-      ? { linuxFxVersion: 'DOCKER|${containerImageName}' }
-      : { windowsFxVersion: 'DOCKER|${containerImageName}' })
+  ? union(
+      siteConfig,
+      isLinux
+        ? { linuxFxVersion: 'DOCKER|${containerImageName}' }
+        : { windowsFxVersion: 'DOCKER|${containerImageName}' }
+    )
   : siteConfig
 
 // Container registry app settings for private registries
@@ -458,7 +467,7 @@ module aseEnvironment 'br/public:avm/res/web/hosting-environment:0.5.0' = if (de
     name: resourceNames.aseName
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     subnetResourceId: networking.outputs.snetAppSvcResourceId
     clusterSettings: aseClusterSettings
     dedicatedHostCount: aseDedicatedHostCount != 0 ? aseDedicatedHostCount : null
@@ -487,7 +496,6 @@ module aseEnvironment 'br/public:avm/res/web/hosting-environment:0.5.0' = if (de
   }
 }
 
-
 // Lookup ASE properties via a resource-group-scoped module to avoid ARM reference() validation issues
 // in subscription-scoped templates with conditional existing resources.
 module aseLookup './modules/networking/ase-lookup.bicep' = if (deployAseV3) {
@@ -509,7 +517,7 @@ module asePrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1' = if
     name: '${aseEnvironment.outputs.name}.appserviceenvironment.net'
     virtualNetworkLinks: virtualNetworkLinks
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     a: [
       {
         name: '*'
@@ -553,7 +561,7 @@ module appInsights 'br/public:avm/res/insights/component:0.7.1' = {
     name: 'appi-${resourceNames.webApp}'
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     workspaceResourceId: logAnalyticsWorkspaceResourceId
     applicationType: 'web'
     publicNetworkAccessForIngestion: appInsightsPublicNetworkAccessForIngestion
@@ -586,13 +594,15 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (deployPlan)
     name: resourceNames.aspName
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     skuName: webAppPlanSku
     skuCapacity: skuCapacity
     zoneRedundant: zoneRedundant
     kind: isLinux ? 'Linux' : 'Windows'
     perSiteScaling: perSiteScaling
-    maximumElasticWorkerCount: deployAseV3 ? null : ((maximumElasticWorkerCount < 3 && zoneRedundant) ? 3 : maximumElasticWorkerCount)
+    maximumElasticWorkerCount: deployAseV3
+      ? null
+      : ((maximumElasticWorkerCount < 3 && zoneRedundant) ? 3 : maximumElasticWorkerCount)
     elasticScaleEnabled: deployAseV3 ? false : elasticScaleEnabled
     reserved: isLinux
     targetWorkerCount: (targetWorkerCount < 3 && zoneRedundant) ? 3 : targetWorkerCount
@@ -600,7 +610,9 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (deployPlan)
     workerTierName: workerTierName
     hyperV: isWindowsContainer
     appServiceEnvironmentResourceId: aseEnvironment.?outputs.?resourceId ?? null
-    virtualNetworkSubnetId: (isCustomMode ?? false) ? networking.outputs.snetAppSvcResourceId : appServicePlanVirtualNetworkSubnetId
+    virtualNetworkSubnetId: (isCustomMode ?? false)
+      ? networking.outputs.snetAppSvcResourceId
+      : appServicePlanVirtualNetworkSubnetId
     isCustomMode: isCustomMode ?? false
     rdpEnabled: rdpEnabled
     installScripts: installScripts
@@ -675,7 +687,9 @@ module webAppSite 'br/public:avm/res/web/site:0.22.0' = {
     diagnosticSettings: resolvedAppServiceDiagnosticSettings
     lock: webAppLock
     roleAssignments: webAppRoleAssignments
-    virtualNetworkSubnetResourceId: !deployAseV3 && !(isCustomMode ?? false) ? networking.outputs.snetAppSvcResourceId : null
+    virtualNetworkSubnetResourceId: !deployAseV3 && !(isCustomMode ?? false)
+      ? networking.outputs.snetAppSvcResourceId
+      : null
     managedIdentities: {
       userAssignedResourceIds: [webAppUserAssignedManagedIdentity.outputs.resourceId]
     }
@@ -718,11 +732,11 @@ module webAppSite 'br/public:avm/res/web/site:0.22.0' = {
           }
         ]
       : []
-    tags: tags
+    tags: resourceTags
   }
 }
 
-module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1'= if (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3) {
+module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1' = if (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3) {
   name: '${uniqueString(deployment().name, location, 'webapp')}-dnszone'
   scope: az.resourceGroup(resourceGroupName)
   params: {
@@ -730,7 +744,7 @@ module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1'= 
     location: 'global'
     enableTelemetry: enableTelemetry
     virtualNetworkLinks: virtualNetworkLinks
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -741,7 +755,7 @@ module webAppUserAssignedManagedIdentity 'br/public:avm/res/managed-identity/use
     name: resourceNames.appSvcUserAssignedManagedIdentity
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -752,7 +766,7 @@ module peWebAppSlot 'br/public:avm/res/network/private-endpoint:0.12.0' = if (!e
     name: take('pe-${resourceNames.webApp}-slot-${slotName}', 64)
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     privateDnsZoneGroup: (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3)
       ? {
           privateDnsZoneGroupConfigs: [
@@ -826,7 +840,7 @@ module afd './modules/front-door/front-door.module.bicep' = if (networkingOption
             ]
           }
         ]
-    tags: tags
+    tags: resourceTags
   }
 }
 
@@ -837,7 +851,7 @@ module autoApproveAfdPe './modules/front-door/approve-afd-pe.module.bicep' = if 
     location: location
     enableTelemetry: enableTelemetry
     idAfdPeAutoApproverName: resourceNames.idAfdApprovePeAutoApprover
-    tags: tags
+    tags: resourceTags
   }
   dependsOn: [
     afd
@@ -855,7 +869,7 @@ module appGw './modules/networking/application-gateway.module.bicep' = if (netwo
     appGwName: appGatewayConfig.?name ?? '${names.applicationGateway.name}-${workloadName}'
     location: location
     enableTelemetry: enableTelemetry
-    tags: tags
+    tags: resourceTags
     subnetResourceId: networking.outputs.snetAppGwResourceId
     backendHostName: webAppSite.outputs.defaultHostname
     healthProbePath: appGatewayHealthProbePath
@@ -917,7 +931,7 @@ module keyVault './modules/supporting-services/modules/key-vault.bicep' = {
   params: {
     location: location
     keyVaultName: names.keyVault.nameUnique
-    tags: tags
+    tags: resourceTags
     enableTelemetry: enableTelemetry
     hubVNetResourceId: vnetHubResourceId
     spokeVNetResourceId: networking.outputs.vnetSpokeResourceId

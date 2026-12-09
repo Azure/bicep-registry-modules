@@ -116,9 +116,7 @@ var baseSubnets = [
     addressPrefix: subnetSpokeAppSvcAddressSpace
     privateEndpointNetworkPolicies: !(deployAseV3) ? 'Enabled' : 'Disabled'
     delegation: !(deployAseV3) ? 'Microsoft.Web/serverfarms' : 'Microsoft.Web/hostingEnvironments'
-    networkSecurityGroupResourceId: deployAseV3
-      ? (nsgAse.?outputs.?resourceId ?? '')
-      : nsgPep.outputs.resourceId
+    networkSecurityGroupResourceId: deployAseV3 ? (nsgAse.?outputs.?resourceId ?? '') : nsgPep.outputs.resourceId
     routeTableResourceId: routeTableToFirewall.?outputs.?resourceId
   }
   {
@@ -339,7 +337,11 @@ output snetPeResourceId string = vnetSpoke.outputs.subnetResourceIds[1]
 output snetPeName string = vnetSpoke.outputs.subnetNames[1]
 
 @description('The resource ID of the Application Gateway subnet. Empty if not deployed.')
-output snetAppGwResourceId string = deployAppGw && !empty(subnetSpokeAppGwAddressSpace) ? vnetSpoke.outputs.subnetResourceIds[2] : ''
+output snetAppGwResourceId string = deployAppGw && !empty(subnetSpokeAppGwAddressSpace)
+  ? vnetSpoke.outputs.subnetResourceIds[2]
+  : ''
 
 @description('The name of the Application Gateway subnet. Empty if not deployed.')
-output snetAppGwName string = deployAppGw && !empty(subnetSpokeAppGwAddressSpace) ? vnetSpoke.outputs.subnetNames[2] : ''
+output snetAppGwName string = deployAppGw && !empty(subnetSpokeAppGwAddressSpace)
+  ? vnetSpoke.outputs.subnetNames[2]
+  : ''
