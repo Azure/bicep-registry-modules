@@ -1248,6 +1248,53 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
+        It 'Returns the exact owner and generation when the provisioned fixture catalog is terminal Failed' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            $result = Invoke-HciPreparationStep @recoveryInput
+
+            $result.ActiveOwner | Should -Be ('d' * 64)
+            $result.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            $result.RecoveryOperation | Should -Be '44444444-4444-4444-4444-444444444444'
+            $result.RecoveryCatalogResourceId | Should -Be $catalogResourceId
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Rejects catalog lease recovery while the exact catalog is <state>' -ForEach @(
+            @{ state = 'Pending' }
+            @{ state = 'Succeeded' }
+            @{ state = 'Unknown' }
+        ) {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                properties = @{ provisioningState = $state }
+            }
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            { Invoke-HciPreparationStep @recoveryInput } | Should -Throw '*terminal Failed state*'
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
         It 'Rejects lease recovery unless the exact foundation operation is terminal Failed' {
             Add-Registry -State Preparing -FoundationState Running
             $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'

@@ -245,7 +245,7 @@ jobs:
           expectedGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
           mode: lifecycle
           ownerInactiveConfirmed: "true"
-          recoveryReason: "workflow_dispatch recover-lease after exact terminal foundation failure ${{ github.run_id }}"
+          recoveryReason: "workflow_dispatch recover-lease after exact terminal abandoned lifecycle failure ${{ github.run_id }}"
       - name: "Acquire the lease after bootstrap"
         id: hci-lease-bootstrap
         if: ${{ env.HCI_STAGE == 'Bootstrap' && success() }}
