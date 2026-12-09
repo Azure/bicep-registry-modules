@@ -1033,6 +1033,51 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
         }
 
+        It 'Records an accepted response missing Azure-AsyncOperation as uncertain without retry' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            Add-ReceiptStore
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            Mock Get-HciCatalogRefreshReceiptContext {
+                @{ Binding = @{ catalogResourceId = $catalogResourceId }; PathPrefix = 'catalog-refresh'; Key = 'd' * 64 }
+            }
+            Mock Start-HciCatalogRefreshReceipt {
+                if ($OpenExistingOnly) { return $null }
+                @{ Created = $true; ETag = '"0xABC6"' }
+            }
+            Mock Set-HciCatalogRefreshReceipt { throw 'Missing operation header must not persist Accepted.' }
+            Mock Invoke-AzRestMethod {
+                if ($Method -eq 'PUT') {
+                    return [pscustomobject] @{
+                        StatusCode = 200
+                        Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Pending' } } | ConvertTo-Json
+                        Headers = @{}
+                    }
+                }
+                $id = ($Path -split '\?')[0]
+                $body = $script:resources[$id]
+                return [pscustomobject] @{
+                    StatusCode = $body ? 200 : 404
+                    Content = ($body ? $body : @{ error = @{ code = 'ResourceNotFound'; target = $id } }) | ConvertTo-Json -Depth 40
+                }
+            }
+
+            { Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                    -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                    -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1 } |
+                Should -Throw '*HTTP *200* with *0* Azure-AsyncOperation*remains Pending*'
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+            Should -Invoke Set-HciCatalogRefreshReceipt -Times 0 -Exactly
+            Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
+        }
+
         It 'Resumes an accepted protected refresh receipt without another catalog PUT' {
             Add-Registry -State Preparing -FoundationState Provisioned
             Add-ReadyImage

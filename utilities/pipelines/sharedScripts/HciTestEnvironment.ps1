@@ -1323,10 +1323,11 @@ function Refresh-HciEnvironmentKubernetesCatalog {
         } | ConvertTo-Json -Depth 10 -Compress
         $response = Invoke-AzRestMethod -Method PUT -Path "$catalogResourceId`?api-version=2024-01-01" `
             -Payload $payload -ErrorAction Stop
-        $operationHeaderValues = @($response.Headers['Azure-AsyncOperation'])
+        $operationHeader = $response.Headers['Azure-AsyncOperation']
+        $operationHeaderValues = $null -eq $operationHeader ? @() : @($operationHeader)
         if ($response.StatusCode -notin @(200, 201, 202) -or
             $operationHeaderValues.Count -ne 1 -or [string]::IsNullOrWhiteSpace($operationHeaderValues[0])) {
-            throw 'The catalog refresh did not return one accepted asynchronous operation; no retry will be attempted.'
+            throw "The catalog refresh returned HTTP [$($response.StatusCode)] with [$($operationHeaderValues.Count)] Azure-AsyncOperation header value(s); the protected receipt remains Pending and no retry will be attempted."
         }
         $operationUri = ConvertTo-HciPrivateValue $operationHeaderValues[0]
         $identity = Get-HciKubernetesCatalogOperationIdentity `
