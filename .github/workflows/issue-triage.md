@@ -777,7 +777,7 @@ The bullet points should include:
 - **Awaiting release:** Only when the fixing PR's computed status is `awaiting_release`, name that PR, state that it is on the default branch, name `latest_tag`, and explain that the issue stays open until a published module version carries the fix.
 - **Release unknown:** When release membership cannot be verified, name the PR and computed reason, or explain that its entry is missing. Leave the issue open without calling it fixed or awaiting release.
 - **Human reopen override:** If this workflow previously closed the issue and a person later reopened it, state that the issue will remain open for human review even if the agent found a duplicate or an existing fix.
-- **Maintainer statement:** If the maintainer-statement flag is set, say who commented, when, and what they planned or decided, in one line. State that the issue stays open for them even if the agent found a duplicate or an existing fix.
+- **Maintainer statement:** If the maintainer-statement flag is set, say who commented, when, and what they planned or decided, in one line. State that the issue stays open for them even if the agent found a duplicate or an existing fix. Write the login in backticks without `@`, and do not name the flag, this rule, or the commenter's `author_association`.
 - **What this triage looked at (collapsed accordion):** At the very bottom of the comment, include a collapsed `<details>` block containing, in order: the verbatim contents of `/tmp/gh-aw/agent/triage-module-scope.md`; the verbatim contents of `/tmp/gh-aw/agent/triage-audit-block.md`; the verbatim contents of `/tmp/gh-aw/agent/triage-screening-status.md`; one line accounting for any `.must_compare` candidates you judged not related; the deterministic PR-evidence sources that fired (e.g. timeline cross-reference, exact issue-number match in a title/body/comment, commit-message reference, commit-body `Refs #N`); and the key sources you inspected. This is the run's audit trail — keeping it here is what lets the visible summary stay short.
 
   Paste all three rendered files **verbatim**, exactly as written, including every count and candidate number. Do not re-derive any figure, do not shorten or omit a candidate list, and do not replace a list with a summary such as "none this run" — the rendered lines are already correct, and any difference between those files and your comment is a defect. If, and only if, you fully inspected candidates beyond the ones the screening line names, append one sentence naming those extra numbers. If the screening line reports that the index did not load, that is a failed evidence load: say so in the **visible** bullets, stating that confirmed-fix closure and PR linking were skipped (see Step 4 — Incomplete or Failed Evidence Load or Screening) while noting duplicate-closure decisions were unaffected. Never report truncation based on display length.
@@ -813,6 +813,7 @@ Keep the comment concise and factual. Do not speculate or add unnecessary detail
 | "inventory", "inventory screening"                                        | "open PRs for this module", "recently merged PRs"                   |
 | "deterministic"                                                           | leave it out                                                        |
 | "per policy"                                                              | the rule itself, such as "AVM closes issues once a fix is released" |
+| "maintainer-statement", `CONTRIBUTOR`, `MEMBER`                           | "a maintainer commented"                                            |
 | evidence file names, such as `module-scope.json` or `release-status.json` | the fact the file holds, such as "the latest published version"     |
 
 Module source files such as `version.json` and `metadata.json` are real repository files and may be named.
@@ -828,13 +829,14 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    ```bash
    f=/tmp/gh-aw/agent/triage-comment.md
    sed '/^<details>/,$d' "$f" | LC_ALL=C.UTF-8 wc -m
-   sed '/^<details>/,$d' "$f" | grep -inE 'must_compare|required.comparison|prefetch|lexical|inventory|deterministic|per policy|(module-scope|issue-candidate-index|issue-state|issue-state-history|release-status|pr-candidate-status|pr-candidate-screening-index|repo-labels)\.json'
+   sed '/^<details>/,$d' "$f" | grep -inE 'must_compare|required.comparison|prefetch|lexical|inventory|deterministic|per policy|maintainer-statement|CONTRIBUTOR|(module-scope|issue-candidate-index|issue-state|issue-state-history|release-status|pr-candidate-status|pr-candidate-screening-index|repo-labels)\.json'
    grep -nF '\n' "$f"
    ```
 
    - If the count is over 2,500, trim and measure again until it is not. Cut first: issues compared and judged not related (they belong in the accordion), evidence repeated in two bullets, and sub-bullets that restate the lead line.
    - If the second command prints a line, rewrite that line using the **Plain wording** table.
    - If the third command prints a line, replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
+   - Whatever the count, make sure the **Duplicate check** bullet names no issue you judged not related. Those belong only in the accordion's not-related line.
 
 4. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
 5. **Emit `set-issue-type`.**
