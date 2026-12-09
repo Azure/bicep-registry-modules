@@ -480,6 +480,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         @{ stage = 'FoundationObserve' }
         @{ stage = 'Ready' }
         @{ stage = 'Status' }
+        @{ stage = 'DiagnoseOperation' }
         @{ stage = 'Bootstrap' }
         @{ stage = 'Teardown' }
     ) {
@@ -935,6 +936,39 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 'ResourceDeploymentFailure', 'UpdateDeploymentSettingsDataFailed'
             )
             Should -Invoke Register-AvmProvider -Times 0 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Returns a sanitized inferred HCS operation diagnostic without mutating environment state' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            $operationId = '9851171b-4acf-44bd-b427-543a1646da78'
+            $operationResourceId = "/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/$operationId"
+            $script:resources[$operationResourceId] = @{
+                id = $operationResourceId
+                status = 'Failed'
+                startTime = '2026-12-08T15:52:22Z'
+                endTime = '2026-12-09T09:51:20Z'
+                error = @{
+                    code = 'OperationFailed'
+                    details = @(@{ code = 'GatewayTimeout' })
+                }
+            }
+            $diagnoseInput = $beginInput.Clone()
+            $diagnoseInput.Stage = 'DiagnoseOperation'
+            $diagnoseInput.OperationStatusId = $operationId
+
+            $result = Invoke-HciPreparationStep @diagnoseInput
+
+            $result.OperationStatusDiagnostic.operationBinding | Should -Be 'InferredCandidate'
+            $result.OperationStatusDiagnostic.operationId | Should -Be $operationId
+            $result.OperationStatusDiagnostic.httpStatus | Should -Be 200
+            $result.OperationStatusDiagnostic.endpointMatched | Should -BeTrue
+            $result.OperationStatusDiagnostic.status | Should -Be 'Failed'
+            $result.OperationStatusDiagnostic.errorCodes | Should -Be @('OperationFailed', 'GatewayTimeout')
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter {
+                $Method -eq 'GET' -and $Path -ceq "$operationResourceId`?api-version=2024-01-01"
+            }
             Should -Invoke Update-AzTag -Times 0 -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }

@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseOperation', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -14,6 +14,7 @@
         [string] $GitHubSecrets = '{}',
         [string] $KeyVaultName,
         [string] $ReceiptStorageAccountName,
+        [string] $OperationStatusId,
         [bool] $Recreate = $false,
         [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
@@ -95,6 +96,12 @@
             $status = Get-HciEnvironmentStatus -Context $context
             $failure = Get-HciFoundationFailureSummary -Context $context
             $status.FoundationDiagnostic = $failure
+            return $status
+        }
+        'DiagnoseOperation' {
+            $status = Get-HciEnvironmentStatus -Context $context
+            $status.OperationStatusDiagnostic = Get-HciKubernetesCatalogOperationStatus `
+                -Context $context -OperationStatusId $OperationStatusId
             return $status
         }
         'RecoverLease' {
