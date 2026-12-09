@@ -1070,13 +1070,17 @@ function Get-HciEnvironmentReadiness {
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [bool] $ImageOnly = $false,
-        [switch] $RefreshKubernetes
+        [switch] $RefreshKubernetes,
+        [switch] $SkipKubernetes
     )
 
     $registry = Get-HciEnvironmentRegistry -Context $Context
     if ($RefreshKubernetes -and
         ($registry.tags['avm-state'] -cne 'Preparing' -or $registry.tags['avm-active-owner'] -cne $Context.Owner)) {
         throw 'Kubernetes readiness refresh requires active setup ownership.'
+    }
+    if ($SkipKubernetes -and $RefreshKubernetes) {
+        throw 'Kubernetes preflight skip and refresh cannot be combined.'
     }
     if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
         $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
@@ -1144,6 +1148,10 @@ function Get-HciEnvironmentReadiness {
         @($network.properties.subnets | Where-Object { $_.properties.addressPrefix -ceq '172.20.0.0/24' -and $_.properties.ipAllocationMethod -ceq 'Static' }).Count -ne 1) {
         throw 'The shared Azure Local readiness network does not match the prepared topology.'
     }
+    if ($SkipKubernetes) {
+        $result.Foundation = $foundation
+        return $result
+    }
     if ($RefreshKubernetes) {
         . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') -CustomLocationResourceId $expected.customLocationResourceId
         Set-HciEnvironmentState -Context $Context -Values @{
@@ -1157,6 +1165,216 @@ function Get-HciEnvironmentReadiness {
     }
     $result.Foundation = $foundation
     return $result
+}
+
+function Get-HciKubernetesCatalogOperationIdentity {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [securestring] $OperationUri,
+        [Parameter(Mandatory)] [guid] $SubscriptionId,
+        [Parameter(Mandatory)] [string] $Location
+    )
+
+    try {
+        $plain = [pscredential]::new('operation', $OperationUri).GetNetworkCredential().Password
+        $uri = $null
+        $prefix = "/subscriptions/$SubscriptionId/providers/Microsoft.HybridContainerService/locations/$Location/operationStatuses/"
+        if (-not [uri]::TryCreate($plain, [UriKind]::Absolute, [ref] $uri) -or
+            $uri.Scheme -cne 'https' -or $uri.Host -cne 'management.azure.com' -or $uri.Port -ne 443 -or
+            $uri.UserInfo -or $uri.Fragment -or $plain -match '[\s\\]' -or
+            $uri.AbsolutePath -cnotmatch "^$([regex]::Escape($prefix))(?<id>[0-9a-fA-F-]{36})$") {
+            throw 'The Kubernetes catalog operation URI is outside the supported endpoint.'
+        }
+        $operationId = [guid]::Empty
+        if (-not [guid]::TryParse($Matches.id, [ref] $operationId) -or $operationId -eq [guid]::Empty) {
+            throw 'The Kubernetes catalog operation URI has an invalid operation ID.'
+        }
+        $apiVersions = @()
+        foreach ($part in $uri.Query.TrimStart('?').Split('&')) {
+            $pair = $part.Split('=', 2)
+            if ($pair.Count -eq 2 -and $pair[0] -ceq 'api-version') { $apiVersions += [uri]::UnescapeDataString($pair[1]) }
+        }
+        if ($apiVersions.Count -ne 1 -or $apiVersions[0] -cne '2024-01-01') {
+            throw 'The Kubernetes catalog operation URI has no unique supported API version.'
+        }
+        return @{
+            Id = $operationId.ToString('D')
+            Path = $uri.AbsolutePath
+            Hash = Get-HciImageOperationHash -OperationUri $OperationUri
+        }
+    } finally {
+        $plain = $null
+        $uri = $null
+    }
+}
+
+function Get-HciKubernetesCatalogOperationDiagnostic {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [int] $HttpStatus,
+        [Parameter(Mandatory)] [securestring] $Body
+    )
+
+    $value = ConvertFrom-HciPrivateJson -Value $Body
+    $status = [string] ($value.ContainsKey('status') ? $value.status : $value.properties.status)
+    $startTime = [string] ($value.ContainsKey('startTime') ? $value.startTime : $value.properties.startTime)
+    $endTime = [string] ($value.ContainsKey('endTime') ? $value.endTime : $value.properties.endTime)
+    $errors = @()
+    $pending = [System.Collections.Generic.Stack[object]]::new()
+    if ($value.ContainsKey('error')) { $pending.Push($value.error) }
+    if ($value.properties -is [System.Collections.IDictionary] -and $value.properties.ContainsKey('error')) {
+        $pending.Push($value.properties.error)
+    }
+    while ($pending.Count -gt 0) {
+        $error = $pending.Pop()
+        if ($error -isnot [System.Collections.IDictionary]) { continue }
+        $message = [string] $error.message
+        $message = [regex]::Replace($message, '(?i)https?://[^\s"'']+', '[redacted-uri]')
+        $message = [regex]::Replace($message, '(?i)(?:[?&]|^)(?:t|c|s|h)=[^&\s]+', '[redacted-query]')
+        if ($message.Length -gt 1024) { $message = $message.Substring(0, 1024) }
+        $errors += [ordered] @{
+            code = [string] $error.code
+            message = $message
+        }
+        foreach ($child in @($error.details)) {
+            if ($child -is [System.Collections.IDictionary]) { $pending.Push($child) }
+        }
+    }
+    return [ordered] @{
+        httpStatus = $HttpStatus
+        status = $status
+        startTime = $startTime
+        endTime = $endTime
+        errors = $errors
+    }
+}
+
+function Get-HciCatalogRefreshReceiptOperationUri {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Receipt,
+        [Parameter(Mandatory)] [hashtable] $Context
+    )
+
+    $record = $null
+    try {
+        $record = ConvertFrom-HciPrivateJson -Value $Receipt.Record
+        $operationUri = ConvertTo-HciPrivateValue $record.operation.operationUri
+        $identity = Get-HciKubernetesCatalogOperationIdentity `
+            -OperationUri $operationUri -SubscriptionId $Context.SubscriptionId -Location $Context.Config.location
+        if ($identity.Id -cne $record.operation.operationId -or
+            $identity.Hash -cne $record.operation.operationUriHash) {
+            throw 'The persisted catalog refresh operation does not match its identity.'
+        }
+        return $operationUri
+    } catch {
+        if ($operationUri -is [securestring]) { $operationUri.Dispose() }
+        throw
+    } finally {
+        $record = $null
+        $Receipt.Record.Dispose()
+    }
+}
+
+function Refresh-HciEnvironmentKubernetesCatalog {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName,
+        [int] $MaximumAttempts = 300
+    )
+
+    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
+    if ($registry.tags['avm-state'] -cne 'Preparing' -or
+        $registry.tags['avm-image-state'] -cne 'Ready' -or
+        $registry.tags['avm-foundation-state'] -cne 'Provisioned') {
+        throw 'Catalog refresh requires the exact Preparing owner with ready image and provisioned foundation.'
+    }
+    $preflight = Get-HciEnvironmentReadiness -Context $Context -SkipKubernetes
+    $customLocationId = [string] $preflight.Foundation.customLocationResourceId
+    $catalogResourceId = "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+    $receiptStore = Get-HciCatalogRefreshReceiptContext `
+        -Context $Context -RunIdentity $RunIdentity `
+        -StorageAccountName $StorageAccountName -CatalogResourceId $catalogResourceId
+    $receipt = Start-HciCatalogRefreshReceipt -Store $receiptStore -OpenExistingOnly
+    $operationUri = $null
+    if ($null -ne $receipt -and -not $receipt.Created) {
+        $operationUri = Get-HciCatalogRefreshReceiptOperationUri -Receipt $receipt -Context $Context
+    } else {
+        $catalog = Get-HciArmResource -ResourceId $catalogResourceId -ApiVersion '2024-01-01'
+        if ($catalog.extendedLocation.type -cne 'CustomLocation' -or
+            $catalog.extendedLocation.name -ine $customLocationId) {
+            throw 'Catalog refresh requires the exact current-facility catalog.'
+        }
+        $receipt = Start-HciCatalogRefreshReceipt -Store $receiptStore `
+            -CatalogState ([string] $catalog.properties.provisioningState)
+        if (-not $receipt.Created) {
+            $operationUri = Get-HciCatalogRefreshReceiptOperationUri -Receipt $receipt -Context $Context
+        } else {
+        if (-not $PSCmdlet.ShouldProcess($catalogResourceId, 'Submit exactly one new current-facility catalog refresh')) {
+            throw 'The catalog refresh was not submitted; the private receipt now blocks implicit retry.'
+        }
+        $payload = @{
+            extendedLocation = @{
+                type = 'CustomLocation'
+                name = $customLocationId
+            }
+        } | ConvertTo-Json -Depth 10 -Compress
+        $response = Invoke-AzRestMethod -Method PUT -Path "$catalogResourceId`?api-version=2024-01-01" `
+            -Payload $payload -ErrorAction Stop
+        $operationHeaderValues = @($response.Headers['Azure-AsyncOperation'])
+        if ($response.StatusCode -notin @(200, 201, 202) -or
+            $operationHeaderValues.Count -ne 1 -or [string]::IsNullOrWhiteSpace($operationHeaderValues[0])) {
+            throw 'The catalog refresh did not return one accepted asynchronous operation; no retry will be attempted.'
+        }
+        $operationUri = ConvertTo-HciPrivateValue $operationHeaderValues[0]
+        $identity = Get-HciKubernetesCatalogOperationIdentity `
+            -OperationUri $operationUri -SubscriptionId $Context.SubscriptionId -Location $Context.Config.location
+        $accepted = Set-HciCatalogRefreshReceipt -Store $receiptStore -PendingETag $receipt.ETag `
+            -OperationUri $operationUri -OperationId $identity.Id -ResponseStatus ([int] $response.StatusCode)
+        $accepted.Dispose()
+        }
+    }
+
+    try {
+        $identity = Get-HciKubernetesCatalogOperationIdentity `
+            -OperationUri $operationUri -SubscriptionId $Context.SubscriptionId -Location $Context.Config.location
+        for ($attempt = 1; $attempt -le $MaximumAttempts; $attempt++) {
+            $operationResponse = Invoke-HciImageOperationRequest -Method GET -Uri $operationUri
+            try {
+                $diagnostic = Get-HciKubernetesCatalogOperationDiagnostic `
+                    -HttpStatus $operationResponse.StatusCode -Body $operationResponse.Body
+                Write-Information "Kubernetes catalog refresh operation [$($identity.Id)] hash [$($identity.Hash)] attempt [$attempt/$MaximumAttempts]: $($diagnostic | ConvertTo-Json -Depth 10 -Compress)" -InformationAction Continue
+                if ($diagnostic.status -ceq 'Succeeded') {
+                    return [ordered] @{
+                        State = $registry.tags['avm-state']
+                        Generation = $registry.tags['avm-generation']
+                        CatalogState = $diagnostic.status
+                        operationId = $identity.Id
+                        operationPath = $identity.Path
+                        operationUriHash = $identity.Hash
+                        receiptPath = "$($receiptStore.PathPrefix)/$($receiptStore.Key).json"
+                        httpStatus = $diagnostic.httpStatus
+                        startTime = $diagnostic.startTime
+                        endTime = $diagnostic.endTime
+                    }
+                }
+                if ($diagnostic.status -in @('Failed', 'Canceled', 'Cancelled') -or
+                    $operationResponse.StatusCode -ge 400) {
+                    throw "The exact catalog refresh operation reached a terminal failure [$($diagnostic | ConvertTo-Json -Depth 10 -Compress)]."
+                }
+            } finally {
+                if ($operationResponse.Body -is [securestring]) { $operationResponse.Body.Dispose() }
+            }
+            if ($attempt -lt $MaximumAttempts) {
+                Start-Sleep -Seconds ([Math]::Min(60, $operationResponse.RetryAfterSeconds))
+            }
+        }
+        throw 'The exact catalog refresh operation did not complete within the bounded observation window; its protected receipt remains authoritative.'
+    } finally {
+        if ($operationUri -is [securestring]) { $operationUri.Dispose() }
+    }
 }
 
 function Remove-HciClusterDeploymentAccess {

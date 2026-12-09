@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -148,6 +148,10 @@
         'FoundationObserve' {
             Wait-HciEnvironmentFoundation -Context $context
             return Get-HciEnvironmentStatus -Context $context
+        }
+        'RefreshCatalog' {
+            return Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
         }
         'Ready' {
             $registry = Get-HciEnvironmentRegistry -Context $context
