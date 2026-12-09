@@ -70,12 +70,18 @@ param computeGalleryRoleAssignmentsOverride roleAssignmentType[]?
 @description('Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking.')
 param assetsStorageAccountName string?
 
+@description('Optional. The SKU of the assets storage account. Ignored when an existing assets storage account is provided.')
+param assetsStorageAccountSkuName string = 'Standard_LRS'
+
 @description('Optional. The resource ID of an existing assets storage account. Takes precedence over assetsStorageAccountName. The container, networking, and role assignments must already be configured.')
 @minLength(1)
 param existingAssetsStorageAccountResourceId string?
 
 @description('Optional. The name of the storage account.')
 param deploymentScriptStorageAccountName string = '${last(split(existingAssetsStorageAccountResourceId ?? assetsStorageAccountName ?? '', '/'))}ds'
+
+@description('Optional. The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided.')
+param deploymentScriptStorageAccountSkuName string = 'Standard_LRS'
 
 @description('Optional. The resource ID of an existing deployment script storage account. Takes precedence over deploymentScriptStorageAccountName. Networking, shared key access, and role assignments must already be configured.')
 @minLength(1)
@@ -174,18 +180,18 @@ var deployBase = deploymentsToPerform == 'All' || deploymentsToPerform == 'Only 
 var deploymentScriptManagedIdentityPrincipalId = deployBase && existingDeploymentScriptManagedIdentityResourceId == null
   ? dsMsi!.outputs.principalId
   : dsMsi_existing.properties.principalId
-var imageManagedIdentityPrincipalId = existingImageManagedIdentityResourceId == null
+var imageManagedIdentityPrincipalId = deployBase && existingImageManagedIdentityResourceId == null
   ? imageMSI!.outputs.principalId
   : imageMsi_existing.properties.principalId
 
-// References resolve both newly created resources and caller-managed resources.
+// Resolve aliases from inputs to avoid ARM self-dependencies on the groups being created.
 resource targetResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' existing = {
-  name: last(split(existingResourceGroupResourceId ?? rg!.name, '/'))
+  name: last(split(existingResourceGroupResourceId ?? resourceGroupName, '/'))
   scope: subscription(split(existingResourceGroupResourceId ?? subscription().id, '/')[2])
 }
 
 resource imageTemplateRg_existing 'Microsoft.Resources/resourceGroups@2025-04-01' existing = if (existingImageTemplateResourceGroupResourceId != null || !empty(imageTemplateResourceGroupName)) {
-  name: last(split(existingImageTemplateResourceGroupResourceId ?? imageTemplateRg!.name, '/'))
+  name: last(split(existingImageTemplateResourceGroupResourceId ?? imageTemplateResourceGroupName, '/'))
   scope: subscription(split(existingImageTemplateResourceGroupResourceId ?? subscription().id, '/')[2])
 }
 
@@ -312,6 +318,9 @@ module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' =
     location: location
     enableTelemetry: enableTelemetry
   }
+  dependsOn: [
+    rg
+  ]
 }
 
 module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (deployBase && existingImageManagedIdentityResourceId == null) {
@@ -322,6 +331,9 @@ module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0
     location: location
     enableTelemetry: enableTelemetry
   }
+  dependsOn: [
+    rg
+  ]
 }
 
 // MSI RG contributor assignment
@@ -367,6 +379,9 @@ module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.5' = if (deplo
       }
     ]
   }
+  dependsOn: [
+    rg
+  ]
 }
 
 // Image Template Virtual Network
@@ -417,6 +432,9 @@ module vnet 'br/public:avm/res/network/virtual-network:0.10.2' = if (deployBase 
       }
     ]
   }
+  dependsOn: [
+    rg
+  ]
 }
 
 // Assets Storage Account
@@ -425,6 +443,7 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' =
   scope: targetResourceGroup
   params: {
     name: assetsStorageAccountName!
+    skuName: assetsStorageAccountSkuName
     allowSharedKeyAccess: false // Keys not needed if MSI is granted access
     enableTelemetry: enableTelemetry
     location: location
@@ -470,6 +489,9 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' =
       containerDeleteRetentionPolicyDays: 10
     }
   }
+  dependsOn: [
+    rg
+  ]
 }
 
 // Deployment scripts & their storage account
@@ -478,6 +500,7 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if 
   scope: targetResourceGroup
   params: {
     name: deploymentScriptStorageAccountName
+    skuName: deploymentScriptStorageAccountSkuName
     allowSharedKeyAccess: true // May not be disabled to allow deployment script to access storage account files
     enableTelemetry: enableTelemetry
     roleAssignments: deploymentScriptStorageAccountRoleAssignmentsOverride ?? [
@@ -503,6 +526,7 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if 
     }
   }
   dependsOn: [
+    rg
     vnet
   ]
 }
@@ -542,6 +566,7 @@ module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.
   }
   dependsOn: [
     // Conditionally required
+    rg
     assetsStorageAccount
     dsMsi
     dsStorageAccount
@@ -592,6 +617,8 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
     ]
   }
   dependsOn: [
+    rg
+    imageTemplateRg
     storageAccount_upload
     imageMSI_build_rg_rbac
     imageMSI
@@ -627,7 +654,7 @@ module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.
     // Always required
     // imageTemplate
     // Conditionally required
-    // rg
+    rg
     // dsMsi
     dsStorageAccount
     storageAccount_upload
@@ -660,7 +687,7 @@ module imageTemplate_wait 'br/public:avm/res/resources/deployment-script:0.5.2' 
   }
   dependsOn: [
     imageTemplate_trigger
-    // rg
+    rg
     vnet
     dsStorageAccount
     // dsMsi

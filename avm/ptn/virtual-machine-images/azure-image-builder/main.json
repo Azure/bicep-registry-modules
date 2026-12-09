@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "9908700533094778610"
+      "templateHash": "3973464750193478007"
     },
     "name": "Custom Images using Azure Image Builder",
     "description": "This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery."
@@ -518,6 +518,13 @@
         "description": "Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking."
       }
     },
+    "assetsStorageAccountSkuName": {
+      "type": "string",
+      "defaultValue": "Standard_LRS",
+      "metadata": {
+        "description": "Optional. The SKU of the assets storage account. Ignored when an existing assets storage account is provided."
+      }
+    },
     "existingAssetsStorageAccountResourceId": {
       "type": "string",
       "nullable": true,
@@ -531,6 +538,13 @@
       "defaultValue": "[format('{0}ds', last(split(coalesce(coalesce(parameters('existingAssetsStorageAccountResourceId'), parameters('assetsStorageAccountName')), ''), '/')))]",
       "metadata": {
         "description": "Optional. The name of the storage account."
+      }
+    },
+    "deploymentScriptStorageAccountSkuName": {
+      "type": "string",
+      "defaultValue": "Standard_LRS",
+      "metadata": {
+        "description": "Optional. The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided."
       }
     },
     "existingDeploymentScriptStorageAccountResourceId": {
@@ -763,10 +777,7 @@
       "type": "Microsoft.Resources/resourceGroups",
       "apiVersion": "2025-04-01",
       "subscriptionId": "[split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2]]",
-      "name": "[last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/'))]"
     },
     "imageTemplateRg_existing": {
       "condition": "[or(not(equals(parameters('existingImageTemplateResourceGroupResourceId'), null())), not(empty(parameters('imageTemplateResourceGroupName'))))]",
@@ -774,10 +785,7 @@
       "type": "Microsoft.Resources/resourceGroups",
       "apiVersion": "2025-04-01",
       "subscriptionId": "[split(coalesce(parameters('existingImageTemplateResourceGroupResourceId'), subscription().id), '/')[2]]",
-      "name": "[last(split(coalesce(parameters('existingImageTemplateResourceGroupResourceId'), parameters('imageTemplateResourceGroupName')), '/'))]",
-      "dependsOn": [
-        "imageTemplateRg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingImageTemplateResourceGroupResourceId'), parameters('imageTemplateResourceGroupName')), '/'))]"
     },
     "dsMsi_existing": {
       "existing": true,
@@ -785,10 +793,7 @@
       "apiVersion": "2024-11-30",
       "subscriptionId": "[split(coalesce(parameters('existingDeploymentScriptManagedIdentityResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingDeploymentScriptManagedIdentityResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(parameters('existingDeploymentScriptManagedIdentityResourceId'), parameters('deploymentScriptManagedIdentityName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingDeploymentScriptManagedIdentityResourceId'), parameters('deploymentScriptManagedIdentityName')), '/'))]"
     },
     "imageMsi_existing": {
       "existing": true,
@@ -796,10 +801,7 @@
       "apiVersion": "2024-11-30",
       "subscriptionId": "[split(coalesce(parameters('existingImageManagedIdentityResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingImageManagedIdentityResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(parameters('existingImageManagedIdentityResourceId'), parameters('imageManagedIdentityName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingImageManagedIdentityResourceId'), parameters('imageManagedIdentityName')), '/'))]"
     },
     "gallery_existing": {
       "existing": true,
@@ -807,10 +809,7 @@
       "apiVersion": "2025-03-03",
       "subscriptionId": "[split(coalesce(parameters('existingComputeGalleryResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingComputeGalleryResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(coalesce(parameters('existingComputeGalleryResourceId'), parameters('computeGalleryName')), fail('Provide computeGalleryName or existingComputeGalleryResourceId.')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(coalesce(parameters('existingComputeGalleryResourceId'), parameters('computeGalleryName')), fail('Provide computeGalleryName or existingComputeGalleryResourceId.')), '/'))]"
     },
     "galleryImageDefinition": {
       "existing": true,
@@ -818,10 +817,7 @@
       "apiVersion": "2025-03-03",
       "subscriptionId": "[split(coalesce(parameters('existingComputeGalleryResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingComputeGalleryResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[format('{0}/{1}', last(split(coalesce(coalesce(parameters('existingComputeGalleryResourceId'), parameters('computeGalleryName')), fail('Provide computeGalleryName or existingComputeGalleryResourceId.')), '/')), parameters('computeGalleryImageDefinitionName'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[format('{0}/{1}', last(split(coalesce(coalesce(parameters('existingComputeGalleryResourceId'), parameters('computeGalleryName')), fail('Provide computeGalleryName or existingComputeGalleryResourceId.')), '/')), parameters('computeGalleryImageDefinitionName'))]"
     },
     "vnet_existing": {
       "existing": true,
@@ -829,10 +825,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/'))]"
     },
     "imageSubnet": {
       "existing": true,
@@ -840,10 +833,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('imageSubnetName'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('imageSubnetName'))]"
     },
     "imageContainerInstanceSubnet": {
       "condition": "[not(empty(parameters('imageContainerInstanceSubnetName')))]",
@@ -852,10 +842,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('imageContainerInstanceSubnetName'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('imageContainerInstanceSubnetName'))]"
     },
     "deploymentScriptSubnet": {
       "existing": true,
@@ -863,10 +850,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingVirtualNetworkResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('deploymentScriptSubnetName'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[format('{0}/{1}', last(split(coalesce(parameters('existingVirtualNetworkResourceId'), parameters('virtualNetworkName')), '/')), parameters('deploymentScriptSubnetName'))]"
     },
     "assetsStorageAccount_existing": {
       "condition": "[not(equals(parameters('deploymentsToPerform'), 'Only image'))]",
@@ -875,10 +859,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingAssetsStorageAccountResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingAssetsStorageAccountResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(parameters('existingAssetsStorageAccountResourceId'), parameters('assetsStorageAccountName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingAssetsStorageAccountResourceId'), parameters('assetsStorageAccountName')), '/'))]"
     },
     "dsStorageAccount_existing": {
       "existing": true,
@@ -886,10 +867,7 @@
       "apiVersion": "2025-01-01",
       "subscriptionId": "[split(coalesce(parameters('existingDeploymentScriptStorageAccountResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[2]]",
       "resourceGroup": "[split(coalesce(parameters('existingDeploymentScriptStorageAccountResourceId'), subscriptionResourceId(split(coalesce(parameters('existingResourceGroupResourceId'), subscription().id), '/')[2], 'Microsoft.Resources/resourceGroups', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))), '/')[4]]",
-      "name": "[last(split(coalesce(parameters('existingDeploymentScriptStorageAccountResourceId'), parameters('deploymentScriptStorageAccountName')), '/'))]",
-      "dependsOn": [
-        "rg"
-      ]
+      "name": "[last(split(coalesce(parameters('existingDeploymentScriptStorageAccountResourceId'), parameters('deploymentScriptStorageAccountName')), '/'))]"
     },
     "avmTelemetry": {
       "condition": "[parameters('enableTelemetry')]",
@@ -2022,7 +2000,7 @@
             "value": "[tryGet(coalesce(parameters('imageTemplateResourceGroupRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))[copyIndex()], 'name')]"
           },
           "principalId": {
-            "value": "[coalesce(tryGet(coalesce(parameters('imageTemplateResourceGroupRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))[copyIndex()], 'principalId'), if(equals(parameters('existingImageManagedIdentityResourceId'), null()), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId))]"
+            "value": "[coalesce(tryGet(coalesce(parameters('imageTemplateResourceGroupRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))[copyIndex()], 'principalId'), if(and(variables('deployBase'), equals(parameters('existingImageManagedIdentityResourceId'), null())), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId))]"
           },
           "roleDefinitionIdOrName": {
             "value": "[coalesce(parameters('imageTemplateResourceGroupRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))[copyIndex()].roleDefinitionIdOrName]"
@@ -2242,7 +2220,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "roleAssignments": {
-            "value": "[coalesce(parameters('computeGalleryRoleAssignmentsOverride'), createArray(createObject('principalId', if(equals(parameters('existingImageManagedIdentityResourceId'), null()), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))]"
+            "value": "[coalesce(parameters('computeGalleryRoleAssignmentsOverride'), createArray(createObject('principalId', if(and(variables('deployBase'), equals(parameters('existingImageManagedIdentityResourceId'), null())), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'roleDefinitionIdOrName', 'Contributor', 'principalType', 'ServicePrincipal')))]"
           }
         },
         "template": {
@@ -4138,7 +4116,7 @@
             "value": "[parameters('enableTelemetry')]"
           },
           "roleAssignments": {
-            "value": "[coalesce(parameters('virtualNetworkRoleAssignmentsOverride'), createArray(createObject('principalId', if(equals(parameters('existingImageManagedIdentityResourceId'), null()), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'roleDefinitionIdOrName', 'Network Contributor', 'principalType', 'ServicePrincipal')))]"
+            "value": "[coalesce(parameters('virtualNetworkRoleAssignmentsOverride'), createArray(createObject('principalId', if(and(variables('deployBase'), equals(parameters('existingImageManagedIdentityResourceId'), null())), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'roleDefinitionIdOrName', 'Network Contributor', 'principalType', 'ServicePrincipal')))]"
           }
         },
         "template": {
@@ -5957,6 +5935,9 @@
           "name": {
             "value": "[parameters('assetsStorageAccountName')]"
           },
+          "skuName": {
+            "value": "[parameters('assetsStorageAccountSkuName')]"
+          },
           "allowSharedKeyAccess": {
             "value": false
           },
@@ -5977,7 +5958,7 @@
                 {
                   "name": "[parameters('assetsStorageAccountContainerName')]",
                   "publicAccess": "None",
-                  "roleAssignments": "[coalesce(parameters('assetsStorageAccountContainerRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Storage Blob Data Contributor', 'principalId', if(and(variables('deployBase'), equals(parameters('existingDeploymentScriptManagedIdentityResourceId'), null())), reference('dsMsi').outputs.principalId.value, reference('dsMsi_existing').principalId), 'principalType', 'ServicePrincipal'), createObject('roleDefinitionIdOrName', 'Storage Blob Data Reader', 'principalId', if(equals(parameters('existingImageManagedIdentityResourceId'), null()), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'principalType', 'ServicePrincipal')))]"
+                  "roleAssignments": "[coalesce(parameters('assetsStorageAccountContainerRoleAssignmentsOverride'), createArray(createObject('roleDefinitionIdOrName', 'Storage Blob Data Contributor', 'principalId', if(and(variables('deployBase'), equals(parameters('existingDeploymentScriptManagedIdentityResourceId'), null())), reference('dsMsi').outputs.principalId.value, reference('dsMsi_existing').principalId), 'principalType', 'ServicePrincipal'), createObject('roleDefinitionIdOrName', 'Storage Blob Data Reader', 'principalId', if(and(variables('deployBase'), equals(parameters('existingImageManagedIdentityResourceId'), null())), reference('imageMSI').outputs.principalId.value, reference('imageMsi_existing').principalId), 'principalType', 'ServicePrincipal')))]"
                 }
               ],
               "containerDeleteRetentionPolicyEnabled": true,
@@ -14396,6 +14377,9 @@
         "parameters": {
           "name": {
             "value": "[parameters('deploymentScriptStorageAccountName')]"
+          },
+          "skuName": {
+            "value": "[parameters('deploymentScriptStorageAccountSkuName')]"
           },
           "allowSharedKeyAccess": {
             "value": true

@@ -1492,10 +1492,12 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`assetsStorageAccountContainerName`](#parameter-assetsstorageaccountcontainername) | string | The name of container in the Storage Account. |
 | [`assetsStorageAccountContainerRoleAssignmentsOverride`](#parameter-assetsstorageaccountcontainerroleassignmentsoverride) | array | An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`assetsStorageAccountName`](#parameter-assetsstorageaccountname) | string | The name of the storage account. Only needed if you want to upload scripts to be used during image baking. |
+| [`assetsStorageAccountSkuName`](#parameter-assetsstorageaccountskuname) | string | The SKU of the assets storage account. Ignored when an existing assets storage account is provided. |
 | [`computeGalleryRoleAssignmentsOverride`](#parameter-computegalleryroleassignmentsoverride) | array | An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptManagedIdentityName`](#parameter-deploymentscriptmanagedidentityname) | string | The name of the Managed Identity used by deployment scripts. |
 | [`deploymentScriptStorageAccountName`](#parameter-deploymentscriptstorageaccountname) | string | The name of the storage account. |
 | [`deploymentScriptStorageAccountRoleAssignmentsOverride`](#parameter-deploymentscriptstorageaccountroleassignmentsoverride) | array | An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely. |
+| [`deploymentScriptStorageAccountSkuName`](#parameter-deploymentscriptstorageaccountskuname) | string | The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided. |
 | [`deploymentScriptSubnetName`](#parameter-deploymentscriptsubnetname) | string | The name of the Image Template Virtual Network Subnet to create. |
 | [`deploymentsToPerform`](#parameter-deploymentstoperform) | string | A parameter to control which deployments should be executed. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
@@ -2003,6 +2005,14 @@ The name of the storage account. Only needed if you want to upload scripts to be
 - Required: No
 - Type: string
 
+### Parameter: `assetsStorageAccountSkuName`
+
+The SKU of the assets storage account. Ignored when an existing assets storage account is provided.
+
+- Required: No
+- Type: string
+- Default: `'Standard_LRS'`
+
 ### Parameter: `computeGalleryRoleAssignmentsOverride`
 
 An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
@@ -2212,6 +2222,14 @@ The principal type of the assigned principal ID.
     'User'
   ]
   ```
+
+### Parameter: `deploymentScriptStorageAccountSkuName`
+
+The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided.
+
+- Required: No
+- Type: string
+- Default: `'Standard_LRS'`
 
 ### Parameter: `deploymentScriptSubnetName`
 
@@ -2841,6 +2859,8 @@ The image creation uses several components:
 When triggering the deployment for the first time, make sure you either select `All` or `Only base` for the `deploymentsToPerform` parameter. In either case the template will deploy all resources and scripts you will subsequently need to create the images. For any subsequent run, you can go with any option you need.
 
 The steps the _Azure Image Builder_ performs on the image are defined by elements configured in the `customizationSteps` parameter of the image template parameter file. In our setup we [Usage Examples](#usage-examples) we use one or multiple custom scripts that are uploaded by the template to a storage account ahead of the image deployment.
+
+Supporting storage accounts created by this module default to `Standard_LRS`, allowing deployment in regions without geo-replication support. Use `assetsStorageAccountSkuName` and `deploymentScriptStorageAccountSkuName` to configure their SKUs independently, choosing SKUs supported in the deployment region. Reused storage accounts retain their existing redundancy configuration.
 
 ### Reusing existing resources
 

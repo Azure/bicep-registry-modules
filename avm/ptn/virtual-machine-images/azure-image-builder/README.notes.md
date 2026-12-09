@@ -34,6 +34,8 @@ When triggering the deployment for the first time, make sure you either select `
 
 The steps the _Azure Image Builder_ performs on the image are defined by elements configured in the `customizationSteps` parameter of the image template parameter file. In our setup we [Usage Examples](#usage-examples) we use one or multiple custom scripts that are uploaded by the template to a storage account ahead of the image deployment.
 
+Supporting storage accounts created by this module default to `Standard_LRS`, allowing deployment in regions without geo-replication support. Use `assetsStorageAccountSkuName` and `deploymentScriptStorageAccountSkuName` to configure their SKUs independently, choosing SKUs supported in the deployment region. Reused storage accounts retain their existing redundancy configuration.
+
 ### Reusing existing resources
 
 Each parent resource has an optional `existing<Resource>ResourceId` parameter: the primary and image build resource groups, deployment script and image managed identities, Azure Compute Gallery, virtual network, and assets and deployment script storage accounts. Provide the full resource ID to reuse a resource, including resources in another resource group or subscription where supported by Azure Image Builder and deployment scripts. The ID takes precedence over the corresponding name parameter. Omit the ID to retain the selected `deploymentsToPerform` behavior.
