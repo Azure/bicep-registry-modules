@@ -1015,60 +1015,6 @@ function Get-HciFoundationFailureSummary {
     }
 }
 
-function Get-HciKubernetesCatalogOperationStatus {
-    [CmdletBinding()]
-    param (
-        [Parameter(Mandatory)] [hashtable] $Context,
-        [Parameter(Mandatory)] [string] $OperationStatusId
-    )
-
-    $operationId = [guid]::Empty
-    if (-not [guid]::TryParse($OperationStatusId, [ref] $operationId) -or $operationId -eq [guid]::Empty) {
-        throw 'The inferred Kubernetes catalog operation status ID must be a nonempty GUID.'
-    }
-    $resourceId = "/subscriptions/$($Context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($Context.Config.location)/operationStatuses/$($operationId.ToString('D'))"
-    $response = Invoke-AzRestMethod -Method GET -Path "$resourceId`?api-version=2024-01-01" -ErrorAction Stop
-    $body = ConvertFrom-Json -InputObject $response.Content -AsHashtable -NoEnumerate -ErrorAction Stop
-    if ($body -isnot [System.Collections.IDictionary]) {
-        throw 'The inferred Kubernetes catalog operation status returned malformed JSON.'
-    }
-    $status = [string] ($body.ContainsKey('status') ? $body.status : $body.properties.status)
-    $startTime = [string] ($body.ContainsKey('startTime') ? $body.startTime : $body.properties.startTime)
-    $endTime = [string] ($body.ContainsKey('endTime') ? $body.endTime : $body.properties.endTime)
-    $codes = [System.Collections.Generic.List[string]]::new()
-    $pending = [System.Collections.Generic.Stack[object]]::new()
-    if ($body.ContainsKey('error')) { $pending.Push($body.error) }
-    if ($body.properties -is [System.Collections.IDictionary] -and $body.properties.ContainsKey('error')) {
-        $pending.Push($body.properties.error)
-    }
-    while ($pending.Count -gt 0) {
-        $value = $pending.Pop()
-        if ($value -isnot [System.Collections.IDictionary]) { continue }
-        if ($value.code -is [string] -and $value.code -and -not $codes.Contains($value.code)) {
-            $codes.Add($value.code)
-        }
-        foreach ($child in $value.Values) {
-            if ($child -is [System.Collections.IDictionary]) { $pending.Push($child) }
-            if ($child -is [System.Collections.IEnumerable] -and $child -isnot [string]) {
-                foreach ($item in $child) {
-                    if ($item -is [System.Collections.IDictionary]) { $pending.Push($item) }
-                }
-            }
-        }
-    }
-    return [ordered]@{
-        operationBinding = 'InferredCandidate'
-        operationId = $operationId.ToString('D')
-        location = $Context.Config.location
-        httpStatus = $response.StatusCode
-        endpointMatched = $body.id -is [string] ? ($body.id -ieq $resourceId) : $null
-        status = $status
-        startTime = $startTime
-        endTime = $endTime
-        errorCodes = @($codes)
-    }
-}
-
 function Wait-HciEnvironmentFoundation {
     [CmdletBinding()]
     param (
