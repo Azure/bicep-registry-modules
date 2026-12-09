@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/app-service-lza/hosting-environment/CHANGELOG.md).
 
+## 0.3.0
+
+### Changes
+
+- Updated `avm/res/network/application-gateway` from `0.9.0` to `0.11.0`. Inline SSL certificate data and passwords are now secure strings at both deployment boundaries. Key Vault secret IDs and the public certificate inputs are unchanged.
+
+### Breaking Changes
+
+- Custom Application Gateway diagnostic settings that specify only logs or only metrics no longer automatically enable the other category. The pattern's default diagnostic setting still enables both.
+
 ## 0.2.0
 
 ### Changes

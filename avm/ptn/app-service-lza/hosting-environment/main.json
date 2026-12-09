@@ -5,14 +5,69 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "17905194561666618503"
+      "version": "0.49.2.45890",
+      "templateHash": "13327495408309517559"
     },
     "name": "App Service Landing Zone Accelerator",
     "description": "This Azure App Service pattern module represents an Azure App Service deployment aligned with the cloud adoption framework"
   },
   "definitions": {
-    "_1.diagnosticSettingFullType": {
+    "_1.sslCertificateType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Name of the SSL certificate that is unique within an Application Gateway."
+          }
+        },
+        "id": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource ID."
+          }
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "securestring",
+              "nullable": true,
+              "metadata": {
+                "description": "Conditional. Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided."
+              }
+            },
+            "password": {
+              "type": "securestring",
+              "nullable": true,
+              "metadata": {
+                "description": "Optional. Password for the PFX file specified in `data`."
+              }
+            },
+            "keyVaultSecretId": {
+              "type": "string",
+              "nullable": true,
+              "metadata": {
+                "description": "Conditional. Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided."
+              }
+            }
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Properties of the SSL certificate."
+          }
+        }
+      },
+      "metadata": {
+        "description": "The type for an Application Gateway SSL certificate.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/res/network/application-gateway:0.11.0"
+        }
+      }
+    },
+    "_2.diagnosticSettingFullType": {
       "type": "object",
       "properties": {
         "name": {
@@ -134,7 +189,7 @@
         }
       }
     },
-    "_1.diagnosticSettingLogsOnlyType": {
+    "_2.diagnosticSettingLogsOnlyType": {
       "type": "object",
       "properties": {
         "name": {
@@ -231,7 +286,7 @@
         }
       }
     },
-    "_1.diagnosticSettingMetricsOnlyType": {
+    "_2.diagnosticSettingMetricsOnlyType": {
       "type": "object",
       "properties": {
         "name": {
@@ -320,7 +375,7 @@
         }
       }
     },
-    "_1.lockType": {
+    "_2.lockType": {
       "type": "object",
       "properties": {
         "name": {
@@ -357,7 +412,7 @@
         }
       }
     },
-    "_1.managedIdentityAllType": {
+    "_2.managedIdentityAllType": {
       "type": "object",
       "properties": {
         "systemAssigned": {
@@ -385,7 +440,7 @@
         }
       }
     },
-    "_1.roleAssignmentType": {
+    "_2.roleAssignmentType": {
       "type": "object",
       "properties": {
         "name": {
@@ -460,7 +515,7 @@
         }
       }
     },
-    "_2.clusterSettingType": {
+    "_3.clusterSettingType": {
       "type": "object",
       "properties": {
         "name": {
@@ -483,7 +538,7 @@
         }
       }
     },
-    "_2.containerConfigType": {
+    "_3.containerConfigType": {
       "type": "object",
       "properties": {
         "imageName": {
@@ -522,7 +577,7 @@
         }
       }
     },
-    "_2.siteConfigType": {
+    "_3.siteConfigType": {
       "type": "object",
       "properties": {
         "alwaysOn": {
@@ -612,13 +667,16 @@
         },
         "sslCertificates": {
           "type": "array",
+          "items": {
+            "$ref": "#/definitions/_1.sslCertificateType"
+          },
           "nullable": true,
           "metadata": {
             "description": "Optional. SSL certificates for HTTPS termination."
           }
         },
         "managedIdentities": {
-          "$ref": "#/definitions/_1.managedIdentityAllType",
+          "$ref": "#/definitions/_2.managedIdentityAllType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Managed identities for Key Vault-referenced SSL certificates."
@@ -674,7 +732,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -801,7 +859,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the Application Gateway."
@@ -810,7 +868,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -944,7 +1002,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for App Insights."
@@ -953,7 +1011,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -963,7 +1021,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -1090,7 +1148,7 @@
           }
         },
         "siteConfig": {
-          "$ref": "#/definitions/_2.siteConfigType",
+          "$ref": "#/definitions/_3.siteConfigType",
           "nullable": true,
           "metadata": {
             "description": "Optional. The site configuration object."
@@ -1297,14 +1355,14 @@
           }
         },
         "container": {
-          "$ref": "#/definitions/_2.containerConfigType",
+          "$ref": "#/definitions/_3.containerConfigType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Container configuration for container-based deployments."
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the Web App."
@@ -1313,7 +1371,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -1323,7 +1381,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -1351,7 +1409,7 @@
         "clusterSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_2.clusterSettingType"
+            "$ref": "#/definitions/_3.clusterSettingType"
           },
           "nullable": true,
           "metadata": {
@@ -1380,7 +1438,7 @@
           }
         },
         "managedIdentities": {
-          "$ref": "#/definitions/_1.managedIdentityAllType",
+          "$ref": "#/definitions/_2.managedIdentityAllType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Managed identities for the ASE."
@@ -1476,7 +1534,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the ASE."
@@ -1485,7 +1543,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -1495,7 +1553,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingLogsOnlyType"
+            "$ref": "#/definitions/_2.diagnosticSettingLogsOnlyType"
           },
           "nullable": true,
           "metadata": {
@@ -1600,7 +1658,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -1622,7 +1680,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the Front Door profile."
@@ -1631,7 +1689,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -1761,7 +1819,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the Key Vault."
@@ -1770,7 +1828,7 @@
         "additionalRoleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -1780,7 +1838,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -1944,14 +2002,14 @@
           }
         },
         "managedIdentities": {
-          "$ref": "#/definitions/_1.managedIdentityAllType",
+          "$ref": "#/definitions/_2.managedIdentityAllType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Managed identities for the App Service Plan."
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the App Service Plan."
@@ -1960,7 +2018,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -1970,7 +2028,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingMetricsOnlyType"
+            "$ref": "#/definitions/_2.diagnosticSettingMetricsOnlyType"
           },
           "nullable": true,
           "metadata": {
@@ -2120,7 +2178,7 @@
           }
         },
         "lock": {
-          "$ref": "#/definitions/_1.lockType",
+          "$ref": "#/definitions/_2.lockType",
           "nullable": true,
           "metadata": {
             "description": "Optional. Resource lock for the spoke virtual network."
@@ -2129,7 +2187,7 @@
         "roleAssignments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.roleAssignmentType"
+            "$ref": "#/definitions/_2.roleAssignmentType"
           },
           "nullable": true,
           "metadata": {
@@ -2139,7 +2197,7 @@
         "diagnosticSettings": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/_1.diagnosticSettingFullType"
+            "$ref": "#/definitions/_2.diagnosticSettingFullType"
           },
           "nullable": true,
           "metadata": {
@@ -3013,8 +3071,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "16656620592591645659"
+              "version": "0.49.2.45890",
+              "templateHash": "11577442436759229920"
             },
             "name": "Azure Naming module",
             "description": "Module to maintain a consistent naming of Azure resources.",
@@ -3628,8 +3686,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "12074714138742942457"
+              "version": "0.49.2.45890",
+              "templateHash": "42071946680563335"
             }
           },
           "definitions": {
@@ -9263,8 +9321,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "17860432840331106220"
+              "version": "0.49.2.45890",
+              "templateHash": "10594834261587530238"
             }
           },
           "parameters": {
@@ -31792,8 +31850,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "8700016486682300143"
+              "version": "0.49.2.45890",
+              "templateHash": "13261402166674290316"
             }
           },
           "definitions": {
@@ -37003,8 +37061,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "13334162336923441939"
+              "version": "0.49.2.45890",
+              "templateHash": "7134232131884958049"
             }
           },
           "parameters": {
@@ -38302,8 +38360,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "15793669065577278242"
+              "version": "0.49.2.45890",
+              "templateHash": "10073821363809749642"
             }
           },
           "definitions": {
@@ -38568,6 +38626,61 @@
                   "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
                 }
               }
+            },
+            "sslCertificateType": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "nullable": true,
+                  "metadata": {
+                    "description": "Optional. Name of the SSL certificate that is unique within an Application Gateway."
+                  }
+                },
+                "id": {
+                  "type": "string",
+                  "nullable": true,
+                  "metadata": {
+                    "description": "Optional. Resource ID."
+                  }
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "securestring",
+                      "nullable": true,
+                      "metadata": {
+                        "description": "Conditional. Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided."
+                      }
+                    },
+                    "password": {
+                      "type": "securestring",
+                      "nullable": true,
+                      "metadata": {
+                        "description": "Optional. Password for the PFX file specified in `data`."
+                      }
+                    },
+                    "keyVaultSecretId": {
+                      "type": "string",
+                      "nullable": true,
+                      "metadata": {
+                        "description": "Conditional. Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided."
+                      }
+                    }
+                  },
+                  "nullable": true,
+                  "metadata": {
+                    "description": "Optional. Properties of the SSL certificate."
+                  }
+                }
+              },
+              "metadata": {
+                "description": "The type for an Application Gateway SSL certificate.",
+                "__bicep_imported_from!": {
+                  "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/res/network/application-gateway:0.11.0"
+                }
+              }
             }
           },
           "parameters": {
@@ -38681,6 +38794,9 @@
             },
             "sslCertificates": {
               "type": "array",
+              "items": {
+                "$ref": "#/definitions/sslCertificateType"
+              },
               "nullable": true,
               "metadata": {
                 "description": "Optional. SSL certificates for the Application Gateway. Required for HTTPS termination."
@@ -40157,8 +40273,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.41.2.15936",
-                      "templateHash": "13264746149432447722"
+                      "version": "0.49.2.45890",
+                      "templateHash": "929994832122943345"
                     },
                     "name": "Network Application Gateways",
                     "description": "This module deploys a Network Application Gateway."
@@ -40226,6 +40342,59 @@
                       "metadata": {
                         "__bicep_export!": true,
                         "description": "The type for the private endpoint output."
+                      }
+                    },
+                    "sslCertificateType": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "nullable": true,
+                          "metadata": {
+                            "description": "Optional. Name of the SSL certificate that is unique within an Application Gateway."
+                          }
+                        },
+                        "id": {
+                          "type": "string",
+                          "nullable": true,
+                          "metadata": {
+                            "description": "Optional. Resource ID."
+                          }
+                        },
+                        "properties": {
+                          "type": "object",
+                          "properties": {
+                            "data": {
+                              "type": "securestring",
+                              "nullable": true,
+                              "metadata": {
+                                "description": "Conditional. Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided."
+                              }
+                            },
+                            "password": {
+                              "type": "securestring",
+                              "nullable": true,
+                              "metadata": {
+                                "description": "Optional. Password for the PFX file specified in `data`."
+                              }
+                            },
+                            "keyVaultSecretId": {
+                              "type": "string",
+                              "nullable": true,
+                              "metadata": {
+                                "description": "Conditional. Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided."
+                              }
+                            }
+                          },
+                          "nullable": true,
+                          "metadata": {
+                            "description": "Optional. Properties of the SSL certificate."
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "__bicep_export!": true,
+                        "description": "The type for an Application Gateway SSL certificate."
                       }
                     },
                     "_1.privateEndpointCustomDnsConfigType": {
@@ -40991,13 +41160,13 @@
                     },
                     "sslCertificates": {
                       "type": "array",
-                      "metadata": {
-                        "__bicep_resource_derived_type!": {
-                          "source": "Microsoft.Network/applicationGateways@2025-05-01#properties/properties/properties/sslCertificates"
-                        },
-                        "description": "Optional. SSL certificates of the application gateway resource."
+                      "items": {
+                        "$ref": "#/definitions/sslCertificateType"
                       },
-                      "defaultValue": []
+                      "defaultValue": [],
+                      "metadata": {
+                        "description": "Optional. SSL certificates of the application gateway resource."
+                      }
                     },
                     "sslPolicyCipherSuites": {
                       "type": "array",
@@ -41118,7 +41287,7 @@
                       },
                       "nullable": true,
                       "metadata": {
-                        "description": "Optional. The diagnostic settings of the service."
+                        "description": "Optional. The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured."
                       }
                     },
                     "lock": {
@@ -41194,6 +41363,7 @@
                         "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))]"
                       }
                     ],
+                    "$fxv#0": "46d3xbcp.res.22beced",
                     "formattedUserAssignedIdentities": "[reduce(map(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createArray()), lambda('id', createObject(format('{0}', lambdaVariables('id')), createObject()))), createObject(), lambda('cur', 'next', union(lambdaVariables('cur'), lambdaVariables('next'))))]",
                     "identity": "[if(not(empty(parameters('managedIdentities'))), createObject('type', if(not(empty(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createObject()))), 'UserAssigned', 'None'), 'userAssignedIdentities', if(not(empty(variables('formattedUserAssignedIdentities'))), variables('formattedUserAssignedIdentities'), null())), null())]",
                     "enableReferencedModulesTelemetry": false,
@@ -41204,14 +41374,15 @@
                       "Network Contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]",
                       "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
                       "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
-                    }
+                    },
+                    "telemetryIdPrefix": "[variables('$fxv#0')]"
                   },
                   "resources": {
                     "avmTelemetry": {
                       "condition": "[parameters('enableTelemetry')]",
                       "type": "Microsoft.Resources/deployments",
                       "apiVersion": "2025-04-01",
-                      "name": "[format('46d3xbcp.res.network-appgw.{0}.{1}', replace('0.9.0', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
+                      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('0.11.0', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
                       "properties": {
                         "mode": "Incremental",
                         "template": {
@@ -41264,20 +41435,20 @@
                         "copy": [
                           {
                             "name": "metrics",
-                            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics'))))]",
+                            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray())))]",
                             "input": {
-                              "category": "[coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics')))[copyIndex('metrics')].category]",
-                              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), createArray(createObject('category', 'AllMetrics')))[copyIndex('metrics')], 'enabled'), true())]",
+                              "category": "[coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray()))[copyIndex('metrics')].category]",
+                              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups')), createArray(createObject('category', 'AllMetrics')), createArray()))[copyIndex('metrics')], 'enabled'), true())]",
                               "timeGrain": null
                             }
                           },
                           {
                             "name": "logs",
-                            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs'))))]",
+                            "count": "[length(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray())))]",
                             "input": {
-                              "categoryGroup": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'categoryGroup')]",
-                              "category": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'category')]",
-                              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), createArray(createObject('categoryGroup', 'allLogs')))[copyIndex('logs')], 'enabled'), true())]"
+                              "categoryGroup": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'categoryGroup')]",
+                              "category": "[tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'category')]",
+                              "enabled": "[coalesce(tryGet(coalesce(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'logCategoriesAndGroups'), if(empty(tryGet(coalesce(parameters('diagnosticSettings'), createArray())[copyIndex()], 'metricCategories')), createArray(createObject('categoryGroup', 'allLogs')), createArray()))[copyIndex('logs')], 'enabled'), true())]"
                             }
                           }
                         ],
@@ -42170,8 +42341,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "9236164826770507742"
+              "version": "0.49.2.45890",
+              "templateHash": "9458182058194292503"
             }
           },
           "definitions": {

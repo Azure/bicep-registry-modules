@@ -223,7 +223,7 @@ param appServiceConfig = {
   }
   kind: 'app,linux,container'
 }
-deployAseV3: true
+param deployAseV3 = true
 param location = '<location>'
 param servicePlanConfig = {
   kind: 'linux'
@@ -1677,6 +1677,69 @@ SSL certificates for HTTPS termination.
 
 - Required: No
 - Type: array
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`id`](#parameter-appgatewayconfigsslcertificatesid) | string | Resource ID. |
+| [`name`](#parameter-appgatewayconfigsslcertificatesname) | string | Name of the SSL certificate that is unique within an Application Gateway. |
+| [`properties`](#parameter-appgatewayconfigsslcertificatesproperties) | object | Properties of the SSL certificate. |
+
+### Parameter: `appGatewayConfig.sslCertificates.id`
+
+Resource ID.
+
+- Required: No
+- Type: string
+
+### Parameter: `appGatewayConfig.sslCertificates.name`
+
+Name of the SSL certificate that is unique within an Application Gateway.
+
+- Required: No
+- Type: string
+
+### Parameter: `appGatewayConfig.sslCertificates.properties`
+
+Properties of the SSL certificate.
+
+- Required: No
+- Type: object
+
+**Conditional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`data`](#parameter-appgatewayconfigsslcertificatespropertiesdata) | securestring | Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided. |
+| [`keyVaultSecretId`](#parameter-appgatewayconfigsslcertificatespropertieskeyvaultsecretid) | string | Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`password`](#parameter-appgatewayconfigsslcertificatespropertiespassword) | securestring | Password for the PFX file specified in `data`. |
+
+### Parameter: `appGatewayConfig.sslCertificates.properties.data`
+
+Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided.
+
+- Required: No
+- Type: securestring
+
+### Parameter: `appGatewayConfig.sslCertificates.properties.keyVaultSecretId`
+
+Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided.
+
+- Required: No
+- Type: string
+
+### Parameter: `appGatewayConfig.sslCertificates.properties.password`
+
+Password for the PFX file specified in `data`.
+
+- Required: No
+- Type: securestring
 
 ### Parameter: `appGatewayConfig.sslPolicyCipherSuites`
 
@@ -5299,7 +5362,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 | `br/public:avm/res/key-vault/vault:0.13.3` | Remote reference |
 | `br/public:avm/res/managed-identity/user-assigned-identity:0.5.0` | Remote reference |
 | `br/public:avm/res/network/application-gateway-web-application-firewall-policy:0.3.0` | Remote reference |
-| `br/public:avm/res/network/application-gateway:0.9.0` | Remote reference |
+| `br/public:avm/res/network/application-gateway:0.11.0` | Remote reference |
 | `br/public:avm/res/network/front-door-web-application-firewall-policy:0.3.3` | Remote reference |
 | `br/public:avm/res/network/network-security-group:0.5.2` | Remote reference |
 | `br/public:avm/res/network/private-dns-zone:0.8.1` | Remote reference |

@@ -286,12 +286,18 @@ var resourceNames = {
   aseName: aseConfig.?name ?? names.appServiceEnvironment.nameUnique
   aspName: servicePlanConfig.?name ?? names.appServicePlan.name
   webApp: appServiceConfig.?name ?? names.appService.nameUnique
-  appSvcUserAssignedManagedIdentity: appServiceConfig.?managedIdentityName ?? take('${names.managedIdentity.name}-appSvc', 128)
+  appSvcUserAssignedManagedIdentity: appServiceConfig.?managedIdentityName ?? take(
+    '${names.managedIdentity.name}-appSvc',
+    128
+  )
   frontDoorEndPoint: frontDoorConfig.?endpointName ?? 'webAppLza-${take(uniqueString(resourceGroupName), 6)}'
   frontDoorWaf: replace(frontDoorConfig.?wafName ?? names.frontDoorFirewallPolicy.name, '-', '')
   frontDoor: frontDoorConfig.?name ?? names.frontDoor.name
   frontDoorOriginGroup: frontDoorConfig.?originGroupName ?? '${names.frontDoor.name}-originGroup'
-  idAfdApprovePeAutoApprover: frontDoorConfig.?afdPeAutoApproverName ?? take('${names.managedIdentity.name}-AfdApprovePe', 128)
+  idAfdApprovePeAutoApprover: frontDoorConfig.?afdPeAutoApproverName ?? take(
+    '${names.managedIdentity.name}-AfdApprovePe',
+    128
+  )
 }
 
 var virtualNetworkLinks = [
@@ -351,9 +357,7 @@ module networking './modules/networking/network.module.bicep' = {
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceResourceId
     dnsServers: dnsServers
     ddosProtectionPlanResourceId: ddosProtectionPlanResourceId
-    vnetDiagnosticSettings: !empty(vnetDiagnosticSettings)
-      ? vnetDiagnosticSettings
-      : null
+    vnetDiagnosticSettings: !empty(vnetDiagnosticSettings) ? vnetDiagnosticSettings : null
     vnetLock: vnetLock
     disableBgpRoutePropagation: disableBgpRoutePropagation
     vnetRoleAssignments: vnetRoleAssignments
@@ -382,9 +386,12 @@ var isWindowsContainer = contains(webAppKind, 'container') && contains(webAppKin
 
 // Merge container-specific site config properties
 var containerSiteConfig = isContainer && !empty(containerImageName)
-  ? union(siteConfig, isLinux
-      ? { linuxFxVersion: 'DOCKER|${containerImageName}' }
-      : { windowsFxVersion: 'DOCKER|${containerImageName}' })
+  ? union(
+      siteConfig,
+      isLinux
+        ? { linuxFxVersion: 'DOCKER|${containerImageName}' }
+        : { windowsFxVersion: 'DOCKER|${containerImageName}' }
+    )
   : siteConfig
 
 // Container registry app settings for private registries
@@ -486,7 +493,6 @@ module aseEnvironment 'br/public:avm/res/web/hosting-environment:0.5.0' = if (de
     roleAssignments: aseRoleAssignments
   }
 }
-
 
 // Lookup ASE properties via a resource-group-scoped module to avoid ARM reference() validation issues
 // in subscription-scoped templates with conditional existing resources.
@@ -592,7 +598,9 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (deployPlan)
     zoneRedundant: zoneRedundant
     kind: isLinux ? 'Linux' : 'Windows'
     perSiteScaling: perSiteScaling
-    maximumElasticWorkerCount: deployAseV3 ? null : ((maximumElasticWorkerCount < 3 && zoneRedundant) ? 3 : maximumElasticWorkerCount)
+    maximumElasticWorkerCount: deployAseV3
+      ? null
+      : ((maximumElasticWorkerCount < 3 && zoneRedundant) ? 3 : maximumElasticWorkerCount)
     elasticScaleEnabled: deployAseV3 ? false : elasticScaleEnabled
     reserved: isLinux
     targetWorkerCount: (targetWorkerCount < 3 && zoneRedundant) ? 3 : targetWorkerCount
@@ -600,7 +608,9 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.7.0' = if (deployPlan)
     workerTierName: workerTierName
     hyperV: isWindowsContainer
     appServiceEnvironmentResourceId: aseEnvironment.?outputs.?resourceId ?? null
-    virtualNetworkSubnetId: (isCustomMode ?? false) ? networking.outputs.snetAppSvcResourceId : appServicePlanVirtualNetworkSubnetId
+    virtualNetworkSubnetId: (isCustomMode ?? false)
+      ? networking.outputs.snetAppSvcResourceId
+      : appServicePlanVirtualNetworkSubnetId
     isCustomMode: isCustomMode ?? false
     rdpEnabled: rdpEnabled
     installScripts: installScripts
@@ -675,7 +685,9 @@ module webAppSite 'br/public:avm/res/web/site:0.22.0' = {
     diagnosticSettings: resolvedAppServiceDiagnosticSettings
     lock: webAppLock
     roleAssignments: webAppRoleAssignments
-    virtualNetworkSubnetResourceId: !deployAseV3 && !(isCustomMode ?? false) ? networking.outputs.snetAppSvcResourceId : null
+    virtualNetworkSubnetResourceId: !deployAseV3 && !(isCustomMode ?? false)
+      ? networking.outputs.snetAppSvcResourceId
+      : null
     managedIdentities: {
       userAssignedResourceIds: [webAppUserAssignedManagedIdentity.outputs.resourceId]
     }
@@ -722,7 +734,7 @@ module webAppSite 'br/public:avm/res/web/site:0.22.0' = {
   }
 }
 
-module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1'= if (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3) {
+module webAppPrivateDnsZone 'br/public:avm/res/network/private-dns-zone:0.8.1' = if (!empty(subnetSpokePrivateEndpointAddressSpace) && !deployAseV3) {
   name: '${uniqueString(deployment().name, location, 'webapp')}-dnszone'
   scope: az.resourceGroup(resourceGroupName)
   params: {
