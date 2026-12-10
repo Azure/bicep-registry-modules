@@ -1519,6 +1519,7 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`imageTemplateResourceGroupName`](#parameter-imagetemplateresourcegroupname) | string | The name of the Resource Group to deploy the Image Template resources into. |
 | [`imageTemplateResourceGroupRoleAssignmentsOverride`](#parameter-imagetemplateresourcegrouproleassignmentsoverride) | array | An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`imageTemplateRoleAssignmentsOverride`](#parameter-imagetemplateroleassignmentsoverride) | array | An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely. |
+| [`imageTemplateVmSize`](#parameter-imagetemplatevmsize) | string | The VM size to use for the Image Template during its build process. |
 | [`location`](#parameter-location) | string | The location to deploy into. |
 | [`resourceGroupName`](#parameter-resourcegroupname) | string | The name of the Resource Group. |
 | [`storageAccountFilesToUpload`](#parameter-storageaccountfilestoupload) | array | The files to upload to the Assets Storage Account. Note, the file you're uploading should not contain emojis as they may cause problems when loaded into the environment of the uploading deployment script. |
@@ -2576,6 +2577,14 @@ The principal type of the assigned principal ID.
     'User'
   ]
   ```
+
+### Parameter: `imageTemplateVmSize`
+
+The VM size to use for the Image Template during its build process.
+
+- Required: No
+- Type: string
+- Default: `'Standard_D2s_v5'`
 
 ### Parameter: `location`
 

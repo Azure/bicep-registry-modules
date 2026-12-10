@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "3973464750193478007"
+      "templateHash": "17475633859469160037"
     },
     "name": "Custom Images using Azure Image Builder",
     "description": "This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery."
@@ -701,6 +701,13 @@
           "source": "Microsoft.VirtualMachineImages/imageTemplates@2024-02-01#properties/properties/properties/source"
         },
         "description": "Required. The image source to use for the Image Template."
+      }
+    },
+    "imageTemplateVmSize": {
+      "type": "string",
+      "defaultValue": "Standard_D2s_v5",
+      "metadata": {
+        "description": "Optional. The VM size to use for the Image Template during its build process."
       }
     },
     "imageTemplateCustomizationSteps": {
@@ -23429,6 +23436,9 @@
           },
           "enableTelemetry": {
             "value": "[parameters('enableTelemetry')]"
+          },
+          "vmSize": {
+            "value": "[parameters('imageTemplateVmSize')]"
           },
           "managedIdentities": {
             "value": {

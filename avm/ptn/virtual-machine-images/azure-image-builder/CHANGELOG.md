@@ -11,6 +11,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 - Resolved resource IDs and child resources through typed `existing` declarations and symbolic references.
 - Removed resource group alias self-dependencies while preserving deployment ordering, and corrected image identity selection for partial deployment modes.
 - Added independent `assetsStorageAccountSkuName` and `deploymentScriptStorageAccountSkuName` parameters defaulting to `Standard_LRS` instead of the inherited `Standard_GRS`.
+- Added `imageTemplateVmSize` to configure the image build VM size, defaulting to `Standard_D2s_v5`.
 
 ### Breaking Changes
 

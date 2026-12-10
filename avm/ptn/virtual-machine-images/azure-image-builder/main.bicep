@@ -148,6 +148,9 @@ param imageTemplateName string = 'it-aib'
 @description('Required. The image source to use for the Image Template.')
 param imageTemplateImageSource resourceInput<'Microsoft.VirtualMachineImages/imageTemplates@2024-02-01'>.properties.source
 
+@description('Optional. The VM size to use for the Image Template during its build process.')
+param imageTemplateVmSize string = 'Standard_D2s_v5'
+
 @description('Optional. The customization steps to use for the Image Template.')
 @minLength(1)
 param imageTemplateCustomizationSteps array?
@@ -591,6 +594,7 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
     imageSource: imageTemplateImageSource
     name: imageTemplateName
     enableTelemetry: enableTelemetry
+    vmSize: imageTemplateVmSize
     managedIdentities: {
       userAssignedResourceIds: [
         imageMsi_existing.id
