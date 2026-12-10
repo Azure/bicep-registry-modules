@@ -836,7 +836,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - If the count is over 2,500, trim and measure again until it is not. Cut first: issues compared and judged not related (they belong in the accordion), evidence repeated in two bullets, and sub-bullets that restate the lead line.
    - If the second command prints a line, rewrite that line using the **Plain wording** table.
    - If the third command prints a line, replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
-   - Whatever the count, make sure the **Duplicate check** bullet names no issue you judged not related. Those belong only in the accordion's not-related line.
+   - Whatever the count, make sure the **Duplicate check** bullet names no issue you judged not related. Move any such sub-bullet to the accordion's not-related line. If nothing is left but "No duplicates found.", the bullet is that one sentence.
 
 4. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
 5. **Emit `set-issue-type`.**
@@ -947,7 +947,6 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
 
 - **Duplicate:** Closing as a duplicate of #5678. Both report the same deployment error from the same line.
   - #5678 — same error, same cause, filed earlier and still open.
-  - #5012 — not related: same error text, but against a pattern module that pins an older version.
 
   The error both issues report:
 
@@ -967,6 +966,7 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
   - `"avm/res/contoso/widget" deployment failure` → `#5678`, `#5012`
   - `"avm/res/contoso/widget"` → `#5678`
 - Candidates requiring explicit comparison: #5678, #5012
+- Not related: `#5012` (same error text, but against a pattern module that pins an older version)
 - Compared against #5678 (same error and context); confirmed #5678 is the oldest matching issue
 
 </details>
