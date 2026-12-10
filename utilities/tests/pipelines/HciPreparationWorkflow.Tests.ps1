@@ -42,7 +42,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
                 'job_bootstrap', 'job_begin', 'job_image_wait_1', 'job_image_wait_2', 'job_image_wait_3',
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
                 'job_foundation_wait_3', 'job_ready', 'job_catalog_refresh', 'job_status',
-                'job_recover_lease', 'job_teardown'
+                'job_node_diagnostic', 'job_recover_lease', 'job_teardown'
             )) {
             $manual.jobs[$name].concurrency.group | Should -Be '${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}'
             $manual.jobs[$name].concurrency.queue | Should -Be 'max'
@@ -54,7 +54,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @(
-            'status', 'diagnose', 'prepare', 'teardown', 'recreate', 'refresh-catalog', 'recover-lease'
+            'status', 'diagnose', 'diagnose-node', 'prepare', 'teardown', 'recreate', 'refresh-catalog', 'recover-lease'
         )
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation', 'resumeRunId')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
@@ -135,6 +135,11 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_catalog_refresh.env.HCI_RESUME_RUN_ID | Should -Be '${{ inputs.resumeRunId }}'
         ($manual.jobs.job_catalog_refresh.steps | ConvertTo-Json -Depth 20 -Compress) |
             Should -Be ($prepareSteps | ConvertTo-Json -Depth 20 -Compress)
+        $manual.jobs.job_node_diagnostic.if | Should -Be '${{ inputs.operation == ''diagnose-node'' }}'
+        $manual.jobs.job_node_diagnostic.env.HCI_STAGE | Should -Be 'DiagnoseNode'
+        $manual.jobs.job_node_diagnostic.'timeout-minutes' | Should -Be 30
+        ($manual.jobs.job_node_diagnostic.steps | ConvertTo-Json -Depth 20 -Compress) |
+            Should -Be ($prepareSteps | ConvertTo-Json -Depth 20 -Compress)
         foreach ($index in 1..3) {
             $manual.jobs["job_image_wait_$index"].env.HCI_STAGE | Should -Be 'ImageObserve'
             $manual.jobs["job_foundation_wait_$index"].env.HCI_STAGE | Should -Be 'FoundationObserve'
@@ -152,7 +157,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_teardown.env.HCI_STAGE | Should -Be 'Teardown'
         $manual.jobs.job_teardown.'timeout-minutes' | Should -Be 180
         foreach ($name in $preparationJobs + @(
-                'job_bootstrap', 'job_catalog_refresh', 'job_status', 'job_recover_lease', 'job_teardown'
+                'job_bootstrap', 'job_catalog_refresh', 'job_status', 'job_node_diagnostic',
+                'job_recover_lease', 'job_teardown'
             )) {
             $manual.jobs[$name].outputs.environmentGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
             $manual.jobs[$name].outputs.environmentState | Should -Be '${{ steps.lifecycle.outputs.environmentState }}'
@@ -208,6 +214,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Bootstrap'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Not -Match "HCI_STAGE != 'Status'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Diagnose'"
+        ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'DiagnoseNode'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'RecoverLease'"
         $postBootstrap = $lifecycleLeaseSteps | Where-Object { $_.if -Match "HCI_STAGE == 'Bootstrap'" }
         $postBootstrap.with.mode | Should -Be 'lifecycle'

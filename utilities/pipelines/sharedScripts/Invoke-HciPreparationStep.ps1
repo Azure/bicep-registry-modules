@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -96,6 +96,12 @@
             $failure = Get-HciFoundationFailureSummary -Context $context
             $status.FoundationDiagnostic = $failure
             return $status
+        }
+        'DiagnoseNode' {
+            if ($ClientId -eq [guid]::Empty) {
+                throw 'Node diagnostics require the exact configured workflow client ID.'
+            }
+            return Test-HciNodeSupportDiagnostics -Context $context -ClientId $ClientId
         }
         'RecoverLease' {
             $registry = Get-HciEnvironmentRegistry -Context $context

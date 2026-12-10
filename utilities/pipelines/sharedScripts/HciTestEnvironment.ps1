@@ -1378,6 +1378,133 @@ function Refresh-HciEnvironmentKubernetesCatalog {
     }
 }
 
+function Test-HciNodeSupportDiagnostics {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [guid] $ClientId
+    )
+
+    $identity = Get-HciWorkflowIdentity -TenantId $Context.TenantId -ClientId $ClientId
+    $machineId = "$($Context.GroupIds.foundation)/providers/Microsoft.HybridCompute/machines/hcinode1"
+    $registry = Get-HciEnvironmentRegistry -Context $Context
+    $generation = [string] $registry.tags['avm-generation']
+    if ($generation -cnotmatch '^[a-f0-9]{32}$') {
+        throw 'Node diagnostics require the exact registered fixture generation.'
+    }
+    $assignments = @(Get-AzRoleAssignment -ObjectId $identity.PrincipalId -ErrorAction Stop)
+    $allowedRoleDefinitionIds = @(
+        'cd570a14-e51a-42ad-bac8-bafd67325302' # Azure Connected Machine Resource Administrator
+        'b24988ac-6180-42a0-ab88-20f7382dd24c' # Contributor
+    )
+    $effectiveAssignments = @($assignments | Where-Object {
+            $scope = [string] $_.Scope
+            ($machineId.StartsWith($scope.TrimEnd('/'), [StringComparison]::OrdinalIgnoreCase) -or
+                $scope -ceq '/') -and
+            (([string] $_.RoleDefinitionId).TrimEnd('/').Split('/')[-1]) -in $allowedRoleDefinitionIds
+        })
+    if ($effectiveAssignments.Count -eq 0) {
+        $roleIds = @($assignments | ForEach-Object {
+                (([string] $_.RoleDefinitionId).TrimEnd('/').Split('/')[-1])
+            } | Sort-Object -Unique)
+        throw "The workflow identity has no run-command-capable assignment on [$machineId]. Observed role definition IDs: [$($roleIds -join ',')]."
+    }
+    $machine = Get-HciArmResource -ResourceId $machineId -ApiVersion '2024-07-10'
+    if ($machine.properties.status -cne 'Connected' -or $machine.properties.provisioningState -cne 'Succeeded') {
+        throw 'The Azure Arc HCI node is not connected and provisioned; node-local diagnostics cannot run.'
+    }
+    $agentVersion = [version]::new()
+    if (-not [version]::TryParse([string] $machine.properties.agentVersion, [ref] $agentVersion) -or
+        $agentVersion -lt [version] '1.33.0') {
+        throw "The Azure Arc machine agent version [$(($machine.properties.agentVersion | Out-String).Trim())] does not support Run Command."
+    }
+    $runCommandHash = Get-HciEnvironmentKey -Value "$($machineId.ToLowerInvariant())|SupportAksArc|$generation"
+    $runCommandName = "avm-node-diag-$($runCommandHash.Substring(0, 20))"
+    $runCommandId = "$machineId/runCommands/$runCommandName"
+    $existing = Get-HciArmResource -ResourceId $runCommandId -ApiVersion '2024-11-10-preview' -AllowNotFound
+    if ($null -eq $existing) {
+        if (-not $PSCmdlet.ShouldProcess($machineId, 'Run one read-only Support.AksArc node diagnostic')) {
+            throw 'The read-only HCI node diagnostic was not started.'
+        }
+        $script = @'
+$ErrorActionPreference = 'Stop'
+$module = Get-Module -ListAvailable -Name Support.AksArc | Sort-Object Version -Descending | Select-Object -First 1
+if (-not $module) {
+    throw 'Support.AksArc module is not installed on the HCI node.'
+}
+Import-Module $module.Path -Force
+$checks = @(Test-SupportAksArcKnownIssues)
+@{
+    moduleVersion = $module.Version.ToString()
+    checks = @($checks | ForEach-Object {
+        @{
+            test = [string] $_.TestName
+            status = [string] $_.Status
+            message = [string] $_.Message
+        }
+    })
+} | ConvertTo-Json -Depth 5 -Compress
+'@
+        $payload = @{
+            location = $Context.Config.location
+            properties = @{
+                source = @{ script = $script }
+                asyncExecution = $true
+                timeoutInSeconds = 900
+            }
+        } | ConvertTo-Json -Depth 10 -Compress
+        $response = Invoke-AzRestMethod -Method PUT -Path "$runCommandId`?api-version=2024-11-10-preview" `
+            -Payload $payload -ErrorAction Stop
+        if ($response.StatusCode -notin @(200, 201, 202)) {
+            throw "The read-only HCI node diagnostic was not accepted [HTTP $($response.StatusCode)]."
+        }
+    }
+    $deadline = [datetimeoffset]::UtcNow.AddMinutes(20)
+    do {
+        $command = Get-HciArmResource -ResourceId $runCommandId -ApiVersion '2024-11-10-preview'
+        $provisioningState = [string] $command.properties.provisioningState
+        $executionState = [string] $command.properties.instanceView.executionState
+        if ($provisioningState -ceq 'Succeeded' -and
+            $executionState -cin @('Succeeded', 'Failed', 'Canceled', 'Cancelled')) {
+            if ($executionState -cne 'Succeeded') {
+                $error = [string] $command.properties.instanceView.error
+                $error = [regex]::Replace($error, '(?i)https?://[^\s"'' ]+', '[redacted-uri]')
+                if ($error.Length -gt 1024) { $error = $error.Substring(0, 1024) }
+                throw "The read-only node diagnostic ended [$executionState] with exit code [$($command.properties.instanceView.exitCode)]: $error"
+            }
+            $output = [string] $command.properties.instanceView.output
+            $parsed = $null
+            try {
+                $parsed = $output | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            } catch {
+                throw 'The read-only node diagnostic returned malformed or truncated output.'
+            }
+            if ($parsed.checks -isnot [array] -or $parsed.checks.Count -eq 0) {
+                throw 'The read-only node diagnostic returned no checks.'
+            }
+            return [ordered] @{
+                machineResourceId = $machineId
+                agentVersion = $machine.properties.agentVersion
+                workflowPrincipalId = $identity.PrincipalId
+                roleDefinitionIds = @($effectiveAssignments | ForEach-Object {
+                        (([string] $_.RoleDefinitionId).TrimEnd('/').Split('/')[-1])
+                    } | Sort-Object -Unique)
+                runCommandName = $runCommandName
+                runCommandProvisioningState = $provisioningState
+                executionState = $executionState
+                exitCode = $command.properties.instanceView.exitCode
+                moduleVersion = [string] $parsed.moduleVersion
+                checks = @($parsed.checks)
+            }
+        }
+        if ($provisioningState -cin @('Failed', 'Canceled', 'Cancelled')) {
+            throw "The read-only node diagnostic resource entered [$provisioningState]."
+        }
+        Start-Sleep -Seconds 15
+    } while ([datetimeoffset]::UtcNow -lt $deadline)
+    throw 'The read-only HCI node diagnostic did not complete within 20 minutes.'
+}
+
 function Remove-HciClusterDeploymentAccess {
     [CmdletBinding(SupportsShouldProcess)]
     param ([Parameter(Mandatory)] [hashtable] $Context)

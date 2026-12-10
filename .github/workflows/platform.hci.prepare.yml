@@ -11,6 +11,7 @@ on:
         options:
           - status
           - diagnose
+          - diagnose-node
           - prepare
           - teardown
           - recreate
@@ -141,7 +142,7 @@ jobs:
           enable-AzPSSession: true
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'RecoverLease' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: status
@@ -151,7 +152,7 @@ jobs:
           blobName: ${{ fromJson(needs.job_select_subscription.outputs.testCase).environmentConcurrencyGroup }}
           mode: lifecycle
       - name: "Acquire the shared environment lease"
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'RecoverLease' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
@@ -212,6 +213,10 @@ jobs:
               $summary >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Diagnose') {
               "Foundation diagnostic: $($result.FoundationDiagnostic | ConvertTo-Json -Depth 10 -Compress)" >> $env:GITHUB_STEP_SUMMARY
+            } elseif ($env:HCI_STAGE -ceq 'DiagnoseNode') {
+              $summary = "Node diagnostic: $($result | ConvertTo-Json -Depth 10 -Compress)"
+              $summary
+              $summary >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Status') {
               $summary = "Environment state: $($result.State); image: $($result.ImageState); foundation: $($result.FoundationState); Kubernetes catalog: $($result.KubernetesCatalogState); storage paths: $($result.StoragePathState); generation: $($result.Generation); lease: $env:HCI_LEASE_STATE; lease owner: $env:HCI_LEASE_OWNER_HASH; lease generation: $env:HCI_LEASE_GENERATION; lease updated: $env:HCI_LEASE_UPDATED_AT_UTC."
               $summary
@@ -516,6 +521,26 @@ jobs:
       queue: max
     env:
       HCI_STAGE: ${{ inputs.operation == 'diagnose' && 'Diagnose' || 'Status' }}
+    outputs:
+      environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
+      environmentState: ${{ steps.lifecycle.outputs.environmentState }}
+    steps: *preparation-steps
+
+  job_node_diagnostic:
+    name: "Diagnose HCI node health"
+    if: ${{ inputs.operation == 'diagnose-node' }}
+    needs: job_select_subscription
+    environment: avm-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
+      queue: max
+    env:
+      HCI_STAGE: DiagnoseNode
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
       environmentState: ${{ steps.lifecycle.outputs.environmentState }}

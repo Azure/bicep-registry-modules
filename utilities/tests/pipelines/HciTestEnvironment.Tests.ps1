@@ -9,6 +9,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciDeploymentHistoryCleanup.ps1')
         function Get-AzContext {}
         function Get-AzResourceProvider { param ($ProviderNamespace) }
+        function Get-AzRoleAssignment { param ($ObjectId) }
         function Set-AzContext { param ($SubscriptionId) }
         function Invoke-AzRestMethod { param ($Method, $Path, $Payload) }
         function New-AzResourceGroup { param ($Name, $Location, $Tag) }
@@ -1246,6 +1247,116 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Register-AvmProvider -Times 0 -Exactly
             Should -Invoke Update-AzTag -Times 0 -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Runs the read-only Support.AksArc checks once on the exact Arc node' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $machineId = "$($context.GroupIds.foundation)/providers/Microsoft.HybridCompute/machines/hcinode1"
+            $script:resources[$machineId].properties.agentVersion = '1.54.0'
+            $runCommandName = $null
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/cd570a14-e51a-42ad-bac8-bafd67325302'
+                    })
+            }
+            Mock Invoke-AzRestMethod {
+                $id = ($Path -split '\?')[0]
+                if ($Method -eq 'PUT' -and $id -like "$machineId/runCommands/*") {
+                    $script:runCommandName = ($id -split '/')[-1]
+                    $script:resources[$id] = @{
+                        id = $id
+                        location = $context.Config.location
+                        properties = @{
+                            provisioningState = 'Succeeded'
+                            instanceView = @{
+                                executionState = 'Succeeded'
+                                exitCode = 0
+                                output = '{"moduleVersion":"1.2.3","checks":[{"test":"Validate MOC Cloud Agent Running","status":"Passed","message":"MOC cloud agent is healthy"}]}'
+                            }
+                        }
+                    }
+                    return [pscustomobject] @{ StatusCode = 201; Content = '{}' }
+                }
+                $body = $script:resources[$id]
+                if ($null -eq $body) {
+                    return [pscustomobject] @{ StatusCode = 404; Content = @{ error = @{ code = 'ResourceNotFound'; target = $id } } | ConvertTo-Json }
+                }
+                return [pscustomobject] @{ StatusCode = 200; Content = $body | ConvertTo-Json -Depth 40 }
+            }
+
+            $result = Test-HciNodeSupportDiagnostics -Context $context `
+                -ClientId '66666666-6666-6666-6666-666666666666'
+
+            $result.machineResourceId | Should -Be $machineId
+            $result.workflowPrincipalId | Should -Be '88888888-8888-8888-8888-888888888888'
+            $result.roleDefinitionIds | Should -Contain 'cd570a14-e51a-42ad-bac8-bafd67325302'
+            $result.executionState | Should -Be 'Succeeded'
+            $result.checks[0].status | Should -Be 'Passed'
+            $script:runCommandName | Should -Match '^avm-node-diag-[a-f0-9]{20}$'
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Rejects node diagnostics without run-command RBAC before any command is started' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyFoundation
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7'
+                    })
+            }
+
+            { Test-HciNodeSupportDiagnostics -Context $context `
+                    -ClientId '66666666-6666-6666-6666-666666666666' } |
+                Should -Throw '*no run-command-capable assignment*'
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Observes an existing node diagnostic resource without starting another command' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyFoundation
+            $machineId = "$($context.GroupIds.foundation)/providers/Microsoft.HybridCompute/machines/hcinode1"
+            $script:resources[$machineId].properties.agentVersion = '1.54.0'
+            $hash = Get-HciEnvironmentKey -Value "$($machineId.ToLowerInvariant())|SupportAksArc|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            $runCommandName = "avm-node-diag-$($hash.Substring(0, 20))"
+            $runCommandId = "$machineId/runCommands/$runCommandName"
+            $script:resources[$runCommandId] = @{
+                id = $runCommandId
+                location = $context.Config.location
+                properties = @{
+                    provisioningState = 'Succeeded'
+                    instanceView = @{
+                        executionState = 'Succeeded'
+                        exitCode = 0
+                        output = '{"moduleVersion":"1.2.3","checks":[{"test":"Validate MOC Cloud Agent Running","status":"Passed","message":"MOC cloud agent is healthy"}]}'
+                    }
+                }
+            }
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
+                    })
+            }
+
+            $result = Test-HciNodeSupportDiagnostics -Context $context `
+                -ClientId '66666666-6666-6666-6666-666666666666'
+
+            $result.runCommandName | Should -Be $runCommandName
+            $result.executionState | Should -Be 'Succeeded'
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
         }
 
         It 'Returns the exact owner and generation when the provisioned fixture catalog is terminal Failed' {
