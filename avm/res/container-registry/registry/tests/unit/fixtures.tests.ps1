@@ -225,7 +225,7 @@ Describe 'Registry replication fixture wiring' {
         $fixtures = @{}
         foreach ($scenario in @('max', 'waf-aligned')) {
             $outputPath = Join-Path $TestDrive "$scenario.json"
-            $diagnostics = @(bicep build (Join-Path $registryRoot "tests\e2e\$scenario\main.test.bicep") --outfile $outputPath --no-restore 2>&1)
+            $diagnostics = @(bicep build (Join-Path $registryRoot "tests\e2e\$scenario\main.test.bicep") --outfile $outputPath 2>&1)
             if ($LASTEXITCODE -ne 0) {
                 throw "Fixture compilation failed for [$scenario]: $($diagnostics -join [Environment]::NewLine)"
             }
