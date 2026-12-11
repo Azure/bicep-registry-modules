@@ -877,7 +877,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - If either of the next two commands prints a line, rewrite that line using the **Plain wording** table. The second one is case-sensitive, so the Azure role name `Contributor` does not trigger it.
    - If the `\n` check prints a line, replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
    - If either of the last two commands prints a line, the **Duplicate check** bullet still names a not-related candidate or summarizes them. Delete that line from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate, rewrite it to say what it shares with this issue. If nothing is left but "No duplicates found.", the bullet is that one sentence.
-   - Edit the file and rerun the whole block until every command except `wc -m` prints nothing.
+   - Edit the file and rerun the whole block. Run it at most 3 times in total. Stop as soon as every command except `wc -m` prints nothing. If anything still prints after the third run, continue to the next step and post the comment as it is.
 
 4. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
 5. **Emit `set-issue-type`.**
