@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -97,24 +97,48 @@
             $status.FoundationDiagnostic = $failure
             return $status
         }
+        'DiagnoseNode' {
+            if ($ClientId -eq [guid]::Empty) {
+                throw 'Node diagnostics require the exact configured workflow client ID.'
+            }
+            return Test-HciNodeSupportDiagnostics -Context $context -ClientId $ClientId
+        }
         'RecoverLease' {
             $registry = Get-HciEnvironmentRegistry -Context $context
             $oldOwner = [string] $registry.tags['avm-active-owner']
             if ($registry.tags['avm-state'] -cne 'Preparing' -or
                 $oldOwner -cnotmatch '^[a-f0-9]{64}$' -or
                 $registry.tags['avm-image-state'] -cne 'Ready' -or
-                $registry.tags['avm-foundation-state'] -cne 'Running') {
-                throw 'Lease recovery requires the exact Preparing environment with Ready image and recorded Running foundation state.'
+                $registry.tags['avm-foundation-state'] -cnotin @('Running', 'Provisioned')) {
+                throw 'Lease recovery requires the exact Preparing environment with Ready image and an abandoned terminal foundation or catalog state.'
             }
             $deployment = Get-HciArmResource -ResourceId $context.DeploymentResourceId -ApiVersion '2022-09-01'
             $operation = [string] $registry.tags['avm-foundation-operation']
-            if ($deployment.properties.provisioningState -cne 'Failed' -or
-                $operation -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' -or
+            if ($operation -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' -or
                 $deployment.properties.correlationId -ine $operation) {
-                throw 'Lease recovery requires the exact recorded foundation deployment in terminal Failed state.'
+                throw 'Lease recovery requires the exact recorded foundation operation identity.'
             }
             $status = Get-HciEnvironmentStatus -Context $context
-            $status.RecoveryOperation = $operation
+            if ($registry.tags['avm-foundation-state'] -ceq 'Running') {
+                if ($deployment.properties.provisioningState -cne 'Failed') {
+                    throw 'Lease recovery requires the recorded Running foundation deployment in terminal Failed state.'
+                }
+                $status.RecoveryOperation = $operation
+            } else {
+                if ($deployment.properties.provisioningState -cne 'Succeeded') {
+                    throw 'Catalog failure recovery requires the exact foundation deployment in Succeeded state.'
+                }
+                $oldContext = $context.Clone()
+                $oldContext.Owner = $oldOwner
+                $readiness = Get-HciEnvironmentReadiness -Context $oldContext -SkipKubernetes
+                $catalogResourceId = "$($readiness.Foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+                $catalog = Get-HciArmResource -ResourceId $catalogResourceId -ApiVersion '2024-01-01'
+                if ($catalog.properties.provisioningState -cne 'Failed') {
+                    throw 'Catalog lease recovery requires the exact current-facility Kubernetes catalog in terminal Failed state.'
+                }
+                $status.RecoveryOperation = $operation
+                $status.RecoveryCatalogResourceId = $catalogResourceId
+            }
             return $status
         }
         'Bootstrap' {
@@ -148,6 +172,10 @@
         'FoundationObserve' {
             Wait-HciEnvironmentFoundation -Context $context
             return Get-HciEnvironmentStatus -Context $context
+        }
+        'RefreshCatalog' {
+            return Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
         }
         'Ready' {
             $registry = Get-HciEnvironmentRegistry -Context $context

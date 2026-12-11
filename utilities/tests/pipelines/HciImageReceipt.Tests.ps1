@@ -29,6 +29,146 @@ Describe 'HCI confidential JSON parsing' {
         . (Join-Path $RepoRootPath 'utilities' 'e2e-template-assets' 'module-specific' 'azure-stack-hci' 'HciImageOperation.ps1')
     }
 
+    Describe 'HCI protected catalog refresh receipt' {
+        BeforeAll {
+            . (Join-Path $RepoRootPath 'utilities' 'e2e-template-assets' 'module-specific' 'azure-stack-hci' 'HciImageOperation.ps1')
+            . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'HciImageReceipt.ps1')
+            function Get-HciEnvironmentKey {
+                param ([string] $Value)
+                [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+                        [Text.Encoding]::UTF8.GetBytes($Value)
+                    )).ToLowerInvariant()
+            }
+        }
+
+        BeforeEach {
+            $script:catalogBinding = [ordered] @{
+                version = '1'
+                storeResourceId = '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/control/providers/Microsoft.Storage/storageAccounts/sthcircpabcdefghijklm/blobServices/default/containers/hci-operation-receipts'
+                tenantId = '22222222-2222-2222-2222-222222222222'
+                subscriptionId = '11111111-1111-1111-1111-111111111111'
+                owner = 'a' * 64
+                generation = 'b' * 32
+                runIdentity = 'Azure/bicep-registry-modules|48045352999'
+                contract = 'contract'
+                catalogResourceId = '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/foundation/providers/Microsoft.ExtendedLocation/customLocations/location/providers/Microsoft.HybridContainerService/kubernetesVersions/default'
+                catalogModifiedAt = '2026-12-08T15:52:22Z'
+            }
+            $script:catalogStore = @{
+                Endpoint = 'https://sthcircpabcdefghijklm.blob.core.windows.net/hci-operation-receipts'
+                TenantId = $script:catalogBinding.tenantId
+                ClientId = '66666666-6666-6666-6666-666666666666'
+                PrincipalId = '77777777-7777-7777-7777-777777777777'
+                PathPrefix = 'catalog-refresh'
+                Binding = $script:catalogBinding
+                Key = 'd' * 64
+            }
+        }
+
+        It 'Creates and verifies a Pending receipt before a catalog write' {
+            $pending = ConvertTo-HciCanonicalJson -Json (
+                @{ binding = $script:catalogBinding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+            )
+            Mock Invoke-HciImageReceiptRequest {
+                if ($Operation -eq 'Open') { throw 'HCI receipt Open failed (HTTP 404).' }
+                if ($Operation -eq 'Create') { return @{ ETag = '"0xABC1"' } }
+                return @{ ETag = '"0xABC1"'; Body = ConvertTo-HciPrivateValue $pending }
+            }
+
+            $result = Start-HciCatalogRefreshReceipt -Store $script:catalogStore -CatalogState 'Failed'
+
+            $result.Created | Should -BeTrue
+            $result.ETag | Should -Be '"0xABC1"'
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Open' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Create' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Read' }
+        }
+
+        It 'Blocks an existing Pending receipt as uncertain without permitting another write' {
+            $pending = @{
+                binding = $script:catalogBinding
+                state = 'Pending'
+            } | ConvertTo-Json -Depth 10 -Compress
+            Mock Invoke-HciImageReceiptRequest {
+                return @{ ETag = '"0xABC2"'; Body = ConvertTo-HciPrivateValue $pending }
+            }
+
+            { Start-HciCatalogRefreshReceipt -Store $script:catalogStore -CatalogState 'Failed' } |
+                Should -Throw '*Pending*cannot be retried*'
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Open' }
+        }
+
+        It 'Requires terminal Failed before creating a new refresh receipt' {
+            Mock Invoke-HciImageReceiptRequest {
+                if ($Operation -eq 'Open') { throw 'HCI receipt Open failed (HTTP 404).' }
+                throw 'Catalog write receipt must not be created.'
+            }
+
+            { Start-HciCatalogRefreshReceipt -Store $script:catalogStore -CatalogState 'Pending' } |
+                Should -Throw '*terminal Failed state*'
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter { $Operation -eq 'Create' }
+        }
+
+        It 'Reopens an Accepted receipt for exact operation polling instead of another write' {
+            $accepted = @{
+                binding = $script:catalogBinding
+                state = 'Accepted'
+                operation = @{
+                    catalogResourceId = $script:catalogBinding.catalogResourceId
+                    operationId = '9851171b-4acf-44bd-b427-543a1646da78'
+                    operationUri = 'https://management.azure.com/providers/Microsoft.HybridContainerService/locations/australiaeast/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01'
+                    operationUriHash = 'e' * 64
+                    responseStatus = 201
+                    submittedAtUtc = '2026-12-09T11:30:00Z'
+                }
+            } | ConvertTo-Json -Depth 10 -Compress
+            Mock Invoke-HciImageReceiptRequest {
+                return @{ ETag = '"0xABC2"'; Body = ConvertTo-HciPrivateValue $accepted }
+            }
+
+            $result = Start-HciCatalogRefreshReceipt -Store $script:catalogStore -CatalogState 'Pending'
+            try {
+                $result.Created | Should -BeFalse
+                $record = ConvertFrom-HciPrivateJson -Value $result.Record
+                $record.operation.operationId | Should -Be '9851171b-4acf-44bd-b427-543a1646da78'
+            } finally {
+                $result.Record.Dispose()
+            }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Open' }
+        }
+
+        It 'Persists and verifies the exact protected asynchronous operation URI' {
+            $operationUri = ConvertTo-HciPrivateValue 'https://management.azure.com/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.HybridContainerService/locations/australiaeast/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel'
+            $script:acceptedBody = $null
+            Mock Invoke-HciImageReceiptRequest {
+                if ($Operation -eq 'Replace') {
+                    $script:acceptedBody = $Body.Copy()
+                    return @{ ETag = '"0xABC3"' }
+                }
+                return @{ ETag = '"0xABC3"'; Body = $script:acceptedBody.Copy() }
+            }
+
+            try {
+                $record = Set-HciCatalogRefreshReceipt -Store $script:catalogStore -PendingETag '"0xABC1"' `
+                    -OperationUri $operationUri -OperationId '9851171b-4acf-44bd-b427-543a1646da78' -ResponseStatus 201
+                try {
+                    $parsed = ConvertFrom-HciPrivateJson -Value $record
+                    $parsed.state | Should -Be 'Accepted'
+                    $parsed.operation.operationUri | Should -Match 'operationStatuses/9851171b'
+                    $parsed.operation.operationUriHash | Should -Match '^[a-f0-9]{64}$'
+                    $parsed.operation.operationUri | Should -Not -BeNullOrEmpty
+                } finally {
+                    $record.Dispose()
+                }
+            } finally {
+                $operationUri.Dispose()
+                if ($script:acceptedBody) { $script:acceptedBody.Dispose() }
+            }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Replace' }
+            Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Read' }
+        }
+    }
+
     It 'Preserves the exact timestamp string <timestamp> at every depth' -ForEach @(
         @{ timestamp = '2026-10-15T13:26:36.1234567Z' }
         @{ timestamp = '2026-10-15T13:26:36.1234567+00:00' }
