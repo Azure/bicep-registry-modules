@@ -43,7 +43,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
-| [`ruleCollections`](#parameter-rulecollections) | array | Group of Firewall Policy rule collections. |
+| [`ruleCollections`](#parameter-rulecollections) | array | Group of Firewall Policy rule collections. Each rule collection can be given in the resource provider format (with `ruleCollectionType`) or in the simplified format described by the exported `ruleCollectionType` (with `action` as a string and rules with `kind`). The simplified format derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. Both formats can be mixed. |
 
 ### Parameter: `name`
 
@@ -76,7 +76,7 @@ Enable/Disable usage telemetry for module.
 
 ### Parameter: `ruleCollections`
 
-Group of Firewall Policy rule collections.
+Group of Firewall Policy rule collections. Each rule collection can be given in the resource provider format (with `ruleCollectionType`) or in the simplified format described by the exported `ruleCollectionType` (with `action` as a string and rules with `kind`). The simplified format derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. Both formats can be mixed.
 
 - Required: No
 - Type: array
