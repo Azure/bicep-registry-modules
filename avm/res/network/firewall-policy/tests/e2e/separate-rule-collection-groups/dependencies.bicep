@@ -4,7 +4,7 @@ param ipGroupName string
 @description('Optional. The location to deploy resources to.')
 param location string = resourceGroup().location
 
-resource ipGroup 'Microsoft.Network/ipGroups@2024-10-01' = {
+resource ipGroup 'Microsoft.Network/ipGroups@2025-07-01' = {
   name: ipGroupName
   location: location
   properties: {
