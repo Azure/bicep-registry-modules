@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/container-registry/registry/CHANGELOG.md).
 
+## 0.13.4
+
+### Changes
+
+- Marked webhook `customHeaders` as secure in `webhookType` and the webhook child module to protect authentication headers.
+
+### Breaking Changes
+
+- None
+
 ## 0.13.3
 
 ### Changes
