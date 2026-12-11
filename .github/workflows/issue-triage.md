@@ -405,6 +405,8 @@ Finding a candidate above does **not** by itself mean you close. Closing is a se
 - This issue is older than the canonical issue. Never close an issue as a duplicate of a newer issue.
 - This issue's scope does not fit entirely inside the canonical issue's scope. Example: this issue asks whether AVM as a whole, including pattern modules, will handle an API retirement, but the canonical issue covers only `avm/res/key-vault/vault`. Close only when everything this issue asks for is tracked by the canonical issue.
 
+A vetoed match is still a duplicate finding. Report it in the visible Duplicate check bullet as `Possible duplicate of #N`, and name the veto in a few words, such as "newer issue", "maintainer reopened", or "broader scope". Never list it as not related, and never write its number to `not-related.txt`.
+
 **Bias toward leaving open.** Wrongly closing a valid issue is much worse than leaving a duplicate open. Whenever you are not **highly confident** it is the same root cause, do not close — downgrade to _Possible duplicate_ and link it instead. Never close based on surface or topic similarity alone.
 
 **The search record is rendered for you; do not write it yourself.** A step that ran before you rendered the duplicate-search audit trail to `/tmp/gh-aw/agent/triage-audit-block.md`. In the collapsed **"What this triage looked at"** accordion at the bottom of your Step 6 comment:
@@ -772,7 +774,7 @@ If the issue has already been triaged, do not skip analysis. Publish the current
 The bullet points should include:
 
 - **Module:** Only when it changes what a reader should do. Examples: the content concerns a different module than the **Module Name** field (name both, and say a maintainer should re-route it), the reported version is older than `published.latest_version`, or the fix must also reach a pattern module through a pin bump. Otherwise omit this bullet; the rendered module-scope line in the accordion already records the module.
-- **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes". If nothing came back related, this bullet is one sentence. Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
+- **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes". A match kept open by a closure veto is reported here as a possible duplicate, with the veto named. This bullet is always present. If nothing came back related, it is one sentence, such as "No duplicates found." Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
 - **Issue type:** Name the type you set, in one short line — you set one on every run, so this is never "no change needed". Mention a previous value only if `/tmp/gh-aw/agent/issue-type.txt` literally contains it; a run that reported "already set to `Bug`" while that file read `NONE` is the defect this wording exists to prevent.
 - **Labels applied:** List only the labels you **added** in this run, with a brief justification for each (e.g., "Applied `Type: Bug :bug:` — issue reports a failed deployment"). **Do NOT list or re-justify labels that were already on the issue.** If you added no new labels, say so in a single short line (do not enumerate the existing labels).
 - **No labels applied:** If no labels could be confidently determined, state this.
@@ -817,7 +819,7 @@ Keep the comment concise and factual. Do not speculate or add unnecessary detail
 
 **Length.** The visible part of the comment — everything above the accordion — should read in well under a minute. Aim for roughly 1,500 characters and treat 2,500 as the ceiling; past that, the finding is being buried rather than explained. Measure it before posting, as described in **Write, Check, and Post the Comment** below. The accordion is exempt, which is exactly why the exhaustive lists live there. To stay inside it:
 
-- One bullet per finding. Omit a bullet entirely when it has nothing to report, rather than writing a sentence to say so.
+- One bullet per finding. Omit a bullet entirely when it has nothing to report, rather than writing a sentence to say so. The exception is the Duplicate check bullet, which is always present.
 - Name a specific issue or PR when it changes what the reader should do. Do not enumerate what you ruled out — the accordion already proves the coverage.
 - Never restate the same evidence in two bullets.
 - Do not narrate your own process ("I checked all N candidates", "searches were run"). The accordion is the record of process.
@@ -856,40 +858,51 @@ Module source files such as `version.json` and `metadata.json`, other real repos
 Safe outputs are write-once. A second `add-labels` call does not remove a label from the first, and a comment cannot be edited after it is emitted. So finish the whole comment before you emit anything, and emit in this order:
 
 1. **Finish Steps 1–5.**
-2. **Write the full comment to `/tmp/gh-aw/agent/triage-comment.md`** with your file-creation tool, or a quoted heredoc (`cat > /tmp/gh-aw/agent/triage-comment.md <<'EOF'`). The file must contain real line breaks, not `\n` escape sequences. Also write every issue number you judged **not related** in Step 2 to `/tmp/gh-aw/agent/not-related.txt`, one number per line, digits only. Include `.must_compare` numbers and any candidate you found yourself. Leave the file empty when there are none.
-3. **Check the visible part** — everything before the `<details>` line:
+2. **Write the full comment to `/tmp/gh-aw/agent/triage-comment.md`** with your file-creation tool, or a quoted heredoc (`cat > /tmp/gh-aw/agent/triage-comment.md <<'EOF'`). The file must contain real line breaks, not `\n` escape sequences. Also write every issue number you judged **not related** in Step 2 to `/tmp/gh-aw/agent/not-related.txt`, one number per line, digits only. Include `.must_compare` numbers and any candidate you found yourself. Leave the file empty when there are none. Never write a duplicate match that a closure veto kept open; it is a possible duplicate, not unrelated.
+3. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
+4. **Emit `set-issue-type`.**
+5. **Check and post the comment with this one block.** It checks the visible part, everything before the `<details>` line, and posts the comment from the file only when the checks pass. Never post the comment any other way.
 
    ```bash
    f=/tmp/gh-aw/agent/triage-comment.md
    v=/tmp/gh-aw/agent/triage-visible.md
    dup=/tmp/gh-aw/agent/triage-duplicate-bullet.md
+   c=/tmp/gh-aw/agent/check-pass-count
+   pass=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$pass" > "$c"
    sed '/^<details>/,$d' "$f" > "$v"
-   LC_ALL=C.UTF-8 wc -m < "$v"
-   grep -inE 'must_compare|required.comparison|required.inspection|inspection candidate|prefetch|lexical|inventory|screened|screening|deterministic|per policy|maintainer-(statement|hold)|automated search|came up in.*search|search (returned|surfaced|turned up)|surfaced by|(candidates?|PRs|issues) (were |was )?(inspected|screened|compared|checked)|(module-scope|issue-candidate-index|issue-state|issue-state-history|release-status|pr-candidate-status|pr-candidate-screening-index|repo-labels)(\.json)?' "$v"
-   grep -nwE 'CONTRIBUTOR|MEMBER|COLLABORATOR' "$v"
-   grep -nF '\n' "$f"
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*(Duplicate|Possible duplicate)/) } p' "$v" > "$dup"
-   grep -inE 'not related|unrelated|different (root )?causes?' "$dup"
-   grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt | while read -r n; do grep -nE "#$n([^0-9]|$)" "$dup"; done
+   chars=$(LC_ALL=C.UTF-8 wc -m < "$v")
+   problems=$(
+     [ "$chars" -gt 2500 ] && echo "too long: $chars visible characters"
+     grep -inE 'must_compare|required.comparison|required.inspection|inspection candidate|prefetch|lexical|inventory|screened|screening|deterministic|per policy|maintainer-(statement|hold)|automated search|came up in.*search|search (returned|surfaced|turned up)|surfaced by|(candidates?|PRs|issues) (were |was )?(inspected|screened|compared|checked)|(module-scope|issue-candidate-index|issue-state|issue-state-history|release-status|pr-candidate-status|pr-candidate-screening-index|repo-labels)(\.json)?' "$v"
+     grep -nwE 'CONTRIBUTOR|MEMBER|COLLABORATOR' "$v"
+     grep -nF '\n' "$f"
+     grep -qE '^- \*\*(Duplicate|Possible duplicate)' "$v" || echo "missing: Duplicate check bullet"
+     grep -inE 'not related|unrelated|different (root )?causes?' "$dup"
+     grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt 2>/dev/null | while read -r n; do grep -nE "#$n([^0-9]|$)" "$v"; done
+   )
+   echo "pass $pass of 3; $chars visible characters"
+   [ -n "$problems" ] && printf '%s\n' "$problems"
+   if [ -e "$c.posted" ]; then
+     echo "ALREADY POSTED: do not run this block again."
+   elif [ -z "$problems" ] || [ "$pass" -ge 3 ]; then
+     cat "$f" | safeoutputs add_comment --item_number ${{ github.event.inputs.issue_number || github.event.issue.number }} --body . && touch "$c.posted"
+   else
+     echo "NOT POSTED: fix the lines above in $f, then rerun this same block."
+   fi
    ```
 
-   - If the count is over 2,500, trim and measure again until it is not. Cut first: issues compared and judged not related (they belong in the accordion), evidence repeated in two bullets, and sub-bullets that restate the lead line.
-   - If either of the next two commands prints a line, rewrite that line using the **Plain wording** table. The second one is case-sensitive, so the Azure role name `Contributor` does not trigger it.
-   - If the `\n` check prints a line, replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
-   - If either of the last two commands prints a line, the **Duplicate check** bullet still names a not-related candidate or summarizes them. Delete that line from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate, rewrite it to say what it shares with this issue. If nothing is left but "No duplicates found.", the bullet is that one sentence.
-   - Edit the file and rerun the whole block. Run it at most 3 times in total. Stop as soon as every command except `wc -m` prints nothing. If anything still prints after the third run, continue to the next step and post the comment as it is.
+   When the block prints `NOT POSTED`, fix each printed line in the comment file, then rerun the same block unchanged:
 
-4. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
-5. **Emit `set-issue-type`.**
-6. **Post the comment from the file**, so its line breaks arrive intact:
+   - `too long`: trim the visible part. Cut first: issues compared and judged not related (they belong in the accordion), evidence repeated in two bullets, and sub-bullets that restate the lead line.
+   - A line matched by the wording checks: rewrite it using the **Plain wording** table. The `CONTRIBUTOR` check is case-sensitive, so the Azure role name `Contributor` does not trigger it.
+   - A `\n` line: replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
+   - `missing: Duplicate check bullet`: add it. It is always present, even when it only says "No duplicates found."
+   - A line that says "not related" or names a number from `not-related.txt`: delete it from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate or a vetoed duplicate, rewrite it to say what it shares with this issue, and remove its number from `not-related.txt`.
 
-   ```bash
-   cat /tmp/gh-aw/agent/triage-comment.md | safeoutputs add_comment --item_number ${{ github.event.inputs.issue_number || github.event.issue.number }} --body .
-   ```
+   The block counts its own runs. It posts on the first run where nothing is flagged, and on the third run whatever is still flagged, so it never posts twice and never loops. Never pass the comment through the native `add_comment` function or an inline JSON string. Both routes have posted the body with literal `\n` text instead of line breaks, as one unreadable line.
 
-   Never pass the comment through the native `add_comment` function or an inline JSON string. Both routes have posted the body with literal `\n` text instead of line breaks, as one unreadable line.
-
-7. **Then emit any `close-issue` or `update-pull-request` call.**
+6. **Then emit any `close-issue` or `update-pull-request` call.**
 
 ### Duplicate Closure Flow
 
@@ -1068,9 +1081,7 @@ Every issue safe output carries it, in every combination — never only the firs
 {"type": "set_issue_type", "issue_number": ${{ github.event.inputs.issue_number || github.event.issue.number }}, "issue_type": "Bug"}
 ```
 
-```bash
-cat /tmp/gh-aw/agent/triage-comment.md | safeoutputs add_comment --item_number ${{ github.event.inputs.issue_number || github.event.issue.number }} --body .
-```
+Then post the comment with the check-and-post block in Step 6 — **Write, Check, and Post the Comment**. It passes `--item_number` for you.
 
 ```json
 {"type": "close_issue", "issue_number": ${{ github.event.inputs.issue_number || github.event.issue.number }}, "state_reason": "duplicate", "duplicate_of": 4321, "body": "Duplicate of #4321"}
@@ -1078,7 +1089,7 @@ cat /tmp/gh-aw/agent/triage-comment.md | safeoutputs add_comment --item_number $
 
 `add-comment` and `add-labels` use `item_number`; `close-issue` and `set-issue-type` use `issue_number`. When updating a pull request, use that PR's number as `pull_request_number`. Before you emit anything, check each call you are about to make and confirm the number is present on all of them.
 
-**Order and count.** Follow the emission order in Step 6 — **Write, Check, and Post the Comment**: at most one `add-labels` call, matching the comment's **Labels applied** bullet; then `set-issue-type`; then `add-comment` from the file; then any `close-issue` or `update-pull-request`. Safe outputs cannot be undone, so never emit a call to correct an earlier one.
+**Order and count.** Follow the emission order in Step 6 — **Write, Check, and Post the Comment**: at most one `add-labels` call, matching the comment's **Labels applied** bullet; then `set-issue-type`; then `add-comment` through the check-and-post block; then any `close-issue` or `update-pull-request`. Safe outputs cannot be undone, so never emit a call to correct an earlier one.
 
 **Multi-line bodies go through a file.** The comment, and the two-paragraph `close-issue` body of a fix-confirmed closure, contain line breaks. Write each to a file under `/tmp/gh-aw/agent/` and pass it with the `--body .` form, for example:
 
