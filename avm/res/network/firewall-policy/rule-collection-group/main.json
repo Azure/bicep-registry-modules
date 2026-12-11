@@ -5,11 +5,447 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "2828384685272299321"
+      "version": "0.49.2.45890",
+      "templateHash": "14679392055594966936"
     },
     "name": "Firewall Policy Rule Collection Groups",
     "description": "This module deploys a Firewall Policy Rule Collection Group."
+  },
+  "definitions": {
+    "ruleCollectionType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the rule collection."
+          }
+        },
+        "action": {
+          "type": "string",
+          "allowedValues": [
+            "Allow",
+            "DNAT",
+            "Deny"
+          ],
+          "metadata": {
+            "description": "Required. Action of the rule collection. `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection."
+          }
+        },
+        "priority": {
+          "type": "int",
+          "nullable": true,
+          "minValue": 100,
+          "maxValue": 65000,
+          "metadata": {
+            "description": "Optional. Priority of the rule collection, lower is processed earlier. Defaults to 100 plus the position of the rule collection in the group."
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Rules of the rule collection."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A rule collection in the simplified format. The module derives the rule collection type from the action, numbers the priority when it is left out and fills in the rule defaults."
+      }
+    },
+    "ruleType": {
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind",
+        "mapping": {
+          "ApplicationRule": {
+            "$ref": "#/definitions/applicationRuleType"
+          },
+          "NetworkRule": {
+            "$ref": "#/definitions/networkRuleType"
+          },
+          "NatRule": {
+            "$ref": "#/definitions/natRuleType"
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A rule in the simplified format."
+      }
+    },
+    "applicationRuleType": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "allowedValues": [
+            "ApplicationRule"
+          ],
+          "metadata": {
+            "description": "Required. Kind of the rule."
+          }
+        },
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the rule."
+          }
+        },
+        "sourceAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either."
+          }
+        },
+        "sourceIpGroups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource IDs of the source IP groups."
+          }
+        },
+        "destinationAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination IP addresses or service tags. Defaults to `*` when no other destination is given."
+          }
+        },
+        "fqdnTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. FQDN tags."
+          }
+        },
+        "targetFqdns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination FQDNs."
+          }
+        },
+        "targetUrls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination URLs. Requires the Premium tier."
+          }
+        },
+        "webCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Web categories."
+          }
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/applicationProtocolType"
+          },
+          "metadata": {
+            "description": "Required. Application protocols and ports."
+          }
+        },
+        "terminateTLS": {
+          "type": "bool",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Terminate TLS connections for this rule. Requires the Premium tier. Defaults to `false`."
+          }
+        },
+        "httpHeaders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/httpHeaderType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. HTTP headers to insert."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "An application rule in the simplified format."
+      }
+    },
+    "networkRuleType": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "allowedValues": [
+            "NetworkRule"
+          ],
+          "metadata": {
+            "description": "Required. Kind of the rule."
+          }
+        },
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the rule."
+          }
+        },
+        "sourceAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either."
+          }
+        },
+        "sourceIpGroups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource IDs of the source IP groups."
+          }
+        },
+        "destinationAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination IP addresses or service tags. Defaults to `*` when no other destination is given."
+          }
+        },
+        "destinationIpGroups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource IDs of the destination IP groups."
+          }
+        },
+        "destinationFqdns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination FQDNs. Requires DNS proxy."
+          }
+        },
+        "destinationPorts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Destination ports or port ranges. Defaults to `*`."
+          }
+        },
+        "ipProtocols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ipProtocolType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Network protocols. Defaults to `Any`."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A network rule in the simplified format."
+      }
+    },
+    "natRuleType": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "allowedValues": [
+            "NatRule"
+          ],
+          "metadata": {
+            "description": "Required. Kind of the rule."
+          }
+        },
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the rule."
+          }
+        },
+        "sourceAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either."
+          }
+        },
+        "sourceIpGroups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Resource IDs of the source IP groups."
+          }
+        },
+        "destinationAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. Destination IP addresses, the public IP addresses of the firewall."
+          }
+        },
+        "destinationPorts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. Destination ports."
+          }
+        },
+        "ipProtocols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ipProtocolType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Network protocols. Defaults to `Any`."
+          }
+        },
+        "translatedAddress": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Conditional. The translated address. Required if `translatedFqdn` is not set."
+          }
+        },
+        "translatedFqdn": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Conditional. The translated FQDN. Required if `translatedAddress` is not set."
+          }
+        },
+        "translatedPort": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The translated port."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A NAT (DNAT) rule in the simplified format."
+      }
+    },
+    "applicationProtocolType": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "int",
+          "minValue": 1,
+          "maxValue": 64000,
+          "metadata": {
+            "description": "Required. Port number."
+          }
+        },
+        "protocolType": {
+          "type": "string",
+          "allowedValues": [
+            "Http",
+            "Https",
+            "Mssql"
+          ],
+          "metadata": {
+            "description": "Required. Protocol type."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "An application protocol of an application rule."
+      }
+    },
+    "httpHeaderType": {
+      "type": "object",
+      "properties": {
+        "headerName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the header."
+          }
+        },
+        "headerValue": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Value of the header."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "An HTTP header to insert."
+      }
+    },
+    "ipProtocolType": {
+      "type": "string",
+      "allowedValues": [
+        "Any",
+        "ICMP",
+        "TCP",
+        "UDP"
+      ],
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A network protocol."
+      }
+    }
   },
   "parameters": {
     "firewallPolicyName": {
@@ -34,7 +470,7 @@
       "type": "array",
       "nullable": true,
       "metadata": {
-        "description": "Optional. Group of Firewall Policy rule collections."
+        "description": "Optional. Group of Firewall Policy rule collections. Each rule collection can be given in the resource provider format (with `ruleCollectionType`) or in the simplified format described by the exported `ruleCollectionType` (with `action` as a string and rules with `kind`). The simplified format derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. Both formats can be mixed."
       }
     },
     "enableTelemetry": {
@@ -46,6 +482,13 @@
     }
   },
   "variables": {
+    "copy": [
+      {
+        "name": "formattedRuleCollections",
+        "count": "[length(coalesce(parameters('ruleCollections'), createArray()))]",
+        "input": "[if(contains(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'ruleCollectionType'), coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], createObject('name', coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].name, 'priority', coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'priority'), add(100, copyIndex('formattedRuleCollections'))), 'ruleCollectionType', if(equals(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action, 'DNAT'), 'FirewallPolicyNatRuleCollection', 'FirewallPolicyFilterRuleCollection'), 'action', createObject('type', coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action), 'rules', map(coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'rules'), createArray()), lambda('rule', if(contains(lambdaVariables('rule'), 'kind'), createObject('name', lambdaVariables('rule').name, 'ruleType', lambdaVariables('rule').kind, 'sourceAddresses', if(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), 'sourceIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()), 'destinationAddresses', if(and(and(and(and(and(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), 'fqdnTags', coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()), 'targetFqdns', coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()), 'targetUrls', coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()), 'webCategories', coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()), 'destinationIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()), 'destinationFqdns', coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()), 'destinationPorts', coalesce(tryGet(lambdaVariables('rule'), 'destinationPorts'), if(equals(lambdaVariables('rule').kind, 'NetworkRule'), createArray('*'), createArray())), 'protocols', tryGet(lambdaVariables('rule'), 'protocols'), 'ipProtocols', coalesce(tryGet(lambdaVariables('rule'), 'ipProtocols'), if(not(equals(lambdaVariables('rule').kind, 'ApplicationRule')), createArray('Any'), createArray())), 'httpHeadersToInsert', coalesce(tryGet(lambdaVariables('rule'), 'httpHeaders'), createArray()), 'terminateTLS', coalesce(tryGet(lambdaVariables('rule'), 'terminateTLS'), if(equals(lambdaVariables('rule').kind, 'ApplicationRule'), false(), null())), 'translatedAddress', tryGet(lambdaVariables('rule'), 'translatedAddress'), 'translatedFqdn', tryGet(lambdaVariables('rule'), 'translatedFqdn'), 'translatedPort', tryGet(lambdaVariables('rule'), 'translatedPort')), lambdaVariables('rule'))))))]"
+      }
+    ],
     "$fxv#0": "46d3xbcp.res.a39a871",
     "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
@@ -82,7 +525,7 @@
       "name": "[format('{0}/{1}', parameters('firewallPolicyName'), parameters('name'))]",
       "properties": {
         "priority": "[parameters('priority')]",
-        "ruleCollections": "[coalesce(parameters('ruleCollections'), createArray())]"
+        "ruleCollections": "[variables('formattedRuleCollections')]"
       }
     }
   },

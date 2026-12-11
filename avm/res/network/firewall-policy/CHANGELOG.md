@@ -2,6 +2,18 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/firewall-policy/CHANGELOG.md).
 
+## 0.5.0
+
+### Changes
+
+- Rule collections in `ruleCollectionGroups` can now also be given in a simplified format: the rule collection type follows from the `action` (`Allow`, `Deny` or `DNAT`), a missing priority becomes 100 plus the position of the rule collection, and rules with a `kind` get their defaults (any source and destination when none is given, any port for network rules, the `Any` protocol for network and NAT rules, no TLS termination for application rules). Rule collections in the resource provider format are passed through unchanged, and both formats can be mixed.
+- Added the exported `ruleCollectionGroupType` to type-check rule collection groups in the simplified format.
+- Added tests for the simplified format and for deploying the rule collection groups separately to an existing policy.
+
+### Breaking Changes
+
+- None
+
 ## 0.4.0
 
 ### Changes

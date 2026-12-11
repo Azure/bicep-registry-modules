@@ -80,7 +80,7 @@ param certificateName string?
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
-@description('Optional. Rule collection groups.')
+@description('Optional. Rule collection groups. Their rule collections can be given in the resource provider format or in the simplified format described by the exported `ruleCollectionGroupType`, which derives the rule collection type from the action, numbers the priorities and fills in the rule defaults.')
 param ruleCollectionGroups array?
 
 import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.6.0'
@@ -266,6 +266,23 @@ output location string = firewallPolicy.location
 // =============== //
 //   Definitions   //
 // =============== //
+
+import { ruleCollectionType } from 'rule-collection-group/main.bicep'
+
+@export()
+@description('A rule collection group in the simplified format. Import it to type-check the `ruleCollectionGroups` you pass to this module.')
+type ruleCollectionGroupType = {
+  @description('Required. Name of the rule collection group.')
+  name: string
+
+  @description('Required. Priority of the rule collection group, lower is processed earlier.')
+  @minValue(100)
+  @maxValue(65000)
+  priority: int
+
+  @description('Required. Rule collections of the group.')
+  ruleCollections: ruleCollectionType[]
+}
 
 @export()
 @description('The explicit proxy settings for a firewall policy.')
