@@ -10,6 +10,7 @@ import {
   roleAssignmentType
   managedIdentityAllType
 } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
+import { sslCertificateType } from 'br/public:avm/res/network/application-gateway:0.11.0'
 
 // ======================== //
 // Existing types            //
@@ -239,7 +240,19 @@ type appServiceConfigType = {
   managedIdentityName: string?
 
   @description('Optional. Kind of web app (e.g. "app", "app,linux", "app,linux,container", "functionapp").')
-  kind: ('api' | 'app' | 'app,container,windows' | 'app,linux' | 'app,linux,container' | 'functionapp' | 'functionapp,linux' | 'functionapp,linux,container' | 'functionapp,linux,container,azurecontainerapps' | 'functionapp,workflowapp' | 'functionapp,workflowapp,linux' | 'linux,api')?
+  kind: (
+    | 'api'
+    | 'app'
+    | 'app,container,windows'
+    | 'app,linux'
+    | 'app,linux,container'
+    | 'functionapp'
+    | 'functionapp,linux'
+    | 'functionapp,linux,container'
+    | 'functionapp,linux,container,azurecontainerapps'
+    | 'functionapp,workflowapp'
+    | 'functionapp,workflowapp,linux'
+    | 'linux,api')?
 
   @description('Optional. Require HTTPS only.')
   httpsOnly: bool?
@@ -491,7 +504,7 @@ type appGatewayConfigType = {
   healthProbePath: string?
 
   @description('Optional. SSL certificates for HTTPS termination.')
-  sslCertificates: array?
+  sslCertificates: sslCertificateType[]?
 
   @description('Optional. Managed identities for Key Vault-referenced SSL certificates.')
   managedIdentities: managedIdentityAllType?

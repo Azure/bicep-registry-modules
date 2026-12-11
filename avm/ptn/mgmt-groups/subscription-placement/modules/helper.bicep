@@ -14,7 +14,9 @@ resource customSubscriptionPlacement 'Microsoft.Management/managementGroups/subs
 
 @description('Output of the Management Group and Subscription Resource ID placements.')
 output subscriptionPlacements array = [
-  for (subscription, i) in subscriptionIds: (!empty(subscription)) ? {
-    name: '${managementGroupId}/${subscription}'
-  } : null
+  for (subscription, i) in subscriptionIds: (!empty(subscription))
+    ? {
+        name: '${managementGroupId}/${subscription}'
+      }
+    : null
 ]
