@@ -9,6 +9,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Invoke-HciDeploymentHistoryCleanup.ps1')
         function Get-AzContext {}
         function Get-AzResourceProvider { param ($ProviderNamespace) }
+        function Get-AzRoleAssignment { param ($ObjectId) }
         function Set-AzContext { param ($SubscriptionId) }
         function Invoke-AzRestMethod { param ($Method, $Path, $Payload) }
         function New-AzResourceGroup { param ($Name, $Location, $Tag) }
@@ -478,6 +479,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         @{ stage = 'ImageObserve' }
         @{ stage = 'FoundationStart' }
         @{ stage = 'FoundationObserve' }
+        @{ stage = 'RefreshCatalog' }
         @{ stage = 'Ready' }
         @{ stage = 'Status' }
         @{ stage = 'Bootstrap' }
@@ -939,6 +941,293 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
+        It 'Submits one catalog refresh, persists its exact operation URI and polls no other endpoint' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            Add-ReceiptStore
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                systemData = @{ lastModifiedAt = '2026-12-08T15:52:22Z' }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            $script:refreshOperationUri = "https://management.azure.com/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel"
+            $receiptStore = @{
+                Binding = @{ catalogResourceId = $catalogResourceId }
+                PathPrefix = 'catalog-refresh'
+                Key = 'd' * 64
+            }
+            Mock Get-HciCatalogRefreshReceiptContext { $receiptStore }
+            Mock Start-HciCatalogRefreshReceipt {
+                if ($OpenExistingOnly) { return $null }
+                @{ Created = $true; ETag = '"0xABC1"' }
+            }
+            Mock Set-HciCatalogRefreshReceipt { ConvertTo-HciPrivateValue '{"state":"Accepted"}' }
+            Mock Invoke-AzRestMethod {
+                $id = ($Path -split '\?')[0]
+                if ($Method -eq 'PUT') {
+                    return [pscustomobject] @{
+                        StatusCode = 201
+                        Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Accepted' } } | ConvertTo-Json
+                        Headers = @{ 'Azure-AsyncOperation' = $script:refreshOperationUri }
+                    }
+                }
+                $body = $script:resources[$id]
+                if ($null -eq $body) {
+                    return [pscustomobject] @{ StatusCode = 404; Content = @{ error = @{ code = 'ResourceNotFound'; target = $id } } | ConvertTo-Json }
+                }
+                return [pscustomobject] @{ StatusCode = 200; Content = $body | ConvertTo-Json -Depth 40 }
+            }
+            Mock Invoke-HciImageOperationRequest {
+                @{
+                    StatusCode = 200
+                    Body = ConvertTo-HciPrivateValue '{"status":"Succeeded","startTime":"2026-12-09T11:30:00Z","endTime":"2026-12-09T11:31:00Z"}'
+                    RetryAfterSeconds = 1
+                }
+            }
+
+            $result = Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1
+
+            $result.CatalogState | Should -Be 'Succeeded'
+            $result.State | Should -Be 'Preparing'
+            $result.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            $result.operationId | Should -Be '9851171b-4acf-44bd-b427-543a1646da78'
+            $result.receiptPath | Should -Match '^catalog-refresh/[a-f0-9]{64}\.json$'
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter {
+                $Method -eq 'PUT' -and $Path -ceq "$catalogResourceId`?api-version=2024-01-01"
+            }
+            Should -Invoke Set-HciCatalogRefreshReceipt -Times 1 -Exactly
+            Should -Invoke Start-HciCatalogRefreshReceipt -Times 2 -Exactly
+            Should -Invoke Invoke-HciImageOperationRequest -Times 1 -Exactly
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+        }
+
+        It 'Refuses a catalog refresh unless the exact resource is terminal Failed' -ForEach @(
+            @{ state = 'Pending' }
+            @{ state = 'Succeeded' }
+            @{ state = 'Unknown' }
+        ) {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            Add-ReceiptStore
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                systemData = @{ lastModifiedAt = '2026-12-08T15:52:22Z' }
+                properties = @{ provisioningState = $state }
+            }
+            Mock Start-HciCatalogRefreshReceipt { throw 'A new catalog refresh requires terminal Failed state.' }
+
+            { Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                    -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                    -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1 } |
+                Should -Throw '*terminal Failed state*'
+            Should -Invoke Start-HciCatalogRefreshReceipt -Times 1 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Records an accepted response missing Azure-AsyncOperation as uncertain without retry' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            Add-ReceiptStore
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            Mock Get-HciCatalogRefreshReceiptContext {
+                @{ Binding = @{ catalogResourceId = $catalogResourceId }; PathPrefix = 'catalog-refresh'; Key = 'd' * 64 }
+            }
+            Mock Start-HciCatalogRefreshReceipt {
+                if ($OpenExistingOnly) { return $null }
+                @{ Created = $true; ETag = '"0xABC6"' }
+            }
+            Mock Set-HciCatalogRefreshReceipt { throw 'Missing operation header must not persist Accepted.' }
+            Mock Invoke-AzRestMethod {
+                if ($Method -eq 'PUT') {
+                    return [pscustomobject] @{
+                        StatusCode = 200
+                        Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Pending' } } | ConvertTo-Json
+                        Headers = @{}
+                    }
+                }
+                $id = ($Path -split '\?')[0]
+                $body = $script:resources[$id]
+                return [pscustomobject] @{
+                    StatusCode = $body ? 200 : 404
+                    Content = ($body ? $body : @{ error = @{ code = 'ResourceNotFound'; target = $id } }) | ConvertTo-Json -Depth 40
+                }
+            }
+
+            { Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                    -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                    -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1 } |
+                Should -Throw '*HTTP *200* with *0* Azure-AsyncOperation*remains Pending*'
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+            Should -Invoke Set-HciCatalogRefreshReceipt -Times 0 -Exactly
+            Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
+        }
+
+        It 'Resumes an accepted protected refresh receipt without another catalog PUT' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $operationUri = "https://management.azure.com/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel"
+            $record = ConvertTo-HciPrivateValue (@{
+                    binding = @{ catalogResourceId = $catalogResourceId }
+                    state = 'Accepted'
+                    operation = @{
+                        catalogResourceId = $catalogResourceId
+                        operationId = '9851171b-4acf-44bd-b427-543a1646da78'
+                        operationUri = $operationUri
+                        operationUriHash = Get-HciImageOperationHash -OperationUri (ConvertTo-HciPrivateValue $operationUri)
+                        responseStatus = 201
+                        submittedAtUtc = '2026-12-09T11:30:00Z'
+                    }
+                } | ConvertTo-Json -Depth 10 -Compress)
+            Mock Get-HciCatalogRefreshReceiptContext {
+                @{ Binding = @{ catalogResourceId = $catalogResourceId }; PathPrefix = 'catalog-refresh'; Key = 'd' * 64 }
+            }
+            Mock Start-HciCatalogRefreshReceipt { @{ Created = $false; ETag = '"0xABC4"'; Record = $record } }
+            Mock Set-HciCatalogRefreshReceipt { throw 'Accepted receipt must not be replaced.' }
+            Mock Invoke-HciImageOperationRequest {
+                @{
+                    StatusCode = 200
+                    Body = ConvertTo-HciPrivateValue '{"status":"Succeeded"}'
+                    RetryAfterSeconds = 1
+                }
+            }
+
+            try {
+                $result = Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                    -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                    -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1
+
+                $result.CatalogState | Should -Be 'Succeeded'
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter {
+                    $Method -eq 'GET' -and $Path -ceq "$catalogResourceId`?api-version=2024-01-01"
+                }
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+                Should -Invoke Set-HciCatalogRefreshReceipt -Times 0 -Exactly
+                Should -Invoke Invoke-HciImageOperationRequest -Times 1 -Exactly
+            } finally {
+                $record.Dispose()
+            }
+        }
+
+        It 'Honors an Accepted receipt created after the initial open without another catalog PUT' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            $operationUri = "https://management.azure.com/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel"
+            $record = ConvertTo-HciPrivateValue (@{
+                    binding = @{ catalogResourceId = $catalogResourceId }
+                    state = 'Accepted'
+                    operation = @{
+                        catalogResourceId = $catalogResourceId
+                        operationId = '9851171b-4acf-44bd-b427-543a1646da78'
+                        operationUri = $operationUri
+                        operationUriHash = Get-HciImageOperationHash -OperationUri (ConvertTo-HciPrivateValue $operationUri)
+                        responseStatus = 201
+                        submittedAtUtc = '2026-12-09T11:30:00Z'
+                    }
+                } | ConvertTo-Json -Depth 10 -Compress)
+            Mock Get-HciCatalogRefreshReceiptContext {
+                @{ Binding = @{ catalogResourceId = $catalogResourceId }; PathPrefix = 'catalog-refresh'; Key = 'd' * 64 }
+            }
+            Mock Start-HciCatalogRefreshReceipt {
+                if ($OpenExistingOnly) { return $null }
+                @{ Created = $false; ETag = '"0xABC5"'; Record = $record.Copy() }
+            }
+            Mock Set-HciCatalogRefreshReceipt { throw 'Accepted receipt must not be replaced.' }
+            Mock Invoke-HciImageOperationRequest {
+                @{
+                    StatusCode = 200
+                    Body = ConvertTo-HciPrivateValue '{"status":"Succeeded"}'
+                    RetryAfterSeconds = 1
+                }
+            }
+
+            try {
+                $result = Refresh-HciEnvironmentKubernetesCatalog -Context $context `
+                    -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
+                    -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1
+
+                $result.CatalogState | Should -Be 'Succeeded'
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+                Should -Invoke Start-HciCatalogRefreshReceipt -Times 2 -Exactly
+                Should -Invoke Set-HciCatalogRefreshReceipt -Times 0 -Exactly
+            } finally {
+                $record.Dispose()
+            }
+        }
+
+        It 'Validates the exact HCS asynchronous operation host, path, subscription, location and API version' {
+            $uri = "https://management.azure.com/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel"
+            $private = ConvertTo-HciPrivateValue $uri
+            try {
+                $identity = Get-HciKubernetesCatalogOperationIdentity -OperationUri $private `
+                    -SubscriptionId $context.SubscriptionId -Location $context.Config.location
+                $identity.Id | Should -Be '9851171b-4acf-44bd-b427-543a1646da78'
+                $identity.Hash | Should -Match '^[a-f0-9]{64}$'
+            } finally {
+                $private.Dispose()
+            }
+
+            foreach ($invalid in @(
+                    $uri.Replace('management.azure.com', 'other.invalid')
+                    $uri.Replace("/$($context.SubscriptionId)/", '/subscriptions/99999999-9999-9999-9999-999999999999/')
+                    $uri.Replace("/$($context.Config.location)/", '/elsewhere/')
+                    $uri.Replace('/operationStatuses/', '/operations/')
+                    $uri.Replace('api-version=2024-01-01', 'api-version=2025-01-01')
+                )) {
+                $private = ConvertTo-HciPrivateValue $invalid
+                try {
+                    { Get-HciKubernetesCatalogOperationIdentity -OperationUri $private `
+                            -SubscriptionId $context.SubscriptionId -Location $context.Config.location } |
+                        Should -Throw
+                } finally {
+                    $private.Dispose()
+                }
+            }
+        }
+
+        It 'Sanitizes the terminal asynchronous operation state, times and nested error details' {
+            $body = ConvertTo-HciPrivateValue '{"status":"Failed","startTime":"2026-12-09T11:30:00Z","endTime":"2026-12-09T11:31:00Z","error":{"code":"OperationFailed","message":"Provider refresh failed at https://management.azure.com/operationStatuses/id?api-version=2024-01-01&s=private-sentinel","details":[{"code":"GatewayTimeout","message":"Upstream timed out"}]}}'
+            try {
+                $diagnostic = Get-HciKubernetesCatalogOperationDiagnostic -HttpStatus 200 -Body $body
+                $diagnostic.status | Should -Be 'Failed'
+                $diagnostic.errors.Count | Should -Be 2
+                $diagnostic.errors[0].code | Should -Be 'OperationFailed'
+                $diagnostic.errors[0].message | Should -Be 'Provider refresh failed at [redacted-uri]'
+                $diagnostic.errors[1].code | Should -Be 'GatewayTimeout'
+                $diagnostic.errors[1].message | Should -Be 'Upstream timed out'
+                ($diagnostic | ConvertTo-Json -Depth 10 -Compress) | Should -Not -Match 'api-version=|private-sentinel'
+            } finally {
+                $body.Dispose()
+            }
+        }
+
         It 'Returns exact failed owner and generation for guarded lease recovery' {
             Add-Registry -State Preparing -FoundationState Running
             $script:resources[$context.GroupIds.control].tags['avm-image-state'] = 'Ready'
@@ -958,6 +1247,163 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Register-AvmProvider -Times 0 -Exactly
             Should -Invoke Update-AzTag -Times 0 -Exactly
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Runs the read-only Support.AksArc checks once on the exact Arc node' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $machineId = "$($context.GroupIds.foundation)/providers/Microsoft.HybridCompute/machines/hcinode1"
+            $script:resources[$machineId].properties.agentVersion = '1.54.0'
+            $runCommandName = $null
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/cd570a14-e51a-42ad-bac8-bafd67325302'
+                    })
+            }
+            Mock Invoke-AzRestMethod {
+                $id = ($Path -split '\?')[0]
+                if ($Method -eq 'PUT' -and $id -like "$machineId/runCommands/*") {
+                    $script:runCommandName = ($id -split '/')[-1]
+                    $script:resources[$id] = @{
+                        id = $id
+                        location = $context.Config.location
+                        properties = @{
+                            provisioningState = 'Succeeded'
+                            instanceView = @{
+                                executionState = 'Succeeded'
+                                exitCode = 0
+                                output = '{"moduleVersion":"1.2.3","checks":[{"test":"Validate MOC Cloud Agent Running","status":"Passed","message":"MOC cloud agent is healthy"}]}'
+                            }
+                        }
+                    }
+                    return [pscustomobject] @{ StatusCode = 201; Content = '{}' }
+                }
+                $body = $script:resources[$id]
+                if ($null -eq $body) {
+                    return [pscustomobject] @{ StatusCode = 404; Content = @{ error = @{ code = 'ResourceNotFound'; target = $id } } | ConvertTo-Json }
+                }
+                return [pscustomobject] @{ StatusCode = 200; Content = $body | ConvertTo-Json -Depth 40 }
+            }
+
+            $result = Test-HciNodeSupportDiagnostics -Context $context `
+                -ClientId '66666666-6666-6666-6666-666666666666'
+
+            $result.machineResourceId | Should -Be $machineId
+            $result.workflowPrincipalId | Should -Be '88888888-8888-8888-8888-888888888888'
+            $result.roleDefinitionIds | Should -Contain 'cd570a14-e51a-42ad-bac8-bafd67325302'
+            $result.executionState | Should -Be 'Succeeded'
+            $result.checks[0].status | Should -Be 'Passed'
+            $script:runCommandName | Should -Match '^avm-node-diag-[a-f0-9]{20}$'
+            Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Rejects node diagnostics without run-command RBAC before any command is started' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyFoundation
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7'
+                    })
+            }
+
+            { Test-HciNodeSupportDiagnostics -Context $context `
+                    -ClientId '66666666-6666-6666-6666-666666666666' } |
+                Should -Throw '*no run-command-capable assignment*'
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Observes an existing node diagnostic resource without starting another command' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            Add-ReadyFoundation
+            $machineId = "$($context.GroupIds.foundation)/providers/Microsoft.HybridCompute/machines/hcinode1"
+            $script:resources[$machineId].properties.agentVersion = '1.54.0'
+            $hash = Get-HciEnvironmentKey -Value "$($machineId.ToLowerInvariant())|SupportAksArc|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            $runCommandName = "avm-node-diag-$($hash.Substring(0, 20))"
+            $runCommandId = "$machineId/runCommands/$runCommandName"
+            $script:resources[$runCommandId] = @{
+                id = $runCommandId
+                location = $context.Config.location
+                properties = @{
+                    provisioningState = 'Succeeded'
+                    instanceView = @{
+                        executionState = 'Succeeded'
+                        exitCode = 0
+                        output = '{"moduleVersion":"1.2.3","checks":[{"test":"Validate MOC Cloud Agent Running","status":"Passed","message":"MOC cloud agent is healthy"}]}'
+                    }
+                }
+            }
+            Mock Get-HciWorkflowIdentity {
+                @{ ClientId = '66666666-6666-6666-6666-666666666666'; PrincipalId = '88888888-8888-8888-8888-888888888888' }
+            }
+            Mock Get-AzRoleAssignment {
+                @([pscustomobject] @{
+                        Scope = $context.GroupIds.foundation
+                        RoleDefinitionId = '/providers/Microsoft.Authorization/RoleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c'
+                    })
+            }
+
+            $result = Test-HciNodeSupportDiagnostics -Context $context `
+                -ClientId '66666666-6666-6666-6666-666666666666'
+
+            $result.runCommandName | Should -Be $runCommandName
+            $result.executionState | Should -Be 'Succeeded'
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+        }
+
+        It 'Returns the exact owner and generation when the provisioned fixture catalog is terminal Failed' {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                properties = @{ provisioningState = 'Failed' }
+            }
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            $result = Invoke-HciPreparationStep @recoveryInput
+
+            $result.ActiveOwner | Should -Be ('d' * 64)
+            $result.Generation | Should -Be 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            $result.RecoveryOperation | Should -Be '44444444-4444-4444-4444-444444444444'
+            $result.RecoveryCatalogResourceId | Should -Be $catalogResourceId
+            Should -Invoke Update-AzTag -Times 0 -Exactly
+            Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        }
+
+        It 'Rejects catalog lease recovery while the exact catalog is <state>' -ForEach @(
+            @{ state = 'Pending' }
+            @{ state = 'Succeeded' }
+            @{ state = 'Unknown' }
+        ) {
+            Add-Registry -State Preparing -FoundationState Provisioned
+            $script:resources[$context.GroupIds.control].tags['avm-active-owner'] = 'd' * 64
+            Add-ReadyImage
+            Add-ReadyFoundation
+            $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+            $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+            $script:resources[$catalogResourceId] = @{
+                id = $catalogResourceId
+                properties = @{ provisioningState = $state }
+            }
+            $recoveryInput = $beginInput.Clone()
+            $recoveryInput.Stage = 'RecoverLease'
+
+            { Invoke-HciPreparationStep @recoveryInput } | Should -Throw '*terminal Failed state*'
+            Should -Invoke Update-AzTag -Times 0 -Exactly
         }
 
         It 'Rejects lease recovery unless the exact foundation operation is terminal Failed' {

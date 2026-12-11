@@ -178,6 +178,8 @@ function Invoke-HciImageReceiptRequest {
         ($Operation -in @('Create', 'Replace') -and $null -eq $Body)) {
         throw 'Invalid exact HCI receipt request.'
     }
+    $pathPrefix = if ($Store.PathPrefix) { $Store.PathPrefix } else { 'runs' }
+    if ($pathPrefix -cnotin @('runs', 'catalog-refresh')) { throw 'Invalid exact HCI receipt path.' }
     $token = $null
     $client = $null
     $request = $null
@@ -196,7 +198,7 @@ function Invoke-HciImageReceiptRequest {
         }
         $client = New-HciHttpClient -TimeoutSeconds 60
         $method = $Operation -in @('Read', 'Open') ? [Net.Http.HttpMethod]::Get : [Net.Http.HttpMethod]::Put
-        $request = [Net.Http.HttpRequestMessage]::new($method, "$($Store.Endpoint)/runs/$($Store.Key).json")
+        $request = [Net.Http.HttpRequestMessage]::new($method, "$($Store.Endpoint)/$pathPrefix/$($Store.Key).json")
         $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $plainToken)
         $plainToken = $null
         $request.Headers.Add('x-ms-version', '2023-11-03')
@@ -242,6 +244,219 @@ function Invoke-HciImageReceiptRequest {
         if ($request) { $request.Dispose() }
         if ($client) { $client.Dispose() }
         if ($token -is [securestring]) { $token.Dispose() }
+    }
+}
+
+function Get-HciCatalogRefreshReceiptContext {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName,
+        [Parameter(Mandatory)] [string] $CatalogResourceId
+    )
+
+    if ($RunIdentity -cnotmatch '^[^|]+\|[1-9][0-9]*(?:\|[1-9][0-9]*)?$') {
+        throw 'The catalog refresh receipt requires the exact workflow run identity.'
+    }
+    $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
+    $generation = [string] $registry.tags['avm-generation']
+    if ($registry.tags['avm-state'] -cne 'Preparing' -or
+        $registry.tags['avm-image-state'] -cne 'Ready' -or
+        $registry.tags['avm-foundation-state'] -cne 'Provisioned' -or
+        $generation -cnotmatch '^[a-f0-9]{32}$') {
+        throw 'The catalog refresh receipt requires the exact preparing fixture with ready image and provisioned foundation.'
+    }
+    $store = Get-HciImageReceiptStore -Context $Context -StorageAccountName $StorageAccountName
+    $binding = [ordered] @{
+        version = '1'
+        storeResourceId = $store.ContainerResourceId
+        tenantId = $Context.TenantId
+        subscriptionId = $Context.SubscriptionId
+        owner = $Context.Owner
+        generation = $generation
+        runIdentity = $RunIdentity
+        contract = $Context.Tags['avm-contract']
+        catalogResourceId = $CatalogResourceId
+    }
+    return @{
+        Endpoint = $store.Endpoint
+        TenantId = $Context.TenantId
+        ClientId = $store.ClientId
+        PrincipalId = $store.PrincipalId
+        Binding = $binding
+        PathPrefix = 'catalog-refresh'
+        Key = Get-HciEnvironmentKey -Value "$($CatalogResourceId.ToLowerInvariant())|$generation|$($Context.Owner)"
+    }
+}
+
+function Assert-HciCatalogRefreshReceiptRecord {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [System.Collections.IDictionary] $Record,
+        [Parameter(Mandatory)] [System.Collections.IDictionary] $Binding
+    )
+
+    $recordNames = @($Record.Keys | Sort-Object)
+    $expectedRecordNames = $Record.state -ceq 'Pending' ? @('binding', 'state') : @('binding', 'operation', 'state')
+    if ($Record.state -cnotin @('Pending', 'Accepted') -or
+        ($recordNames -join ',') -cne (@($expectedRecordNames | Sort-Object) -join ',') -or
+        (ConvertTo-HciCanonicalJson -Json ($Record.binding | ConvertTo-Json -Depth 10 -Compress)) -cne
+            (ConvertTo-HciCanonicalJson -Json ($Binding | ConvertTo-Json -Depth 10 -Compress))) {
+        throw 'The catalog refresh receipt has an unexpected state, binding, or fields.'
+    }
+    if ($Record.state -ceq 'Accepted') {
+        $operation = $Record.operation
+        $operationNames = @('catalogResourceId', 'operationId', 'operationUri', 'operationUriHash', 'responseStatus', 'submittedAtUtc')
+        if ($operation -isnot [System.Collections.IDictionary] -or
+            (@($operation.Keys | Sort-Object) -join ',') -cne (@($operationNames | Sort-Object) -join ',')) {
+            throw 'The accepted catalog refresh receipt has unexpected operation fields.'
+        }
+        if ($operation.catalogResourceId -cne $Binding.catalogResourceId -or
+            $operation.operationId -cnotmatch '^[0-9a-fA-F-]{36}$' -or
+            $operation.operationUri -isnot [string] -or
+            $operation.operationUriHash -cnotmatch '^[a-f0-9]{64}$') {
+            throw 'The accepted catalog refresh receipt does not match its exact resource and operation.'
+        }
+    }
+}
+
+function Start-HciCatalogRefreshReceipt {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Store,
+        [string] $CatalogState,
+        [switch] $OpenExistingOnly
+    )
+
+    if (-not $PSCmdlet.ShouldProcess($Store.Key, 'Create and verify the protected Pending catalog refresh receipt')) {
+        throw 'The protected catalog refresh receipt was not created; no catalog write may be submitted.'
+    }
+    try {
+        $existing = Invoke-HciImageReceiptRequest -Store $Store -Operation Open
+        try {
+            $record = ConvertFrom-HciPrivateJson -Value $existing.Body
+            Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Store.Binding
+            if ($record.state -cne 'Accepted') {
+                throw 'The protected catalog refresh receipt is Pending; the prior submission is uncertain and cannot be retried.'
+            }
+            return @{
+                Created = $false
+                ETag = $existing.ETag
+                Record = $existing.Body.Copy()
+            }
+        } finally {
+            $existing.Body.Dispose()
+            $record = $null
+        }
+    } catch {
+        if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
+    }
+    if ($OpenExistingOnly) { return $null }
+    if ($CatalogState -cne 'Failed') {
+        throw 'A new catalog refresh requires the exact catalog in terminal Failed state.'
+    }
+    $json = ConvertTo-HciCanonicalJson -Json (
+        @{ binding = $Store.Binding; state = 'Pending' } | ConvertTo-Json -Depth 10 -Compress
+    )
+    $body = ConvertTo-HciPrivateValue $json
+    try {
+        try {
+            $created = Invoke-HciImageReceiptRequest -Store $Store -Operation Create -Body $body
+            $readback = Invoke-HciImageReceiptRequest -Store $Store -Operation Read -ETag $created.ETag
+            try {
+                $plain = [pscredential]::new('receipt', $readback.Body).GetNetworkCredential().Password
+                $record = ConvertFrom-HciPrivateJson -Value $readback.Body
+                Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Store.Binding
+                $expectedHash = Get-HciEnvironmentKey -Value $json
+                $canonicalHash = Get-HciEnvironmentKey -Value (ConvertTo-HciCanonicalJson -Json $plain)
+                if ($expectedHash -cne (Get-HciEnvironmentKey -Value $plain) -and $expectedHash -cne $canonicalHash) {
+                    throw 'The protected catalog refresh receipt content changed.'
+                }
+                if ($record.state -cne 'Pending') {
+                    throw 'The protected catalog refresh receipt is not Pending.'
+                }
+                return @{ Created = $true; ETag = $created.ETag }
+            } finally {
+                $plain = $null
+                $record = $null
+                $readback.Body.Dispose()
+            }
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 409') { throw }
+            $existing = Invoke-HciImageReceiptRequest -Store $Store -Operation Open
+            try {
+                $record = ConvertFrom-HciPrivateJson -Value $existing.Body
+                Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Store.Binding
+                if ($record.state -cne 'Accepted') {
+                    throw 'The protected catalog refresh receipt is Pending; the prior submission is uncertain and cannot be retried.'
+                }
+                return @{
+                    Created = $false
+                    ETag = $existing.ETag
+                    Record = $existing.Body.Copy()
+                }
+            } finally {
+                $existing.Body.Dispose()
+                $record = $null
+            }
+        }
+    } finally {
+        $body.Dispose()
+    }
+}
+
+function Set-HciCatalogRefreshReceipt {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Store,
+        [Parameter(Mandatory)] [string] $PendingETag,
+        [Parameter(Mandatory)] [securestring] $OperationUri,
+        [Parameter(Mandatory)] [string] $OperationId,
+        [Parameter(Mandatory)] [int] $ResponseStatus
+    )
+
+    $operationPlain = $null
+    try {
+        $operationPlain = [pscredential]::new('operation', $OperationUri).GetNetworkCredential().Password
+        $operation = [ordered] @{
+            catalogResourceId = $Store.Binding.catalogResourceId
+            operationId = $OperationId
+            operationUri = $operationPlain
+            operationUriHash = Get-HciImageOperationHash -OperationUri $OperationUri
+            responseStatus = $ResponseStatus
+            submittedAtUtc = [datetimeoffset]::UtcNow.ToString('o')
+        }
+        $json = ConvertTo-HciCanonicalJson -Json (
+            @{ binding = $Store.Binding; state = 'Accepted'; operation = $operation } |
+                ConvertTo-Json -Depth 10 -Compress
+        )
+        if (-not $PSCmdlet.ShouldProcess($Store.Key, 'Persist and verify the accepted protected catalog refresh receipt')) {
+            throw 'The accepted catalog refresh receipt was not persisted. Do not retry the catalog PUT.'
+        }
+        $hash = Get-HciEnvironmentKey -Value $json
+        $body = ConvertTo-HciPrivateValue $json
+        $accepted = Invoke-HciImageReceiptRequest -Store $Store -Operation Replace -ETag $PendingETag -Body $body
+        $readback = Invoke-HciImageReceiptRequest -Store $Store -Operation Read -ETag $accepted.ETag
+        try {
+            $plain = [pscredential]::new('receipt', $readback.Body).GetNetworkCredential().Password
+            $record = ConvertFrom-HciPrivateJson -Value $readback.Body
+            Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Store.Binding
+            $canonicalHash = Get-HciEnvironmentKey -Value (ConvertTo-HciCanonicalJson -Json $plain)
+            if ($hash -cne (Get-HciEnvironmentKey -Value $plain) -and $hash -cne $canonicalHash) {
+                throw 'The catalog refresh receipt changed after persistence.'
+            }
+            return $readback.Body.Copy()
+        } finally {
+            $plain = $null
+            $record = $null
+            $readback.Body.Dispose()
+        }
+    } finally {
+        $operationPlain = $null
+        $operation = $null
+        $json = $null
+        if ($body -is [securestring]) { $body.Dispose() }
     }
 }
 
