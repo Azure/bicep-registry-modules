@@ -278,9 +278,10 @@ public sealed class HciReceiptTestHandler : HttpMessageHandler {
 }
 '@
         }
-        function Add-HttpResponse([int] $Status = 200, [string] $Content = '{}', [hashtable] $Headers = @{}) {
+        function Add-HttpResponse([int] $Status = 200, [string] $Content = '{}', [hashtable] $Headers = @{}, [string] $ModifiedAt) {
             $response = [Net.Http.HttpResponseMessage]::new([Net.HttpStatusCode] $Status)
             $response.Content = [Net.Http.StringContent]::new($Content)
+            if ($ModifiedAt) { $response.Content.Headers.LastModified = [datetimeoffset]::Parse($ModifiedAt) }
             foreach ($entry in $Headers.GetEnumerator()) {
                 $null = $response.Headers.TryAddWithoutValidation($entry.Key, [string[]] $entry.Value)
             }
@@ -337,6 +338,56 @@ public sealed class HciReceiptTestHandler : HttpMessageHandler {
         $read.Body | Should -BeOfType [securestring]
         ($created, $replaced, $read | Out-String) | Should -Not -Match 'private-sentinel'
         Should -Invoke Get-AzAccessToken -Times 3 -Exactly -ParameterFilter { $ResourceUrl -ceq 'https://storage.azure.com/' -and $AsSecureString }
+    }
+
+    It 'Returns the server receipt timestamp from content headers for recovery evidence' {
+        Add-HttpResponse 200 '{"state":"Pending"}' @{ ETag = '"0xABC1"' } -ModifiedAt '2026-12-11T18:22:14Z'
+
+        $result = Invoke-HciImageReceiptRequest -Store $store -Operation Open
+        try {
+            $result.LastModifiedAtUtc | Should -Be '2026-12-11T18:22:14.0000000+00:00'
+        } finally {
+            $result.Body.Dispose()
+        }
+    }
+
+    It 'Conditionally retires only the exact catalog receipt without requiring a response ETag' {
+        $store.PathPrefix = 'catalog-refresh'
+        Add-HttpResponse 202
+
+        $result = Invoke-HciImageReceiptRequest -Store $store -Operation Delete -ETag '"0xABC1"'
+
+        $result.Deleted | Should -BeTrue
+        $script:handler.Requests.Count | Should -Be 1
+        $script:handler.Requests[0].Method | Should -Be 'DELETE'
+        $script:handler.Requests[0]['If-Match'] | Should -Be '"0xABC1"'
+        $script:handler.Requests[0].Uri | Should -BeExactly "$($store.Endpoint)/catalog-refresh/$($store.Key).json"
+    }
+
+    It 'Forbids deleting other receipt namespaces and overwriting recovery archives' -ForEach @(
+        @{ prefix = 'runs'; operation = 'Delete' }
+        @{ prefix = 'catalog-refresh-recovery'; operation = 'Delete' }
+        @{ prefix = 'catalog-refresh-recovery'; operation = 'Replace' }
+    ) {
+        $store.PathPrefix = $prefix
+        $body = ConvertTo-HciPrivateValue '{}'
+        try {
+            { Invoke-HciImageReceiptRequest -Store $store -Operation $operation -ETag '"0xABC1"' -Body $body } |
+                Should -Throw '*Invalid exact HCI receipt path*'
+        } finally {
+            $body.Dispose()
+        }
+        $script:handler.Requests.Count | Should -Be 0
+    }
+
+    It 'Does not retry conditional catalog retirement after an ETag conflict' {
+        $store.PathPrefix = 'catalog-refresh'
+        Add-HttpResponse 412
+
+        { Invoke-HciImageReceiptRequest -Store $store -Operation Delete -ETag '"0xABC1"' } |
+            Should -Throw '*HTTP 412*'
+
+        $script:handler.Requests.Count | Should -Be 1
     }
 
     It 'Never retries or leaks private response content for HTTP <status>' -ForEach @(

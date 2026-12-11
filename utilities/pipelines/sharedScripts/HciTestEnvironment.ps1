@@ -1276,6 +1276,186 @@ function Get-HciCatalogRefreshReceiptOperationUri {
     }
 }
 
+function Get-HciCatalogRefreshSnapshot {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName
+    )
+
+    $readiness = Get-HciEnvironmentReadiness -Context $Context -SkipKubernetes
+    $customLocationId = [string] $readiness.Foundation.customLocationResourceId
+    $catalogId = "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+    $store = Get-HciCatalogRefreshReceiptContext -Context $Context -RunIdentity $RunIdentity `
+        -StorageAccountName $StorageAccountName -CatalogResourceId $catalogId
+    $catalog = Get-HciArmResource -ResourceId $catalogId -ApiVersion '2024-01-01'
+    if ($catalog.id -ine $catalogId -or $catalog.extendedLocation.type -cne 'CustomLocation' -or
+        $catalog.extendedLocation.name -ine $customLocationId) {
+        throw 'Catalog diagnostics require the exact current-facility catalog.'
+    }
+    $receipt = $null
+    try {
+        $receipt = Invoke-HciImageReceiptRequest -Store $store -Operation Open
+    } catch {
+        if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
+    }
+    return @{ Catalog = $catalog; Store = $store; Receipt = $receipt }
+}
+
+function Get-HciCatalogRefreshSnapshotDiagnostic {
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [hashtable] $Snapshot)
+
+    $record = $null
+    $blockers = @()
+    $receiptState = 'Missing'
+    $pendingTime = $null
+    $catalogTime = $null
+    if ($Snapshot.Catalog.systemData.lastModifiedAt) {
+        $catalogTime = ConvertTo-HciImageBuildTimestamp -Value $Snapshot.Catalog.systemData.lastModifiedAt
+    }
+    if ($null -ne $Snapshot.Receipt) {
+        $record = ConvertFrom-HciPrivateJson -Value $Snapshot.Receipt.Body
+        Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Snapshot.Store.Binding
+        $receiptState = [string] $record.state
+        if ($Snapshot.Receipt.LastModifiedAtUtc) {
+            $pendingTime = ConvertTo-HciImageBuildTimestamp -Value $Snapshot.Receipt.LastModifiedAtUtc
+        }
+    }
+    if ($receiptState -cne 'Pending') { $blockers += 'Only an existing Pending receipt can be recovered; Accepted receipts must resume their recorded operation.' }
+    if ($Snapshot.Catalog.properties.provisioningState -cne 'Failed') { $blockers += 'The exact Azure catalog must report terminal Failed, not Pending, Succeeded, or an unknown state.' }
+    if ($null -eq $pendingTime -or $null -eq $catalogTime) {
+        $blockers += 'Both the receipt server timestamp and catalog modification timestamp are required.'
+    } elseif ($catalogTime -le $pendingTime.AddSeconds(1)) {
+        # Blob Last-Modified has whole-second precision; exclude that entire second.
+        $blockers += 'The catalog failure is not provably newer than the Pending receipt.'
+    }
+    $body = ConvertTo-HciPrivateValue ($Snapshot.Catalog | ConvertTo-Json -Depth 40 -Compress)
+    try {
+        $errors = (Get-HciKubernetesCatalogOperationDiagnostic -HttpStatus 200 -Body $body).errors
+    } finally {
+        $body.Dispose()
+    }
+    return [ordered] @{
+        CatalogState = [string] $Snapshot.Catalog.properties.provisioningState
+        CatalogModifiedAtUtc = $null -ne $catalogTime ? $catalogTime.ToString('o') : $null
+        CatalogErrors = $errors
+        ReceiptState = $receiptState
+        ReceiptETag = $Snapshot.Receipt ? $Snapshot.Receipt.ETag : $null
+        ReceiptModifiedAtUtc = $null -ne $pendingTime ? $pendingTime.ToString('o') : $null
+        ReceiptPath = "$($Snapshot.Store.PathPrefix)/$($Snapshot.Store.Key).json"
+        RecordedOperationId = $receiptState -ceq 'Accepted' ? $record.operation.operationId : $null
+        Generation = $Snapshot.Store.Binding.generation
+        CanRecoverReceipt = $blockers.Count -eq 0
+        RecoveryBlockers = $blockers
+    }
+}
+
+function Get-HciCatalogRefreshDiagnostic {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName
+    )
+
+    $snapshot = Get-HciCatalogRefreshSnapshot @PSBoundParameters
+    try {
+        return Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $snapshot
+    } finally {
+        if ($snapshot.Receipt) { $snapshot.Receipt.Body.Dispose() }
+    }
+}
+
+function Repair-HciCatalogRefreshReceipt {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName,
+        [Parameter(Mandatory)] [ValidatePattern('^"0x[0-9a-fA-F]+"$')] [string] $ExpectedETag,
+        [Parameter(Mandatory)] [ValidatePattern('^[^|]+\|[1-9][0-9]*(?:\|[1-9][0-9]*)?$')] [string] $RecoveryRunIdentity
+    )
+
+    if (($RecoveryRunIdentity -split '\|')[0] -cne ($RunIdentity -split '\|')[0]) {
+        throw 'Catalog receipt recovery must be recorded by the same repository.'
+    }
+    $snapshotInput = @{ Context = $Context; RunIdentity = $RunIdentity; StorageAccountName = $StorageAccountName }
+    $snapshot = Get-HciCatalogRefreshSnapshot @snapshotInput
+    $fresh = $null
+    $auditBody = $null
+    try {
+        $diagnostic = Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $snapshot
+        if (-not $diagnostic.CanRecoverReceipt -or $diagnostic.ReceiptETag -cne $ExpectedETag) {
+            throw "Catalog receipt recovery refused; no receipt was changed. $($diagnostic.RecoveryBlockers -join ' ') The exact expected receipt ETag must also match."
+        }
+        if (-not $PSCmdlet.ShouldProcess($diagnostic.ReceiptPath, 'Archive and conditionally retire the Pending receipt after verified terminal catalog failure')) {
+            throw 'Catalog receipt recovery was not performed.'
+        }
+        $auditStore = $snapshot.Store.Clone()
+        $auditStore.PathPrefix = 'catalog-refresh-recovery'
+        $auditStore.Key = Get-HciEnvironmentKey -Value "$($snapshot.Store.Key)|$ExpectedETag|$RecoveryRunIdentity"
+        $audit = [ordered] @{
+            recoveryRunIdentity = $RecoveryRunIdentity
+            previousETag = $ExpectedETag
+            receiptModifiedAtUtc = $diagnostic.ReceiptModifiedAtUtc
+            catalogModifiedAtUtc = $diagnostic.CatalogModifiedAtUtc
+            catalogState = $diagnostic.CatalogState
+            previousReceipt = ConvertFrom-HciPrivateJson -Value $snapshot.Receipt.Body
+        }
+        $auditJson = ConvertTo-HciCanonicalJson -Json ($audit | ConvertTo-Json -Depth 20 -Compress)
+        $auditBody = ConvertTo-HciPrivateValue $auditJson
+        $saved = $null
+        try {
+            $created = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Create -Body $auditBody
+            $saved = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Read -ETag $created.ETag
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 409') { throw }
+            $saved = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Open
+        }
+        try {
+            $savedRecord = ConvertFrom-HciPrivateJson -Value $saved.Body
+            $savedJson = ConvertTo-HciCanonicalJson -Json ($savedRecord | ConvertTo-Json -Depth 20 -Compress)
+            if ((Get-HciEnvironmentKey -Value $savedJson) -cne (Get-HciEnvironmentKey -Value $auditJson)) {
+                throw 'The immutable catalog recovery audit does not match; the Pending receipt was not retired.'
+            }
+        } finally {
+            $saved.Body.Dispose()
+            $savedRecord = $null
+            $savedJson = $null
+        }
+        $fresh = Get-HciCatalogRefreshSnapshot @snapshotInput
+        $verified = Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $fresh
+        if (-not $verified.CanRecoverReceipt -or $verified.ReceiptETag -cne $ExpectedETag -or
+            $verified.Generation -cne $diagnostic.Generation -or $fresh.Store.Key -cne $snapshot.Store.Key -or
+            $verified.CatalogModifiedAtUtc -cne $diagnostic.CatalogModifiedAtUtc) {
+            throw 'The catalog or Pending receipt changed during recovery; no receipt was retired.'
+        }
+        $null = Invoke-HciImageReceiptRequest -Store $snapshot.Store -Operation Delete -ETag $ExpectedETag
+        try {
+            $remaining = Invoke-HciImageReceiptRequest -Store $snapshot.Store -Operation Open
+            $remaining.Body.Dispose()
+            throw 'The catalog receipt is still present after conditional retirement; do not retry the refresh.'
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
+        }
+        return [ordered] @{
+            State = 'ReceiptRecovered'
+            CatalogState = $verified.CatalogState
+            Generation = $verified.Generation
+            AuditReceiptPath = "$($auditStore.PathPrefix)/$($auditStore.Key).json"
+            RefreshSubmitted = $false
+        }
+    } finally {
+        if ($snapshot.Receipt) { $snapshot.Receipt.Body.Dispose() }
+        if ($fresh -and $fresh.Receipt) { $fresh.Receipt.Body.Dispose() }
+        if ($auditBody) { $auditBody.Dispose() }
+        $audit = $null
+        $auditJson = $null
+    }
+}
+
 function Refresh-HciEnvironmentKubernetesCatalog {
     [CmdletBinding(SupportsShouldProcess)]
     param (

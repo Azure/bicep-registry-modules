@@ -12,13 +12,19 @@ on:
           - status
           - diagnose
           - diagnose-node
+          - diagnose-catalog
           - prepare
           - teardown
           - recreate
           - refresh-catalog
+          - recover-catalog-receipt
           - recover-lease
       resumeRunId:
-        description: "Original lifecycle run ID to bind a refresh-catalog operation to"
+        description: "Original lifecycle run ID for catalog refresh, diagnostics, or receipt recovery"
+        type: string
+        required: false
+      receiptETag:
+        description: "Exact Pending receipt ETag from diagnose-catalog; required only for recover-catalog-receipt"
         type: string
         required: false
 permissions: {}
@@ -119,8 +125,8 @@ jobs:
             -TestSubscriptionIds $env:TEST_SUBSCRIPTION_IDS -SubscriptionIndex $testCase.subscriptionIndex `
             -SubscriptionKey $testCase.subscriptionKey -RepoRootPath $env:GITHUB_WORKSPACE
           $runIdentity = $env:HCI_RUN_IDENTITY
-          if ($env:HCI_STAGE -ceq 'RefreshCatalog' -and -not $env:HCI_RESUME_RUN_ID) {
-            throw 'refresh-catalog requires the numeric original lifecycle run ID.'
+          if ($env:HCI_STAGE -cin @('RefreshCatalog', 'DiagnoseCatalog', 'RecoverCatalogReceipt') -and -not $env:HCI_RESUME_RUN_ID) {
+            throw 'Catalog refresh, diagnostics, and receipt recovery require the numeric original lifecycle run ID.'
           }
           if ($env:HCI_RESUME_RUN_ID) {
             if ($env:HCI_RESUME_RUN_ID -cnotmatch '^\d+$') {
@@ -142,7 +148,7 @@ jobs:
           enable-AzPSSession: true
       - name: "Inspect the shared environment lease"
         id: hci-lease-status
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'RecoverLease' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'DiagnoseCatalog' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: status
@@ -152,7 +158,7 @@ jobs:
           blobName: ${{ fromJson(needs.job_select_subscription.outputs.testCase).environmentConcurrencyGroup }}
           mode: lifecycle
       - name: "Acquire the shared environment lease"
-        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'RecoverLease' }}
+        if: ${{ env.HCI_STAGE != 'Bootstrap' && env.HCI_STAGE != 'Status' && env.HCI_STAGE != 'Diagnose' && env.HCI_STAGE != 'DiagnoseNode' && env.HCI_STAGE != 'DiagnoseCatalog' && env.HCI_STAGE != 'RecoverLease' }}
         uses: Azure/azure-verified-modules-tools/.github/actions/azure-local-environment-lease@8ef14f51a42975d3778151a7fcd01c3470e4abd8
         with:
           operation: acquire
@@ -163,7 +169,7 @@ jobs:
           ownerHash: ${{ steps.subscription.outputs.ownerHash }}
           expectedGeneration: ${{ steps.hci-lease-status.outputs.fixtureGeneration }}
           mode: lifecycle
-          refreshGeneration: ${{ env.HCI_STAGE != 'RefreshCatalog' }}
+          refreshGeneration: ${{ env.HCI_STAGE != 'RefreshCatalog' && env.HCI_STAGE != 'RecoverCatalogReceipt' }}
       - name: "Advance the recorded lifecycle operation"
         id: lifecycle
         uses: azure/powershell@53dd145408794f7e80f97cfcca04155c85234709 # v2
@@ -176,6 +182,7 @@ jobs:
           VALIDATE_CLIENT_ID: ${{ vars.VALIDATE_CLIENT_ID || secrets.VALIDATE_CLIENT_ID }}
           CI_KEY_VAULT_NAME: ${{ vars.CI_KEY_VAULT_NAME }}
           HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT: ${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}
+          HCI_CATALOG_RECEIPT_ETAG: ${{ inputs.receiptETag }}
           HCI_LEASE_STATE: ${{ steps.hci-lease-status.outputs.state }}
           HCI_LEASE_OWNER_HASH: ${{ steps.hci-lease-status.outputs.ownerHash }}
           HCI_LEASE_GENERATION: ${{ steps.hci-lease-status.outputs.generation }}
@@ -203,12 +210,18 @@ jobs:
               -RunIdentity $env:HCI_RUN_IDENTITY -SourceCommit $commit `
               -GitHubVariables $env:AVM_CI_VARIABLES -GitHubSecrets $env:AVM_CI_SECRETS -KeyVaultName $env:CI_KEY_VAULT_NAME `
               -ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT `
+              -ExpectedCatalogReceiptETag $env:HCI_CATALOG_RECEIPT_ETAG `
+              -RecoveryRunIdentity "$env:GITHUB_REPOSITORY|$env:GITHUB_RUN_ID|$env:GITHUB_RUN_ATTEMPT" `
               -Recreate:([bool]::Parse($env:HCI_RECREATE)) `
               -AllowOwnerRecovery:($env:HCI_ALLOW_OWNER_RECOVERY -eq 'true') -Maintenance:$true
             if ($env:HCI_STAGE -ceq 'Ready') {
               "Prepared environment ready: host image resolved; $(@($result.OwnedResourceIds).Count) owned resource group(s). Identifiers are omitted from this public summary." >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'RefreshCatalog') {
               $summary = "Catalog refresh: $($result | ConvertTo-Json -Depth 10 -Compress)"
+              $summary
+              $summary >> $env:GITHUB_STEP_SUMMARY
+            } elseif ($env:HCI_STAGE -cin @('DiagnoseCatalog', 'RecoverCatalogReceipt')) {
+              $summary = "Catalog receipt diagnostic/recovery: $($result | ConvertTo-Json -Depth 10 -Compress)"
               $summary
               $summary >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Diagnose') {
@@ -500,6 +513,27 @@ jobs:
       queue: max
     env:
       HCI_STAGE: RefreshCatalog
+      HCI_RESUME_RUN_ID: ${{ inputs.resumeRunId }}
+    outputs:
+      environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
+      environmentState: ${{ steps.lifecycle.outputs.environmentState }}
+    steps: *preparation-steps
+
+  job_catalog_receipt:
+    name: ${{ inputs.operation == 'diagnose-catalog' && 'Diagnose catalog and receipt' || 'Recover catalog receipt' }}
+    if: ${{ inputs.operation == 'diagnose-catalog' || inputs.operation == 'recover-catalog-receipt' }}
+    needs: job_select_subscription
+    environment: avm-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
+      queue: max
+    env:
+      HCI_STAGE: ${{ inputs.operation == 'diagnose-catalog' && 'DiagnoseCatalog' || 'RecoverCatalogReceipt' }}
       HCI_RESUME_RUN_ID: ${{ inputs.resumeRunId }}
     outputs:
       environmentGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}

@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'DiagnoseCatalog', 'RecoverCatalogReceipt', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -14,6 +14,8 @@
         [string] $GitHubSecrets = '{}',
         [string] $KeyVaultName,
         [string] $ReceiptStorageAccountName,
+        [string] $ExpectedCatalogReceiptETag,
+        [string] $RecoveryRunIdentity,
         [bool] $Recreate = $false,
         [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
@@ -102,6 +104,15 @@
                 throw 'Node diagnostics require the exact configured workflow client ID.'
             }
             return Test-HciNodeSupportDiagnostics -Context $context -ClientId $ClientId
+        }
+        'DiagnoseCatalog' {
+            return Get-HciCatalogRefreshDiagnostic -Context $context `
+                -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
+        }
+        'RecoverCatalogReceipt' {
+            return Repair-HciCatalogRefreshReceipt -Context $context -RunIdentity $RunIdentity `
+                -StorageAccountName $ReceiptStorageAccountName -ExpectedETag $ExpectedCatalogReceiptETag `
+                -RecoveryRunIdentity $RecoveryRunIdentity
         }
         'RecoverLease' {
             $registry = Get-HciEnvironmentRegistry -Context $context

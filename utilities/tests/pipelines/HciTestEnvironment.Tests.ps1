@@ -941,6 +941,205 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
+        Context 'Catalog receipt diagnostics and recovery' {
+            BeforeEach {
+                Add-Registry -State Preparing -FoundationState Provisioned
+                Add-ReadyImage
+                Add-ReadyFoundation
+                $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+                $script:recoveryCatalogId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+                $script:resources[$script:recoveryCatalogId] = @{
+                    id = $script:recoveryCatalogId
+                    extendedLocation = @{ type = 'CustomLocation'; name = $foundation.customLocationResourceId }
+                    systemData = @{ lastModifiedAt = '2026-12-11T18:25:00Z' }
+                    properties = @{ provisioningState = 'Failed' }
+                }
+                $script:recoveryStore = @{
+                    Binding = @{
+                        catalogResourceId = $script:recoveryCatalogId
+                        generation = 'a' * 32
+                        owner = $context.Owner
+                    }
+                    PathPrefix = 'catalog-refresh'
+                    Key = 'd' * 64
+                }
+                $script:recoveryRecord = @{ binding = $script:recoveryStore.Binding.Clone(); state = 'Pending' }
+                $script:recoveryETag = '"0xABC6"'
+                $script:recoveryModifiedAt = '2026-12-11T18:22:14Z'
+                $script:recoveryDeleted = $false
+                $script:recoveryAudit = $null
+                Mock Get-HciCatalogRefreshReceiptContext { $script:recoveryStore }
+                Mock Invoke-HciImageReceiptRequest {
+                    if ($Store.PathPrefix -ceq 'catalog-refresh-recovery') {
+                        if ($Operation -eq 'Create') {
+                            $script:recoveryAudit = [pscredential]::new('audit', $Body).GetNetworkCredential().Password
+                            return @{ ETag = '"0xCA1"' }
+                        }
+                        return @{ ETag = '"0xCA1"'; Body = ConvertTo-HciPrivateValue $script:recoveryAudit }
+                    }
+                    if ($Operation -eq 'Open') {
+                        if ($script:recoveryDeleted) { throw 'HCI receipt Open failed (HTTP 404).' }
+                        return @{
+                            ETag = $script:recoveryETag
+                            LastModifiedAtUtc = $script:recoveryModifiedAt
+                            Body = ConvertTo-HciPrivateValue ($script:recoveryRecord | ConvertTo-Json -Depth 20 -Compress)
+                        }
+                    }
+                    if ($Operation -eq 'Delete' -and $ETag -ceq $script:recoveryETag) {
+                        $script:recoveryDeleted = $true
+                        return @{ Deleted = $true }
+                    }
+                    throw 'Unexpected receipt write or stale ETag.'
+                }
+                $recoveryInput = @{
+                    Context = $context
+                    RunIdentity = 'Azure/bicep-registry-modules|48045352999'
+                    StorageAccountName = 'sthcircpabcdefghijklm'
+                    ExpectedETag = '"0xABC6"'
+                    RecoveryRunIdentity = 'Azure/bicep-registry-modules|48045353000|1'
+                }
+            }
+
+            It 'Reports Azure Pending separately from receipt Pending without any mutation' {
+                $script:resources[$script:recoveryCatalogId].properties.provisioningState = 'Pending'
+
+                $result = Get-HciCatalogRefreshDiagnostic -Context $context `
+                    -RunIdentity $recoveryInput.RunIdentity -StorageAccountName $recoveryInput.StorageAccountName
+
+                $result.CatalogState | Should -Be 'Pending'
+                $result.ReceiptState | Should -Be 'Pending'
+                $result.ReceiptETag | Should -Be '"0xABC6"'
+                $result.CanRecoverReceipt | Should -BeFalse
+                $result.RecoveryBlockers | Should -Match 'terminal Failed'
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter {
+                    $Operation -notin @('Open', 'Read')
+                }
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+                Should -Invoke Update-AzTag -Times 0 -Exactly
+            }
+
+            It 'Archives the exact receipt before conditional retirement and never submits a refresh' {
+                $result = Repair-HciCatalogRefreshReceipt @recoveryInput
+
+                $result.State | Should -Be 'ReceiptRecovered'
+                $result.RefreshSubmitted | Should -BeFalse
+                $audit = $script:recoveryAudit | ConvertFrom-Json -AsHashtable
+                $audit.previousETag | Should -Be '"0xABC6"'
+                $audit.previousReceipt.state | Should -Be 'Pending'
+                $audit.previousReceipt.binding.catalogResourceId | Should -Be $script:recoveryCatalogId
+                $audit.recoveryRunIdentity | Should -Be $recoveryInput.RecoveryRunIdentity
+                $script:recoveryDeleted | Should -BeTrue
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter {
+                    $Operation -eq 'Delete' -and $ETag -ceq '"0xABC6"' -and $Store.PathPrefix -ceq 'catalog-refresh'
+                }
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+            }
+
+            It 'Refuses unsafe recovery for <scenario> without writing or deleting a receipt' -ForEach @(
+                @{ scenario = 'Pending catalog' }
+                @{ scenario = 'Succeeded catalog' }
+                @{ scenario = 'unknown catalog' }
+                @{ scenario = 'older catalog failure' }
+                @{ scenario = 'same-second catalog failure' }
+                @{ scenario = 'missing receipt timestamp' }
+                @{ scenario = 'missing catalog timestamp' }
+                @{ scenario = 'changed receipt ETag' }
+                @{ scenario = 'Accepted receipt' }
+                @{ scenario = 'missing receipt' }
+            ) {
+                switch ($scenario) {
+                    'Pending catalog' { $script:resources[$script:recoveryCatalogId].properties.provisioningState = 'Pending' }
+                    'Succeeded catalog' { $script:resources[$script:recoveryCatalogId].properties.provisioningState = 'Succeeded' }
+                    'unknown catalog' { $script:resources[$script:recoveryCatalogId].properties.provisioningState = '' }
+                    'older catalog failure' { $script:resources[$script:recoveryCatalogId].systemData.lastModifiedAt = '2026-12-11T18:00:00Z' }
+                    'same-second catalog failure' { $script:resources[$script:recoveryCatalogId].systemData.lastModifiedAt = '2026-12-11T18:22:14.9Z' }
+                    'missing receipt timestamp' { $script:recoveryModifiedAt = $null }
+                    'missing catalog timestamp' { $script:resources[$script:recoveryCatalogId].systemData.lastModifiedAt = $null }
+                    'changed receipt ETag' { $script:recoveryETag = '"0xABC7"' }
+                    'Accepted receipt' {
+                        $script:recoveryRecord.state = 'Accepted'
+                        $script:recoveryRecord.operation = @{
+                            catalogResourceId = $script:recoveryCatalogId
+                            operationId = '55555555-5555-5555-5555-555555555555'
+                            operationUri = 'https://management.azure.com/private-sentinel'
+                            operationUriHash = 'f' * 64
+                            responseStatus = 201
+                            submittedAtUtc = '2026-12-11T18:22:15Z'
+                        }
+                    }
+                    'missing receipt' { $script:recoveryDeleted = $true }
+                }
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*recovery refused*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter {
+                    $Operation -notin @('Open', 'Read')
+                }
+            }
+
+            It 'Rejects another fixture generation before recovery writes' {
+                $script:recoveryRecord.binding.generation = 'b' * 32
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*binding*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter {
+                    $Operation -notin @('Open', 'Read')
+                }
+            }
+
+            It 'Does not retire a receipt when audit persistence fails' {
+                Mock Invoke-HciImageReceiptRequest { throw 'HCI receipt Create failed (HTTP 403).' } -ParameterFilter {
+                    $Store.PathPrefix -ceq 'catalog-refresh-recovery' -and $Operation -eq 'Create'
+                }
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*HTTP 403*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter { $Operation -eq 'Delete' }
+            }
+
+            It 'Rechecks the catalog after archiving and refuses a changed operation' {
+                Mock Invoke-HciImageReceiptRequest {
+                    $script:resources[$script:recoveryCatalogId].properties.provisioningState = 'Pending'
+                    @{ ETag = '"0xCA1"'; Body = ConvertTo-HciPrivateValue $script:recoveryAudit }
+                } -ParameterFilter { $Store.PathPrefix -ceq 'catalog-refresh-recovery' -and $Operation -eq 'Read' }
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*changed during recovery*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter { $Operation -eq 'Delete' }
+            }
+
+            It 'Leaves the receipt protected when its conditional retirement loses an ETag race' {
+                Mock Invoke-HciImageReceiptRequest { throw 'HCI receipt Delete failed (HTTP 412).' } -ParameterFilter {
+                    $Operation -eq 'Delete'
+                }
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*HTTP 412*'
+
+                $script:recoveryDeleted | Should -BeFalse
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 1 -Exactly -ParameterFilter { $Operation -eq 'Delete' }
+            }
+
+            It 'Refuses a changed fixture generation even if the observed receipt ETag matches' {
+                Mock Invoke-HciImageReceiptRequest {
+                    $script:recoveryStore.Binding.generation = 'b' * 32
+                    $script:recoveryRecord.binding.generation = 'b' * 32
+                    @{ ETag = '"0xCA1"'; Body = ConvertTo-HciPrivateValue $script:recoveryAudit }
+                } -ParameterFilter { $Store.PathPrefix -ceq 'catalog-refresh-recovery' -and $Operation -eq 'Read' }
+
+                { Repair-HciCatalogRefreshReceipt @recoveryInput } | Should -Throw '*changed during recovery*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter { $Operation -eq 'Delete' }
+            }
+
+            It 'Honors WhatIf without persisting an audit or retiring the receipt' {
+                { Repair-HciCatalogRefreshReceipt @recoveryInput -WhatIf } | Should -Throw '*not performed*'
+
+                Should -Invoke Invoke-HciImageReceiptRequest -Times 0 -Exactly -ParameterFilter {
+                    $Operation -notin @('Open', 'Read')
+                }
+            }
+        }
+
         It 'Submits one catalog refresh, persists its exact operation URI and polls no other endpoint (<headerName>)' -ForEach @(
             @{ headerName = 'Azure-AsyncOperation' }
             @{ headerName = 'azure-asyncoperation' }
