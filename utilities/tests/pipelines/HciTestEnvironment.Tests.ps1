@@ -941,7 +941,10 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
         }
 
-        It 'Submits one catalog refresh, persists its exact operation URI and polls no other endpoint' {
+        It 'Submits one catalog refresh, persists its exact operation URI and polls no other endpoint (<headerName>)' -ForEach @(
+            @{ headerName = 'Azure-AsyncOperation' }
+            @{ headerName = 'azure-asyncoperation' }
+        ) {
             Add-Registry -State Preparing -FoundationState Provisioned
             Add-ReadyImage
             Add-ReadyFoundation
@@ -969,10 +972,16 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock Invoke-AzRestMethod {
                 $id = ($Path -split '\?')[0]
                 if ($Method -eq 'PUT') {
-                    return [pscustomobject] @{
-                        StatusCode = 201
-                        Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Accepted' } } | ConvertTo-Json
-                        Headers = @{ 'Azure-AsyncOperation' = $script:refreshOperationUri }
+                    $response = [System.Net.Http.HttpResponseMessage]::new()
+                    try {
+                        $response.Headers.Add($headerName, $script:refreshOperationUri)
+                        return [pscustomobject] @{
+                            StatusCode = 201
+                            Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Accepted' } } | ConvertTo-Json
+                            Headers = $response.Headers
+                        }
+                    } finally {
+                        $response.Dispose()
                     }
                 }
                 $body = $script:resources[$id]
@@ -1034,7 +1043,11 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PUT' }
         }
 
-        It 'Records an accepted response missing Azure-AsyncOperation as uncertain without retry' {
+        It 'Records an accepted response with <scenario> Azure-AsyncOperation headers as uncertain without retry' -ForEach @(
+            @{ scenario = 'missing'; headerValues = @(); expectedCount = 0 }
+            @{ scenario = 'blank'; headerValues = @(' '); expectedCount = 1 }
+            @{ scenario = 'multiple'; headerValues = @('https://management.azure.com/first', 'https://management.azure.com/second'); expectedCount = 2 }
+        ) {
             Add-Registry -State Preparing -FoundationState Provisioned
             Add-ReadyImage
             Add-ReadyFoundation
@@ -1056,10 +1069,18 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock Set-HciCatalogRefreshReceipt { throw 'Missing operation header must not persist Accepted.' }
             Mock Invoke-AzRestMethod {
                 if ($Method -eq 'PUT') {
-                    return [pscustomobject] @{
-                        StatusCode = 200
-                        Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Pending' } } | ConvertTo-Json
-                        Headers = @{}
+                    $response = [System.Net.Http.HttpResponseMessage]::new()
+                    try {
+                        if ($headerValues.Count -gt 0) {
+                            $response.Headers.Add('Azure-AsyncOperation', [string[]] $headerValues)
+                        }
+                        return [pscustomobject] @{
+                            StatusCode = 200
+                            Content = @{ id = $catalogResourceId; properties = @{ provisioningState = 'Pending' } } | ConvertTo-Json
+                            Headers = $response.Headers
+                        }
+                    } finally {
+                        $response.Dispose()
                     }
                 }
                 $id = ($Path -split '\?')[0]
@@ -1073,7 +1094,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             { Refresh-HciEnvironmentKubernetesCatalog -Context $context `
                     -RunIdentity 'Azure/bicep-registry-modules|48045352999' `
                     -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1 } |
-                Should -Throw '*HTTP *200* with *0* Azure-AsyncOperation*remains Pending*'
+                Should -Throw "*HTTP *200* with *$expectedCount* Azure-AsyncOperation*remains Pending*"
             Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
             Should -Invoke Set-HciCatalogRefreshReceipt -Times 0 -Exactly
             Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
