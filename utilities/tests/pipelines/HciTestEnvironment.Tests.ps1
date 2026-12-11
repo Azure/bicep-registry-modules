@@ -947,6 +947,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 Add-ReadyImage
                 Add-ReadyFoundation
                 $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+                $script:recoveryExtensionId = $script:resources[$foundation.customLocationResourceId].properties.clusterExtensionIds[0]
                 $script:recoveryCatalogId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
                 $script:resources[$script:recoveryCatalogId] = @{
                     id = $script:recoveryCatalogId
@@ -1016,6 +1017,32 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                 }
                 Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
                 Should -Invoke Update-AzTag -Times 0 -Exactly
+            }
+
+            It 'Reports only extension version metadata from the existing GET (<scenario>)' -ForEach @(
+                @{ scenario = 'reported current version'; currentVersion = '1.2.3'; expectedVersion = '1.2.3' }
+                @{ scenario = 'unreported current version'; currentVersion = $null; expectedVersion = '' }
+            ) {
+                $properties = $script:resources[$script:recoveryExtensionId].properties
+                $properties.extensionType = 'Microsoft.HybridAKSOperator'
+                $properties.version = '1.2.4'
+                $properties.currentVersion = $currentVersion
+                $properties.configurationSettings = @{ privateSetting = 'private-extension-sentinel' }
+                $properties.configurationProtectedSettings = @{ privateSetting = 'private-extension-sentinel' }
+
+                $result = Get-HciCatalogRefreshDiagnostic -Context $context `
+                    -RunIdentity $recoveryInput.RunIdentity -StorageAccountName $recoveryInput.StorageAccountName
+
+                $result.ExtensionVersions | Should -HaveCount 1
+                $result.ExtensionVersions[0].extensionType | Should -Be 'Microsoft.HybridAKSOperator'
+                $result.ExtensionVersions[0].requestedVersion | Should -Be '1.2.4'
+                $result.ExtensionVersions[0].currentVersion | Should -BeExactly $expectedVersion
+                $result.ExtensionVersions[0].provisioningState | Should -Be 'Succeeded'
+                ($result | ConvertTo-Json -Depth 20 -Compress) | Should -Not -Match 'private-extension-sentinel|configurationSettings|configurationProtectedSettings'
+                Should -Invoke Invoke-AzRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -ceq 'GET' -and $Path -ceq "$($script:recoveryExtensionId)?api-version=2023-05-01"
+                }
+                Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
             }
 
             It 'Archives the exact receipt before conditional retirement and never submits a refresh' {

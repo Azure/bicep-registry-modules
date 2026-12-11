@@ -1093,6 +1093,7 @@ function Get-HciEnvironmentReadiness {
         ExternalImage          = $Context.ExternalImage
         OwnedResourceIds       = @($Context.GroupIds.control) + $Context.OwnedGroupIds
         Foundation             = $null
+        ExtensionVersions      = @()
     }
     if ($ImageOnly) { return $result }
     if ($registry.tags['avm-foundation-state'] -cnotin @('Provisioned', 'Ready')) {
@@ -1141,6 +1142,12 @@ function Get-HciEnvironmentReadiness {
         }
         $extension = Get-HciArmResource -ResourceId $extensionId -ApiVersion '2023-05-01'
         if ($extension.properties.provisioningState -cne 'Succeeded') { throw 'A custom-location extension is not ready.' }
+        $result.ExtensionVersions += [ordered] @{
+            extensionType = [string] $extension.properties.extensionType
+            requestedVersion = [string] $extension.properties.version
+            currentVersion = [string] $extension.properties.currentVersion
+            provisioningState = [string] $extension.properties.provisioningState
+        }
     }
     $network = Get-HciArmResource -ResourceId $expected.logicalNetworkResourceId -ApiVersion '2024-01-01'
     if ($network.properties.provisioningState -cne 'Succeeded' -or $network.extendedLocation.name -ine $expected.customLocationResourceId -or
@@ -1300,7 +1307,7 @@ function Get-HciCatalogRefreshSnapshot {
     } catch {
         if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
     }
-    return @{ Catalog = $catalog; Store = $store; Receipt = $receipt }
+    return @{ Catalog = $catalog; Store = $store; Receipt = $receipt; ExtensionVersions = $readiness.ExtensionVersions }
 }
 
 function Get-HciCatalogRefreshSnapshotDiagnostic {
@@ -1341,6 +1348,7 @@ function Get-HciCatalogRefreshSnapshotDiagnostic {
         CatalogState = [string] $Snapshot.Catalog.properties.provisioningState
         CatalogModifiedAtUtc = $null -ne $catalogTime ? $catalogTime.ToString('o') : $null
         CatalogErrors = $errors
+        ExtensionVersions = @($Snapshot.ExtensionVersions)
         ReceiptState = $receiptState
         ReceiptETag = $Snapshot.Receipt ? $Snapshot.Receipt.ETag : $null
         ReceiptModifiedAtUtc = $null -ne $pendingTime ? $pendingTime.ToString('o') : $null
