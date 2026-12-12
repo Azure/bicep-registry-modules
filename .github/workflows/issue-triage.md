@@ -329,6 +329,14 @@ If `state` is `closed`, the issue was closed before you started, usually by a me
 - Complete the full analysis anyway. Set the issue type, add labels, and post the triage comment as usual.
 - In the comment, report the existing closure as a fact, not as your action. For example: "**Closure:** Already closed by `@login` on 2026-12-04 as completed; no closure action taken." Do not @mention the login.
 - If your evidence disagrees with the closure, say so. Examples are an unreleased fix, or a fix that does not cover the reported behavior. Leave reopening to a human.
+- Leave `/tmp/gh-aw/agent/planned-close.txt` empty (see Step 6).
+- **A duplicate you find is a finding, not a closure.** Write it as "Duplicate of #N" with a few words of reason. Never write "closing" anywhere in the visible part, including the Labels applied bullet. Never include the duplicate reopen note (`> **Note:** If you believe this issue was incorrectly closed as a duplicate…`); that note belongs only to a closure this run performs. If you add `Type: Duplicate :palms_up_together:`, justify it as "duplicate of #N".
+- Include the **Closure** bullet in every case, such as:
+
+  ```
+  - **Duplicate check:** Duplicate of #2519, which reports the same `targetScope` error.
+  - **Closure:** Already closed by `@login` on 2026-12-04 as duplicate; no closure action taken.
+  ```
 
 If `loaded` is `false`, treat the state as unknown and do not emit `close-issue` in this run.
 
@@ -445,9 +453,11 @@ The repository's **labels** are a richer taxonomy than the issue types, and they
 
 Choose the single best fit from the issue's primary intent. Do not create or use any other issue type.
 
+**The `Type:` label settles the issue type in these cases.** Whenever you add `Type: CI :rocket:`, or the issue already carries it, the issue type is **Task**. This holds even when the CI problem is a malfunction, such as a failing pipeline or a broken release workflow. The same applies to `Type: Documentation :page_facing_up:` and `Type: Question/Feedback :raising_hand:`: the type is **Task**. `Type: Security Bug :lock:` stays **Bug**.
+
 **Always emit `set-issue-type` with your chosen type.** There is no "already correct, skip it" case to judge: applying the type an issue already has is a harmless no-op, and re-applying it costs nothing. Emitting unconditionally is what makes this reliable. **This holds when `issue-type.txt` already matches your choice, and when the issue is already closed.** A trial run skipped the call because the type already read `Bug`, then reported "Set to `Bug`" in its comment. That comment described an action the run never took.
 
-Do not decide this from the `Type: …` **labels** or from the **`### Issue Type?`** field in the issue body. Neither is the native issue type — the labels are a separate system, and the body field is free text the reporter chose. An issue can carry `Type: Bug :bug:` and a body saying `Bug` while its native type is unset, which is the normal state of any issue triaged before issue types existed.
+Do not judge the current native type from the `Type: …` **labels** or from the **`### Issue Type?`** field in the issue body. Neither is the native issue type — the labels are a separate system, and the body field is free text the reporter chose. An issue can carry `Type: Bug :bug:` and a body saying `Bug` while its native type is unset, which is the normal state of any issue triaged before issue types existed.
 
 `/tmp/gh-aw/agent/issue-type.txt` holds the issue's current native type — one line, either `Bug`, `Feature`, `Task`, `NONE`, or `UNKNOWN`. It exists because your issue-reading tool does not return the type at all. It is context, not a gate: read it only if you intend to mention the previous value, and if you do, quote it exactly as the file reads. Never describe a type as already set unless that file literally says so.
 
@@ -688,7 +698,7 @@ When the fix is confirmed and its computed status is **`awaiting_release`**, do 
 - In the triage comment, name the fixing PR, state that the fix is on the default branch, and name `latest_tag` as the most recent published version that does **not** contain it.
 - Do not ask a maintainer to cut a release in the comment. The label is the signal AVM already uses for this; a second request in prose is noise.
 
-Before closing a released fix, post the Step 6 triage comment identifying the PR and the proven `release_tag`, and recommend that version. Then use `close-issue` with `state_reason: completed`. Do not set `duplicate_of` on a fix-confirmed closure. Release-proof requirements affect only fixed-as-completed decisions, never the separate duplicate-confidence rules.
+Before closing a released fix, write `completed` to `/tmp/gh-aw/agent/planned-close.txt`, then post the Step 6 triage comment identifying the PR and the proven `release_tag`, and recommend that version. Then use `close-issue` with `state_reason: completed`. Do not set `duplicate_of` on a fix-confirmed closure. Release-proof requirements affect only fixed-as-completed decisions, never the separate duplicate-confidence rules.
 
 **The `close-issue` body is posted as its own comment, directly beneath your triage comment, and it is what the reporter reads as the reason their issue closed.** Give it two sentences and nothing more: what fixed the issue and in which published version, then the reopen invitation.
 
@@ -774,7 +784,7 @@ If the issue has already been triaged, do not skip analysis. Publish the current
 The bullet points should include:
 
 - **Module:** Only when it changes what a reader should do. Examples: the content concerns a different module than the **Module Name** field (name both, and say a maintainer should re-route it), the reported version is older than `published.latest_version`, or the fix must also reach a pattern module through a pin bump. Otherwise omit this bullet; the rendered module-scope line in the accordion already records the module.
-- **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes". A match kept open by a closure veto is reported here as a possible duplicate, with the veto named. This bullet is always present. If nothing came back related, it is one sentence, such as "No duplicates found." Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
+- **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes" or "All candidates below describe different problems in the same module". A match kept open by a closure veto is reported here as a possible duplicate, with the veto named. This bullet is always present. If nothing came back related, it is one sentence, such as "No duplicates found." Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
 - **Issue type:** Name the type you set, in one short line — you set one on every run, so this is never "no change needed". Mention a previous value only if `/tmp/gh-aw/agent/issue-type.txt` literally contains it; a run that reported "already set to `Bug`" while that file read `NONE` is the defect this wording exists to prevent.
 - **Labels applied:** List only the labels you **added** in this run, with a brief justification for each (e.g., "Applied `Type: Bug :bug:` — issue reports a failed deployment"). **Do NOT list or re-justify labels that were already on the issue.** If you added no new labels, say so in a single short line (do not enumerate the existing labels).
 - **No labels applied:** If no labels could be confidently determined, state this.
@@ -803,7 +813,7 @@ The bullet points should include:
 - **PR linked:** If you appended `Fixes #<issue-number>` to a confirmed-fix PR, identify the PR and state that it is now linked. Do not claim an ambiguous candidate was linked.
 - **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix; if you judged one irrelevant, say so and why, rather than leaving it unmentioned.
 - **PR-evidence and screening status:** This line is rendered for you, and it belongs **inside the collapsed accordion**, not in the visible bullets — it is machine evidence for auditing a run, not a finding a maintainer needs to read. Handling rules are under the accordion bullet below.
-- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release that carries the fix, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`.
+- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release that carries the fix, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
 - **Awaiting release:** Only when the fixing PR's computed status is `awaiting_release`, name that PR, state that it is on the default branch, name `latest_tag`, and explain that the issue stays open until a published module version carries the fix.
 - **Release unknown:** When release membership cannot be verified, name the PR and computed reason, or explain that its entry is missing. Leave the issue open without calling it fixed or awaiting release.
 - **Human reopen override:** If this workflow previously closed the issue and a person later reopened it, state that the issue will remain open for human review even if the agent found a duplicate or an existing fix.
@@ -859,6 +869,9 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
 
 1. **Finish Steps 1–5.**
 2. **Write the full comment to `/tmp/gh-aw/agent/triage-comment.md`** with your file-creation tool, or a quoted heredoc (`cat > /tmp/gh-aw/agent/triage-comment.md <<'EOF'`). The file must contain real line breaks, not `\n` escape sequences. Also write every issue number you judged **not related** in Step 2 to `/tmp/gh-aw/agent/not-related.txt`, one number per line, digits only. Include `.must_compare` numbers and any candidate you found yourself. Leave the file empty when there are none. Never write a duplicate match that a closure veto kept open; it is a possible duplicate, not unrelated.
+
+   Then write your closure decision to `/tmp/gh-aw/agent/planned-close.txt`: `duplicate` or `completed` when you will emit `close-issue` with that `state_reason`, or nothing at all when you will not. Write it on every run. It must be empty when `issue-state.json` shows the issue is not `open`, or when any closure veto applies.
+
 3. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
 4. **Emit `set-issue-type`.**
 5. **Check and post the comment with this one block.** It checks the visible part, everything before the `<details>` line, and posts the comment from the file only when the checks pass. Never post the comment any other way.
@@ -868,6 +881,9 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    v=/tmp/gh-aw/agent/triage-visible.md
    dup=/tmp/gh-aw/agent/triage-duplicate-bullet.md
    c=/tmp/gh-aw/agent/check-pass-count
+   state=$(jq -r '.state // "unknown"' /tmp/gh-aw/agent/issue-state.json 2>/dev/null); state=${state:-unknown}
+   close=$(tr -d '[:space:]' < /tmp/gh-aw/agent/planned-close.txt 2>/dev/null)
+   note='> **Note:** If you believe this issue was incorrectly closed'
    pass=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$pass" > "$c"
    sed '/^<details>/,$d' "$f" > "$v"
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*(Duplicate|Possible duplicate)/) } p' "$v" > "$dup"
@@ -878,8 +894,16 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      grep -nwE 'CONTRIBUTOR|MEMBER|COLLABORATOR' "$v"
      grep -nF '\n' "$f"
      grep -qE '^- \*\*(Duplicate|Possible duplicate)' "$v" || echo "missing: Duplicate check bullet"
-     grep -inE 'not related|unrelated|different (root )?causes?' "$dup"
+     grep -inE 'not related|unrelated|different (root )?(causes?|problems?|issues?|bugs?|requests?)|none (of them|share|match)|all (other )?(candidates|issues|others)' "$dup"
      grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt 2>/dev/null | while read -r n; do grep -nE "#$n([^0-9]|$)" "$v"; done
+     case "$close" in ''|duplicate|completed) ;; *) echo "planned-close.txt must hold duplicate, completed, or nothing: $close" ;; esac
+     if [ "$state" != open ] || [ -z "$close" ]; then
+       [ -n "$close" ] && echo "issue state is $state: planned-close.txt must be empty"
+       grep -inw 'closing' "$v" | grep -vi 'closing keyword'
+       grep -nF "$note" "$v"
+     elif [ "$close" = duplicate ]; then
+       grep -qF "$note" "$v" || echo "missing: reopen note for a duplicate closure"
+     fi
    )
    echo "pass $pass of 3; $chars visible characters"
    [ -n "$problems" ] && printf '%s\n' "$problems"
@@ -898,15 +922,18 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - A line matched by the wording checks: rewrite it using the **Plain wording** table. The `CONTRIBUTOR` check is case-sensitive, so the Azure role name `Contributor` does not trigger it.
    - A `\n` line: replace the escape sequence with a real line break, unless it sits inside a code block on purpose.
    - `missing: Duplicate check bullet`: add it. It is always present, even when it only says "No duplicates found."
-   - A line that says "not related" or names a number from `not-related.txt`: delete it from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate or a vetoed duplicate, rewrite it to say what it shares with this issue, and remove its number from `not-related.txt`.
+   - A line that says "not related" or names a number from `not-related.txt`: delete it from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate or a vetoed duplicate, rewrite it to say what it shares with this issue, and remove its number from `not-related.txt`. The same applies to a line that summarizes the candidates, such as "different problems", "none of them match", or "all candidates": delete the summary and keep only candidates a maintainer would act on.
+   - A line with "closing", or the duplicate reopen note, on a run with no planned closure: this run closes nothing. Report a duplicate as "Duplicate of #N", report an existing closure in the **Closure** bullet as Step 1 — **Issue Already Closed** describes, and delete the reopen note. Rephrase any other "closing", such as a PR "closing #N" for another issue, with words like "which addressed #N". If you do intend to close, the issue is `open`, and no veto applies, write the reason to `planned-close.txt` instead.
+   - `planned-close.txt must be empty`: the issue is not `open`, so this run never closes it. Empty the file and apply the line above.
+   - `missing: reopen note`: add the `> **Note:**` blockquote from the **Duplicate Closure Flow**.
 
    The block counts its own runs. It posts on the first run where nothing is flagged, and on the third run whatever is still flagged, so it never posts twice and never loops. Never pass the comment through the native `add_comment` function or an inline JSON string. Both routes have posted the body with literal `\n` text instead of line breaks, as one unreadable line.
 
-6. **Then emit any `close-issue` or `update-pull-request` call.**
+6. **Then emit any `close-issue` or `update-pull-request` call.** Emit `close-issue` only when `planned-close.txt` names a closure, and use that value as its `state_reason`.
 
 ### Duplicate Closure Flow
 
-When you are **highly confident** an issue is a confirmed duplicate of another (the **same underlying problem / root cause** — see Step 2's _Confirmed duplicate_ tier) and none of the Step 2 closure vetoes applies, follow this exact sequence:
+When you are **highly confident** an issue is a confirmed duplicate of another (the **same underlying problem / root cause** — see Step 2's _Confirmed duplicate_ tier), the issue is `open` per `issue-state.json`, and none of the Step 2 closure vetoes applies, write `duplicate` to `/tmp/gh-aw/agent/planned-close.txt` and follow this exact sequence:
 
 1. **First**, post your triage comment using `add-comment`. The comment MUST include a note advising the issue creator to reopen if the closure was incorrect:
 
