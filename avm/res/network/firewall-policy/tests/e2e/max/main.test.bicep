@@ -59,19 +59,19 @@ module testDeployment '../../../main.bicep' = [
           priority: 5000
           ruleCollections: [
             {
-              action: {
-                type: 'Allow'
-              }
               name: 'collection002'
+              action: 'Allow'
               priority: 5555
-              ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
               rules: [
                 {
+                  kind: 'NetworkRule'
+                  name: 'rule002'
+                  sourceAddresses: [
+                    '*'
+                  ]
                   destinationAddresses: [
                     '*'
                   ]
-                  destinationFqdns: []
-                  destinationIpGroups: []
                   destinationPorts: [
                     '80'
                   ]
@@ -79,12 +79,6 @@ module testDeployment '../../../main.bicep' = [
                     'TCP'
                     'UDP'
                   ]
-                  name: 'rule002'
-                  ruleType: 'NetworkRule'
-                  sourceAddresses: [
-                    '*'
-                  ]
-                  sourceIpGroups: []
                 }
               ]
             }

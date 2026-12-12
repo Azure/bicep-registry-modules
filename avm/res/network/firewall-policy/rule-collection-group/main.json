@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "14679392055594966936"
+      "templateHash": "3357049079818777240"
     },
     "name": "Firewall Policy Rule Collection Groups",
     "description": "This module deploys a Firewall Policy Rule Collection Group."
@@ -54,7 +54,7 @@
       },
       "metadata": {
         "__bicep_export!": true,
-        "description": "A rule collection in the simplified format. The module derives the rule collection type from the action, numbers the priority when it is left out and fills in the rule defaults."
+        "description": "A rule collection. The module derives the rule collection type from the action, numbers the priority when it is left out and fills in the rule defaults."
       }
     },
     "ruleType": {
@@ -75,7 +75,7 @@
       },
       "metadata": {
         "__bicep_export!": true,
-        "description": "A rule in the simplified format."
+        "description": "A rule."
       }
     },
     "applicationRuleType": {
@@ -195,7 +195,7 @@
       },
       "metadata": {
         "__bicep_export!": true,
-        "description": "An application rule in the simplified format."
+        "description": "An application rule."
       }
     },
     "networkRuleType": {
@@ -289,7 +289,7 @@
       },
       "metadata": {
         "__bicep_export!": true,
-        "description": "A network rule in the simplified format."
+        "description": "A network rule."
       }
     },
     "natRuleType": {
@@ -381,7 +381,7 @@
       },
       "metadata": {
         "__bicep_export!": true,
-        "description": "A NAT (DNAT) rule in the simplified format."
+        "description": "A NAT (DNAT) rule."
       }
     },
     "applicationProtocolType": {
@@ -468,9 +468,12 @@
     },
     "ruleCollections": {
       "type": "array",
+      "items": {
+        "$ref": "#/definitions/ruleCollectionType"
+      },
       "nullable": true,
       "metadata": {
-        "description": "Optional. Group of Firewall Policy rule collections. Each rule collection can be given in the resource provider format (with `ruleCollectionType`) or in the simplified format described by the exported `ruleCollectionType` (with `action` as a string and rules with `kind`). The simplified format derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. Both formats can be mixed."
+        "description": "Optional. Rule collections of the group. The module derives the rule collection type from the action, numbers the priorities when they are left out and fills in the rule defaults."
       }
     },
     "enableTelemetry": {
@@ -486,7 +489,15 @@
       {
         "name": "formattedRuleCollections",
         "count": "[length(coalesce(parameters('ruleCollections'), createArray()))]",
-        "input": "[if(contains(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'ruleCollectionType'), coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], createObject('name', coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].name, 'priority', coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'priority'), add(100, copyIndex('formattedRuleCollections'))), 'ruleCollectionType', if(equals(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action, 'DNAT'), 'FirewallPolicyNatRuleCollection', 'FirewallPolicyFilterRuleCollection'), 'action', createObject('type', coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action), 'rules', map(coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'rules'), createArray()), lambda('rule', if(contains(lambdaVariables('rule'), 'kind'), createObject('name', lambdaVariables('rule').name, 'ruleType', lambdaVariables('rule').kind, 'sourceAddresses', if(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), 'sourceIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()), 'destinationAddresses', if(and(and(and(and(and(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), 'fqdnTags', coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()), 'targetFqdns', coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()), 'targetUrls', coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()), 'webCategories', coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()), 'destinationIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()), 'destinationFqdns', coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()), 'destinationPorts', coalesce(tryGet(lambdaVariables('rule'), 'destinationPorts'), if(equals(lambdaVariables('rule').kind, 'NetworkRule'), createArray('*'), createArray())), 'protocols', tryGet(lambdaVariables('rule'), 'protocols'), 'ipProtocols', coalesce(tryGet(lambdaVariables('rule'), 'ipProtocols'), if(not(equals(lambdaVariables('rule').kind, 'ApplicationRule')), createArray('Any'), createArray())), 'httpHeadersToInsert', coalesce(tryGet(lambdaVariables('rule'), 'httpHeaders'), createArray()), 'terminateTLS', coalesce(tryGet(lambdaVariables('rule'), 'terminateTLS'), if(equals(lambdaVariables('rule').kind, 'ApplicationRule'), false(), null())), 'translatedAddress', tryGet(lambdaVariables('rule'), 'translatedAddress'), 'translatedFqdn', tryGet(lambdaVariables('rule'), 'translatedFqdn'), 'translatedPort', tryGet(lambdaVariables('rule'), 'translatedPort')), lambdaVariables('rule'))))))]"
+        "input": {
+          "name": "[coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].name]",
+          "priority": "[coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'priority'), add(100, copyIndex('formattedRuleCollections')))]",
+          "ruleCollectionType": "[if(equals(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action, 'DNAT'), 'FirewallPolicyNatRuleCollection', 'FirewallPolicyFilterRuleCollection')]",
+          "action": {
+            "type": "[coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')].action]"
+          },
+          "rules": "[map(coalesce(tryGet(coalesce(parameters('ruleCollections'), createArray())[copyIndex('formattedRuleCollections')], 'rules'), createArray()), lambda('rule', createObject('name', lambdaVariables('rule').name, 'ruleType', lambdaVariables('rule').kind, 'sourceAddresses', if(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'sourceAddresses'), createArray())), 'sourceIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'sourceIpGroups'), createArray()), 'destinationAddresses', if(and(and(and(and(and(and(empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), empty(coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()))), empty(coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()))), createArray('*'), coalesce(tryGet(lambdaVariables('rule'), 'destinationAddresses'), createArray())), 'fqdnTags', coalesce(tryGet(lambdaVariables('rule'), 'fqdnTags'), createArray()), 'targetFqdns', coalesce(tryGet(lambdaVariables('rule'), 'targetFqdns'), createArray()), 'targetUrls', coalesce(tryGet(lambdaVariables('rule'), 'targetUrls'), createArray()), 'webCategories', coalesce(tryGet(lambdaVariables('rule'), 'webCategories'), createArray()), 'destinationIpGroups', coalesce(tryGet(lambdaVariables('rule'), 'destinationIpGroups'), createArray()), 'destinationFqdns', coalesce(tryGet(lambdaVariables('rule'), 'destinationFqdns'), createArray()), 'destinationPorts', coalesce(tryGet(lambdaVariables('rule'), 'destinationPorts'), if(equals(lambdaVariables('rule').kind, 'NetworkRule'), createArray('*'), createArray())), 'protocols', tryGet(lambdaVariables('rule'), 'protocols'), 'ipProtocols', coalesce(tryGet(lambdaVariables('rule'), 'ipProtocols'), if(not(equals(lambdaVariables('rule').kind, 'ApplicationRule')), createArray('Any'), createArray())), 'httpHeadersToInsert', coalesce(tryGet(lambdaVariables('rule'), 'httpHeaders'), createArray()), 'terminateTLS', coalesce(tryGet(lambdaVariables('rule'), 'terminateTLS'), if(equals(lambdaVariables('rule').kind, 'ApplicationRule'), false(), null())), 'translatedAddress', tryGet(lambdaVariables('rule'), 'translatedAddress'), 'translatedFqdn', tryGet(lambdaVariables('rule'), 'translatedFqdn'), 'translatedPort', tryGet(lambdaVariables('rule'), 'translatedPort'))))]"
+        }
       }
     ],
     "$fxv#0": "46d3xbcp.res.a39a871",

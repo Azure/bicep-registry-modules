@@ -242,19 +242,14 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
         priority: 5000
         ruleCollections: [
           {
-            action: {
-              type: 'Allow'
-            }
+            action: 'Allow'
             name: 'collection002'
             priority: 5555
-            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
             rules: [
               {
                 destinationAddresses: [
                   '*'
                 ]
-                destinationFqdns: []
-                destinationIpGroups: []
                 destinationPorts: [
                   '80'
                 ]
@@ -262,12 +257,11 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
                   'TCP'
                   'UDP'
                 ]
+                kind: 'NetworkRule'
                 name: 'rule002'
-                ruleType: 'NetworkRule'
                 sourceAddresses: [
                   '*'
                 ]
-                sourceIpGroups: []
               }
             ]
           }
@@ -363,19 +357,14 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
           "priority": 5000,
           "ruleCollections": [
             {
-              "action": {
-                "type": "Allow"
-              },
+              "action": "Allow",
               "name": "collection002",
               "priority": 5555,
-              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
               "rules": [
                 {
                   "destinationAddresses": [
                     "*"
                   ],
-                  "destinationFqdns": [],
-                  "destinationIpGroups": [],
                   "destinationPorts": [
                     "80"
                   ],
@@ -383,12 +372,11 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
                     "TCP",
                     "UDP"
                   ],
+                  "kind": "NetworkRule",
                   "name": "rule002",
-                  "ruleType": "NetworkRule",
                   "sourceAddresses": [
                     "*"
-                  ],
-                  "sourceIpGroups": []
+                  ]
                 }
               ]
             }
@@ -474,19 +462,14 @@ param ruleCollectionGroups = [
     priority: 5000
     ruleCollections: [
       {
-        action: {
-          type: 'Allow'
-        }
+        action: 'Allow'
         name: 'collection002'
         priority: 5555
-        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
         rules: [
           {
             destinationAddresses: [
               '*'
             ]
-            destinationFqdns: []
-            destinationIpGroups: []
             destinationPorts: [
               '80'
             ]
@@ -494,12 +477,11 @@ param ruleCollectionGroups = [
               'TCP'
               'UDP'
             ]
+            kind: 'NetworkRule'
             name: 'rule002'
-            ruleType: 'NetworkRule'
             sourceAddresses: [
               '*'
             ]
-            sourceIpGroups: []
           }
         ]
       }
@@ -596,7 +578,7 @@ param tier = 'Standard'
 
 ### Example 5: _Using the simplified rule format_
 
-This instance deploys the module with rule collection groups in the simplified format: the rule collection type follows from the action, priorities are numbered and the rules get their defaults. A rule collection in the resource provider format is mixed in.
+This instance deploys the module with rule collection groups in the simplified format: the rule collection type follows from the action, priorities are numbered and the rules get their defaults.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/simplified-rules]
 
@@ -721,28 +703,19 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
             ]
           }
           {
-            action: {
-              type: 'Deny'
-            }
+            action: 'Deny'
             name: 'deny-smb'
             priority: 3000
-            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
             rules: [
               {
-                destinationAddresses: [
-                  '*'
-                ]
                 destinationPorts: [
                   '445'
                 ]
                 ipProtocols: [
                   'TCP'
                 ]
+                kind: 'NetworkRule'
                 name: 'smb'
-                ruleType: 'NetworkRule'
-                sourceAddresses: [
-                  '*'
-                ]
               }
             ]
           }
@@ -895,28 +868,19 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
               ]
             },
             {
-              "action": {
-                "type": "Deny"
-              },
+              "action": "Deny",
               "name": "deny-smb",
               "priority": 3000,
-              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
               "rules": [
                 {
-                  "destinationAddresses": [
-                    "*"
-                  ],
                   "destinationPorts": [
                     "445"
                   ],
                   "ipProtocols": [
                     "TCP"
                   ],
-                  "name": "smb",
-                  "ruleType": "NetworkRule",
-                  "sourceAddresses": [
-                    "*"
-                  ]
+                  "kind": "NetworkRule",
+                  "name": "smb"
                 }
               ]
             },
@@ -1065,28 +1029,19 @@ param ruleCollectionGroups = [
         ]
       }
       {
-        action: {
-          type: 'Deny'
-        }
+        action: 'Deny'
         name: 'deny-smb'
         priority: 3000
-        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
         rules: [
           {
-            destinationAddresses: [
-              '*'
-            ]
             destinationPorts: [
               '445'
             ]
             ipProtocols: [
               'TCP'
             ]
+            kind: 'NetworkRule'
             name: 'smb'
-            ruleType: 'NetworkRule'
-            sourceAddresses: [
-              '*'
-            ]
           }
         ]
       }
@@ -1134,19 +1089,14 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
         priority: 5000
         ruleCollections: [
           {
-            action: {
-              type: 'Allow'
-            }
+            action: 'Allow'
             name: 'collection002'
             priority: 5555
-            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
             rules: [
               {
                 destinationAddresses: [
                   '*'
                 ]
-                destinationFqdns: []
-                destinationIpGroups: []
                 destinationPorts: [
                   '80'
                 ]
@@ -1154,12 +1104,11 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
                   'TCP'
                   'UDP'
                 ]
+                kind: 'NetworkRule'
                 name: 'rule002'
-                ruleType: 'NetworkRule'
                 sourceAddresses: [
                   '*'
                 ]
-                sourceIpGroups: []
               }
             ]
           }
@@ -1206,19 +1155,14 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
           "priority": 5000,
           "ruleCollections": [
             {
-              "action": {
-                "type": "Allow"
-              },
+              "action": "Allow",
               "name": "collection002",
               "priority": 5555,
-              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
               "rules": [
                 {
                   "destinationAddresses": [
                     "*"
                   ],
-                  "destinationFqdns": [],
-                  "destinationIpGroups": [],
                   "destinationPorts": [
                     "80"
                   ],
@@ -1226,12 +1170,11 @@ module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
                     "TCP",
                     "UDP"
                   ],
+                  "kind": "NetworkRule",
                   "name": "rule002",
-                  "ruleType": "NetworkRule",
                   "sourceAddresses": [
                     "*"
-                  ],
-                  "sourceIpGroups": []
+                  ]
                 }
               ]
             }
@@ -1278,19 +1221,14 @@ param ruleCollectionGroups = [
     priority: 5000
     ruleCollections: [
       {
-        action: {
-          type: 'Allow'
-        }
+        action: 'Allow'
         name: 'collection002'
         priority: 5555
-        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
         rules: [
           {
             destinationAddresses: [
               '*'
             ]
-            destinationFqdns: []
-            destinationIpGroups: []
             destinationPorts: [
               '80'
             ]
@@ -1298,12 +1236,11 @@ param ruleCollectionGroups = [
               'TCP'
               'UDP'
             ]
+            kind: 'NetworkRule'
             name: 'rule002'
-            ruleType: 'NetworkRule'
             sourceAddresses: [
               '*'
             ]
-            sourceIpGroups: []
           }
         ]
       }
@@ -1353,7 +1290,7 @@ param threatIntelMode = 'Deny'
 | [`managedIdentities`](#parameter-managedidentities) | object | The managed identity definition for this resource. |
 | [`retentionDays`](#parameter-retentiondays) | int | Number of days the insights should be enabled on the policy. |
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
-| [`ruleCollectionGroups`](#parameter-rulecollectiongroups) | array | Rule collection groups. Their rule collections can be given in the resource provider format or in the simplified format described by the exported `ruleCollectionGroupType`, which derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. |
+| [`ruleCollectionGroups`](#parameter-rulecollectiongroups) | array | Rule collection groups. The module derives the rule collection type from the action, numbers the rule collection priorities when they are left out and fills in the rule defaults. |
 | [`servers`](#parameter-servers) | array | List of Custom DNS Servers. |
 | [`snat`](#parameter-snat) | object | The private IP addresses/IP ranges to which traffic will not be SNAT. |
 | [`tags`](#parameter-tags) | object | Tags of the Firewall policy resource. |
@@ -1887,7 +1824,485 @@ The principal type of the assigned principal ID.
 
 ### Parameter: `ruleCollectionGroups`
 
-Rule collection groups. Their rule collections can be given in the resource provider format or in the simplified format described by the exported `ruleCollectionGroupType`, which derives the rule collection type from the action, numbers the priorities and fills in the rule defaults.
+Rule collection groups. The module derives the rule collection type from the action, numbers the rule collection priorities when they are left out and fills in the rule defaults.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-rulecollectiongroupsname) | string | Name of the rule collection group. |
+| [`priority`](#parameter-rulecollectiongroupspriority) | int | Priority of the rule collection group, lower is processed earlier. |
+| [`ruleCollections`](#parameter-rulecollectiongroupsrulecollections) | array | Rule collections of the group. |
+
+### Parameter: `ruleCollectionGroups.name`
+
+Name of the rule collection group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.priority`
+
+Priority of the rule collection group, lower is processed earlier.
+
+- Required: Yes
+- Type: int
+- MinValue: 100
+- MaxValue: 65000
+
+### Parameter: `ruleCollectionGroups.ruleCollections`
+
+Rule collections of the group.
+
+- Required: Yes
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`action`](#parameter-rulecollectiongroupsrulecollectionsaction) | string | Action of the rule collection. `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection. |
+| [`name`](#parameter-rulecollectiongroupsrulecollectionsname) | string | Name of the rule collection. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`priority`](#parameter-rulecollectiongroupsrulecollectionspriority) | int | Priority of the rule collection, lower is processed earlier. Defaults to 100 plus the position of the rule collection in the group. |
+| [`rules`](#parameter-rulecollectiongroupsrulecollectionsrules) | array | Rules of the rule collection. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.action`
+
+Action of the rule collection. `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Allow'
+    'Deny'
+    'DNAT'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.name`
+
+Name of the rule collection.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.priority`
+
+Priority of the rule collection, lower is processed earlier. Defaults to 100 plus the position of the rule collection in the group.
+
+- Required: No
+- Type: int
+- MinValue: 100
+- MaxValue: 65000
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules`
+
+Rules of the rule collection.
+
+- Required: No
+- Type: array
+- Discriminator: `kind`
+
+<h4>The available variants are:</h4>
+
+| Variant | Description |
+| :-- | :-- |
+| [`ApplicationRule`](#variant-rulecollectiongroupsrulecollectionsruleskind-applicationrule) | An application rule. |
+| [`NetworkRule`](#variant-rulecollectiongroupsrulecollectionsruleskind-networkrule) | A network rule. |
+| [`NatRule`](#variant-rulecollectiongroupsrulecollectionsruleskind-natrule) | A NAT (DNAT) rule. |
+
+### Variant: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule`
+An application rule.
+
+To use this variant, set the property `kind` to `ApplicationRule`.
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`kind`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulekind) | string | Kind of the rule. |
+| [`name`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulename) | string | Name of the rule. |
+| [`protocols`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruleprotocols) | array | Application protocols and ports. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`destinationAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruledestinationaddresses) | array | Destination IP addresses or service tags. Defaults to `*` when no other destination is given. |
+| [`fqdnTags`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulefqdntags) | array | FQDN tags. |
+| [`httpHeaders`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulehttpheaders) | array | HTTP headers to insert. |
+| [`sourceAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulesourceaddresses) | array | Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either. |
+| [`sourceIpGroups`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulesourceipgroups) | array | Resource IDs of the source IP groups. |
+| [`targetFqdns`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruletargetfqdns) | array | Destination FQDNs. |
+| [`targetUrls`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruletargeturls) | array | Destination URLs. Requires the Premium tier. |
+| [`terminateTLS`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruleterminatetls) | bool | Terminate TLS connections for this rule. Requires the Premium tier. Defaults to `false`. |
+| [`webCategories`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulewebcategories) | array | Web categories. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.kind`
+
+Kind of the rule.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'ApplicationRule'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.name`
+
+Name of the rule.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.protocols`
+
+Application protocols and ports.
+
+- Required: Yes
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`port`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruleprotocolsport) | int | Port number. |
+| [`protocolType`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationruleprotocolsprotocoltype) | string | Protocol type. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.protocols.port`
+
+Port number.
+
+- Required: Yes
+- Type: int
+- MinValue: 1
+- MaxValue: 64000
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.protocols.protocolType`
+
+Protocol type.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Http'
+    'Https'
+    'Mssql'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.destinationAddresses`
+
+Destination IP addresses or service tags. Defaults to `*` when no other destination is given.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.fqdnTags`
+
+FQDN tags.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.httpHeaders`
+
+HTTP headers to insert.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`headerName`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulehttpheadersheadername) | string | Name of the header. |
+| [`headerValue`](#parameter-rulecollectiongroupsrulecollectionsruleskind-applicationrulehttpheadersheadervalue) | string | Value of the header. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.httpHeaders.headerName`
+
+Name of the header.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.httpHeaders.headerValue`
+
+Value of the header.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.sourceAddresses`
+
+Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.sourceIpGroups`
+
+Resource IDs of the source IP groups.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.targetFqdns`
+
+Destination FQDNs.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.targetUrls`
+
+Destination URLs. Requires the Premium tier.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.terminateTLS`
+
+Terminate TLS connections for this rule. Requires the Premium tier. Defaults to `false`.
+
+- Required: No
+- Type: bool
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-ApplicationRule.webCategories`
+
+Web categories.
+
+- Required: No
+- Type: array
+
+### Variant: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule`
+A network rule.
+
+To use this variant, set the property `kind` to `NetworkRule`.
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`kind`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkrulekind) | string | Kind of the rule. |
+| [`name`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkrulename) | string | Name of the rule. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`destinationAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkruledestinationaddresses) | array | Destination IP addresses or service tags. Defaults to `*` when no other destination is given. |
+| [`destinationFqdns`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkruledestinationfqdns) | array | Destination FQDNs. Requires DNS proxy. |
+| [`destinationIpGroups`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkruledestinationipgroups) | array | Resource IDs of the destination IP groups. |
+| [`destinationPorts`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkruledestinationports) | array | Destination ports or port ranges. Defaults to `*`. |
+| [`ipProtocols`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkruleipprotocols) | array | Network protocols. Defaults to `Any`. |
+| [`sourceAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkrulesourceaddresses) | array | Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either. |
+| [`sourceIpGroups`](#parameter-rulecollectiongroupsrulecollectionsruleskind-networkrulesourceipgroups) | array | Resource IDs of the source IP groups. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.kind`
+
+Kind of the rule.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'NetworkRule'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.name`
+
+Name of the rule.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.destinationAddresses`
+
+Destination IP addresses or service tags. Defaults to `*` when no other destination is given.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.destinationFqdns`
+
+Destination FQDNs. Requires DNS proxy.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.destinationIpGroups`
+
+Resource IDs of the destination IP groups.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.destinationPorts`
+
+Destination ports or port ranges. Defaults to `*`.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.ipProtocols`
+
+Network protocols. Defaults to `Any`.
+
+- Required: No
+- Type: array
+- Allowed:
+  ```Bicep
+  [
+    'Any'
+    'ICMP'
+    'TCP'
+    'UDP'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.sourceAddresses`
+
+Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NetworkRule.sourceIpGroups`
+
+Resource IDs of the source IP groups.
+
+- Required: No
+- Type: array
+
+### Variant: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule`
+A NAT (DNAT) rule.
+
+To use this variant, set the property `kind` to `NatRule`.
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`destinationAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruledestinationaddresses) | array | Destination IP addresses, the public IP addresses of the firewall. |
+| [`destinationPorts`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruledestinationports) | array | Destination ports. |
+| [`kind`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natrulekind) | string | Kind of the rule. |
+| [`name`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natrulename) | string | Name of the rule. |
+| [`translatedPort`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruletranslatedport) | string | The translated port. |
+
+**Conditional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`translatedAddress`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruletranslatedaddress) | string | The translated address. Required if `translatedFqdn` is not set. |
+| [`translatedFqdn`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruletranslatedfqdn) | string | The translated FQDN. Required if `translatedAddress` is not set. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ipProtocols`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natruleipprotocols) | array | Network protocols. Defaults to `Any`. |
+| [`sourceAddresses`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natrulesourceaddresses) | array | Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either. |
+| [`sourceIpGroups`](#parameter-rulecollectiongroupsrulecollectionsruleskind-natrulesourceipgroups) | array | Resource IDs of the source IP groups. |
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.destinationAddresses`
+
+Destination IP addresses, the public IP addresses of the firewall.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.destinationPorts`
+
+Destination ports.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.kind`
+
+Kind of the rule.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'NatRule'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.name`
+
+Name of the rule.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.translatedPort`
+
+The translated port.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.translatedAddress`
+
+The translated address. Required if `translatedFqdn` is not set.
+
+- Required: No
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.translatedFqdn`
+
+The translated FQDN. Required if `translatedAddress` is not set.
+
+- Required: No
+- Type: string
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.ipProtocols`
+
+Network protocols. Defaults to `Any`.
+
+- Required: No
+- Type: array
+- Allowed:
+  ```Bicep
+  [
+    'Any'
+    'ICMP'
+    'TCP'
+    'UDP'
+  ]
+  ```
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.sourceAddresses`
+
+Source IP addresses or ranges. Defaults to `*` when no source IP groups are given either.
+
+- Required: No
+- Type: array
+
+### Parameter: `ruleCollectionGroups.ruleCollections.rules.kind-NatRule.sourceIpGroups`
+
+Resource IDs of the source IP groups.
 
 - Required: No
 - Type: array
@@ -2004,23 +2419,25 @@ This section gives you an overview of all local-referenced module files (i.e., o
 | `br/public:avm/utl/types/avm-common-types:0.6.0` | Remote reference |
 
 ## Notes
-### Rule collection formats
+### Rule collection format
 
-The rule collections in `ruleCollectionGroups` (and in `ruleCollections` of the `rule-collection-group` child module) can be given in two formats, which can be mixed:
+The rule collections in `ruleCollectionGroups` (and in `ruleCollections` of the `rule-collection-group` child module) use a simplified format: a rule collection has `action` set to `Allow`, `Deny` or `DNAT`, and its rules have a `kind` (`ApplicationRule`, `NetworkRule` or `NatRule`). The module converts them to the resource provider format and fills in the rest:
 
-- **Resource provider format**: a rule collection with a `ruleCollectionType`, and rules with a `ruleType`. These are passed through unchanged.
-- **Simplified format**: a rule collection with `action` set to `Allow`, `Deny` or `DNAT`, and rules with a `kind` (`ApplicationRule`, `NetworkRule` or `NatRule`). The module fills in the rest:
-  - `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection.
-  - A rule collection without a `priority` gets 100 plus its position in the group.
-  - A rule without a source gets `*` as source address, unless it has source IP groups.
-  - A rule without a destination gets `*` as destination address, unless it has destination IP groups, FQDNs, FQDN tags, URLs or web categories.
-  - A network rule without ports gets `*`, and network and NAT rules without protocols get `Any`.
-  - An application rule gets `terminateTLS: false` unless set, and `httpHeaders` is passed as `httpHeadersToInsert`.
+- `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection.
+- A rule collection without a `priority` gets 100 plus its position in the group.
+- A rule without a source gets `*` as source address, unless it has source IP groups.
+- A rule without a destination gets `*` as destination address, unless it has destination IP groups, FQDNs, FQDN tags, URLs or web categories.
+- A network rule without ports gets `*`, and network and NAT rules without protocols get `Any`.
+- An application rule gets `terminateTLS: false` unless set, and `httpHeaders` is passed as `httpHeadersToInsert`.
 
-To type-check rule collection groups in the simplified format, import the exported types:
+The resource provider format (`ruleCollectionType`, `action: { type: ... }`, rules with `ruleType`) is no longer accepted. To convert, set `action` to the action type, drop `ruleCollectionType`, and rename `ruleType` to `kind` and `httpHeadersToInsert` to `httpHeaders`.
+
+The parameters are typed, so editors autocomplete them. To get the same autocomplete on a value you build in a variable first, import the exported types:
 
 ```bicep
 import { ruleCollectionGroupType } from 'br/public:avm/res/network/firewall-policy:<version>'
+
+var ruleCollectionGroups ruleCollectionGroupType[] = [ ... ]
 ```
 
 The rule types (`ruleCollectionType`, `ruleType`, `applicationRuleType`, `networkRuleType`, `natRuleType`) are exported by the `rule-collection-group` child module.

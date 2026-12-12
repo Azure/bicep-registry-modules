@@ -10,69 +10,59 @@ param name string
 @description('Required. Priority of the Firewall Policy Rule Collection Group resource.')
 param priority int
 
-@description('Optional. Group of Firewall Policy rule collections. Each rule collection can be given in the resource provider format (with `ruleCollectionType`) or in the simplified format described by the exported `ruleCollectionType` (with `action` as a string and rules with `kind`). The simplified format derives the rule collection type from the action, numbers the priorities and fills in the rule defaults. Both formats can be mixed.')
-param ruleCollections array?
+@description('Optional. Rule collections of the group. The module derives the rule collection type from the action, numbers the priorities when they are left out and fills in the rule defaults.')
+param ruleCollections ruleCollectionType[]?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
 var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
 
-// Rule collections in the resource provider format (with a `ruleCollectionType`) are passed through unchanged.
-// Rule collections in the simplified format are converted:
+// The rule collections are converted to the resource provider format:
 // - `DNAT` becomes a NAT rule collection, `Allow` and `Deny` a filter rule collection.
 // - A missing priority becomes 100 plus the position of the collection in the group.
-// - Rules with a `kind` get their defaults: any source and destination when none is given, any port for
-//   network rules, the `Any` protocol for network and NAT rules and no TLS termination for application rules.
-//   Rules in the resource provider format (with a `ruleType`) are passed through unchanged.
+// - Rules get their defaults: any source and destination when none is given, any port for network rules,
+//   the `Any` protocol for network and NAT rules and no TLS termination for application rules.
 var formattedRuleCollections = [
-  for (ruleCollection, index) in (ruleCollections ?? []): contains(ruleCollection, 'ruleCollectionType')
-    ? ruleCollection
-    : {
-        name: ruleCollection.name
-        priority: ruleCollection.?priority ?? (100 + index)
-        ruleCollectionType: ruleCollection.action == 'DNAT'
-          ? 'FirewallPolicyNatRuleCollection'
-          : 'FirewallPolicyFilterRuleCollection'
-        action: {
-          type: ruleCollection.action
-        }
-        rules: map(
-          ruleCollection.?rules ?? [],
-          rule =>
-            contains(rule, 'kind')
-              ? {
-                  name: rule.name
-                  ruleType: rule.kind
-                  // Sources
-                  sourceAddresses: (empty(rule.?sourceAddresses ?? []) && empty(rule.?sourceIpGroups ?? []))
-                    ? ['*']
-                    : (rule.?sourceAddresses ?? [])
-                  sourceIpGroups: rule.?sourceIpGroups ?? []
-                  // Destinations
-                  destinationAddresses: (empty(rule.?destinationAddresses ?? []) && empty(rule.?fqdnTags ?? []) && empty(rule.?targetFqdns ?? []) && empty(rule.?targetUrls ?? []) && empty(rule.?webCategories ?? []) && empty(rule.?destinationIpGroups ?? []) && empty(rule.?destinationFqdns ?? []))
-                    ? ['*']
-                    : (rule.?destinationAddresses ?? [])
-                  fqdnTags: rule.?fqdnTags ?? []
-                  targetFqdns: rule.?targetFqdns ?? []
-                  targetUrls: rule.?targetUrls ?? []
-                  webCategories: rule.?webCategories ?? []
-                  destinationIpGroups: rule.?destinationIpGroups ?? []
-                  destinationFqdns: rule.?destinationFqdns ?? []
-                  destinationPorts: rule.?destinationPorts ?? ((rule.kind == 'NetworkRule') ? ['*'] : [])
-                  // Protocols
-                  protocols: rule.?protocols
-                  ipProtocols: rule.?ipProtocols ?? ((rule.kind != 'ApplicationRule') ? ['Any'] : [])
-                  // Other settings
-                  httpHeadersToInsert: rule.?httpHeaders ?? []
-                  terminateTLS: rule.?terminateTLS ?? ((rule.kind == 'ApplicationRule') ? false : null)
-                  translatedAddress: rule.?translatedAddress
-                  translatedFqdn: rule.?translatedFqdn
-                  translatedPort: rule.?translatedPort
-                }
-              : rule
-        )
-      }
+  for (ruleCollection, index) in (ruleCollections ?? []): {
+    name: ruleCollection.name
+    priority: ruleCollection.?priority ?? (100 + index)
+    ruleCollectionType: ruleCollection.action == 'DNAT'
+      ? 'FirewallPolicyNatRuleCollection'
+      : 'FirewallPolicyFilterRuleCollection'
+    action: {
+      type: ruleCollection.action
+    }
+    rules: map(ruleCollection.?rules ?? [], rule => {
+      name: rule.name
+      ruleType: rule.kind
+      // Sources
+      sourceAddresses: (empty(rule.?sourceAddresses ?? []) && empty(rule.?sourceIpGroups ?? []))
+        ? ['*']
+        : (rule.?sourceAddresses ?? [])
+      sourceIpGroups: rule.?sourceIpGroups ?? []
+      // Destinations
+      destinationAddresses: (empty(rule.?destinationAddresses ?? []) && empty(rule.?fqdnTags ?? []) && empty(rule.?targetFqdns ?? []) && empty(rule.?targetUrls ?? []) && empty(rule.?webCategories ?? []) && empty(rule.?destinationIpGroups ?? []) && empty(rule.?destinationFqdns ?? []))
+        ? ['*']
+        : (rule.?destinationAddresses ?? [])
+      fqdnTags: rule.?fqdnTags ?? []
+      targetFqdns: rule.?targetFqdns ?? []
+      targetUrls: rule.?targetUrls ?? []
+      webCategories: rule.?webCategories ?? []
+      destinationIpGroups: rule.?destinationIpGroups ?? []
+      destinationFqdns: rule.?destinationFqdns ?? []
+      destinationPorts: rule.?destinationPorts ?? ((rule.kind == 'NetworkRule') ? ['*'] : [])
+      // Protocols
+      protocols: rule.?protocols
+      ipProtocols: rule.?ipProtocols ?? ((rule.kind != 'ApplicationRule') ? ['Any'] : [])
+      // Other settings
+      httpHeadersToInsert: rule.?httpHeaders ?? []
+      terminateTLS: rule.?terminateTLS ?? ((rule.kind == 'ApplicationRule') ? false : null)
+      translatedAddress: rule.?translatedAddress
+      translatedFqdn: rule.?translatedFqdn
+      translatedPort: rule.?translatedPort
+    })
+  }
 ]
 
 #disable-next-line no-deployments-resources
@@ -103,6 +93,7 @@ resource ruleCollectionGroup 'Microsoft.Network/firewallPolicies/ruleCollectionG
   parent: firewallPolicy
   properties: {
     priority: priority
+    #disable-next-line BCP225 // the rule collection type is derived from the action, so it is only known at deployment time
     ruleCollections: formattedRuleCollections
   }
 }
@@ -121,7 +112,7 @@ output resourceGroupName string = resourceGroup().name
 // =============== //
 
 @export()
-@description('A rule collection in the simplified format. The module derives the rule collection type from the action, numbers the priority when it is left out and fills in the rule defaults.')
+@description('A rule collection. The module derives the rule collection type from the action, numbers the priority when it is left out and fills in the rule defaults.')
 type ruleCollectionType = {
   @description('Required. Name of the rule collection.')
   name: string
@@ -140,11 +131,11 @@ type ruleCollectionType = {
 
 @export()
 @discriminator('kind')
-@description('A rule in the simplified format.')
+@description('A rule.')
 type ruleType = applicationRuleType | networkRuleType | natRuleType
 
 @export()
-@description('An application rule in the simplified format.')
+@description('An application rule.')
 type applicationRuleType = {
   @description('Required. Kind of the rule.')
   kind: 'ApplicationRule'
@@ -184,7 +175,7 @@ type applicationRuleType = {
 }
 
 @export()
-@description('A network rule in the simplified format.')
+@description('A network rule.')
 type networkRuleType = {
   @description('Required. Kind of the rule.')
   kind: 'NetworkRule'
@@ -215,7 +206,7 @@ type networkRuleType = {
 }
 
 @export()
-@description('A NAT (DNAT) rule in the simplified format.')
+@description('A NAT (DNAT) rule.')
 type natRuleType = {
   @description('Required. Kind of the rule.')
   kind: 'NatRule'

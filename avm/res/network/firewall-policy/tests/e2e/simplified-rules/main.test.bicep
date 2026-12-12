@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
 metadata name = 'Using the simplified rule format'
-metadata description = 'This instance deploys the module with rule collection groups in the simplified format: the rule collection type follows from the action, priorities are numbered and the rules get their defaults. A rule collection in the resource provider format is mixed in.'
+metadata description = 'This instance deploys the module with rule collection groups in the simplified format: the rule collection type follows from the action, priorities are numbered and the rules get their defaults.'
 
 // ========== //
 // Parameters //
@@ -156,23 +156,14 @@ module testDeployment '../../../main.bicep' = [
               ]
             }
             {
-              // A rule collection in the resource provider format is passed through unchanged
+              // Any source and destination by default
               name: 'deny-smb'
+              action: 'Deny'
               priority: 3000
-              ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
-              action: {
-                type: 'Deny'
-              }
               rules: [
                 {
-                  ruleType: 'NetworkRule'
+                  kind: 'NetworkRule'
                   name: 'smb'
-                  sourceAddresses: [
-                    '*'
-                  ]
-                  destinationAddresses: [
-                    '*'
-                  ]
                   destinationPorts: [
                     '445'
                   ]

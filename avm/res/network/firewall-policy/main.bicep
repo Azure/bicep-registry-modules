@@ -80,8 +80,8 @@ param certificateName string?
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
-@description('Optional. Rule collection groups. Their rule collections can be given in the resource provider format or in the simplified format described by the exported `ruleCollectionGroupType`, which derives the rule collection type from the action, numbers the priorities and fills in the rule defaults.')
-param ruleCollectionGroups array?
+@description('Optional. Rule collection groups. The module derives the rule collection type from the action, numbers the rule collection priorities when they are left out and fills in the rule defaults.')
+param ruleCollectionGroups ruleCollectionGroupType[]?
 
 import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.6.0'
 @description('Optional. The lock settings of the service.')
@@ -270,7 +270,7 @@ output location string = firewallPolicy.location
 import { ruleCollectionType } from 'rule-collection-group/main.bicep'
 
 @export()
-@description('A rule collection group in the simplified format. Import it to type-check the `ruleCollectionGroups` you pass to this module.')
+@description('A rule collection group. Import it to type a variable that you pass to `ruleCollectionGroups`.')
 type ruleCollectionGroupType = {
   @description('Required. Name of the rule collection group.')
   name: string

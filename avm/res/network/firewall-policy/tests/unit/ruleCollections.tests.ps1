@@ -49,20 +49,20 @@ BeforeAll {
 
 Describe 'Firewall policy rule collections' {
 
-    Context 'Backward compatibility' {
+    Context 'Typed parameters' {
 
-        It 'keeps the parent ruleCollectionGroups parameter an optional untyped array' {
+        It 'types the parent ruleCollectionGroups parameter with ruleCollectionGroupType' {
             $template = $parent.parameters.ruleCollectionGroups
             $template.type | Should -BeExactly 'array'
             $template.nullable | Should -BeTrue
-            $template.ContainsKey('items') | Should -BeFalse
+            $template.items.'$ref' | Should -BeExactly '#/definitions/ruleCollectionGroupType'
         }
 
-        It 'keeps the child ruleCollections parameter an optional untyped array' {
+        It 'types the child ruleCollections parameter with ruleCollectionType' {
             $template = $child.parameters.ruleCollections
             $template.type | Should -BeExactly 'array'
             $template.nullable | Should -BeTrue
-            $template.ContainsKey('items') | Should -BeFalse
+            $template.items.'$ref' | Should -BeExactly '#/definitions/ruleCollectionType'
         }
     }
 
@@ -183,17 +183,12 @@ Describe 'Firewall policy rule collections' {
 
     Context 'Resource provider format' {
 
-        It 'passes a rule collection with a ruleCollectionType through unchanged' {
-            $ruleCollection = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'arm', priority: 300, ruleCollectionType: 'FirewallPolicyFilterRuleCollection', action: { type: 'Allow' }, rules: [ { ruleType: 'NetworkRule', name: 'r', sourceAddresses: ['10.0.0.0/8'], destinationAddresses: ['*'], destinationPorts: ['443'], ipProtocols: ['TCP'] } ] } ]")[0]
-            $ruleCollection.priority | Should -Be 300
-            $ruleCollection.action.type | Should -BeExactly 'Allow'
-            @($ruleCollection.rules[0].Keys | Sort-Object) -join ',' | Should -BeExactly 'destinationAddresses,destinationPorts,ipProtocols,name,ruleType,sourceAddresses'
+        It 'rejects a rule collection in the resource provider format' {
+            { Get-RenderedRuleCollections -RuleCollections "[ { name: 'arm', priority: 300, ruleCollectionType: 'FirewallPolicyFilterRuleCollection', action: { type: 'Allow' }, rules: [] } ]" } | Should -Throw
         }
 
-        It 'passes a rule with a ruleType through unchanged inside a simplified rule collection' {
-            $rules = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'mixed', action: 'Allow', rules: [ { ruleType: 'NetworkRule', name: 'arm', sourceAddresses: ['10.0.0.0/8'], destinationAddresses: ['*'], destinationPorts: ['443'], ipProtocols: ['TCP'] }, { kind: 'NetworkRule', name: 'simple' } ] } ]")[0].rules
-            @($rules[0].Keys | Sort-Object) -join ',' | Should -BeExactly 'destinationAddresses,destinationPorts,ipProtocols,name,ruleType,sourceAddresses'
-            $rules[1].destinationPorts -join ',' | Should -BeExactly '*'
+        It 'rejects a rule in the resource provider format' {
+            { Get-RenderedRuleCollections -RuleCollections "[ { name: 'arm', action: 'Allow', rules: [ { ruleType: 'NetworkRule', name: 'arm' } ] } ]" } | Should -Throw
         }
     }
 }
