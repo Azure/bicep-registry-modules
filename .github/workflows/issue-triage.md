@@ -798,7 +798,7 @@ The bullet points should include:
 
   Use the first case that applies:
 
-  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, point to that PR in one line: `PR #N` and what it changes. Do not re-derive the fix or quote its code. Do not list the same PR again under **Related or partial PRs**. When the **Already fixed** bullet already names a merged fix, omit this bullet.
+  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, point to that PR in one line: `PR #N` and what it changes. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
   2. **The fix changes code or configuration in this repository.** Show the change. Add a `Proposed:` fenced block with a language tag (`bicep`, `json`, `yaml`) holding the changed lines, plus a sentence of prose. Show only the lines that change, not whole files. For a new parameter or property, show its declaration and the line that passes it through. Say in a few words that the change is untested. Prose alone, such as "add an optional field and pass it through", is not enough, because the reader cannot picture the change.
   3. **No change in this repository is needed,** such as for a question, Azure or Bicep behavior, or an issue that is not actionable. Say so in one line, such as "No change is needed in this repository."
   4. **You cannot tell what the fix is.** Say that further investigation is needed.
@@ -840,19 +840,26 @@ The bullet points should include:
     ```
   ````
 
-  When a PR already makes the fix:
+  When an open PR already makes the fix, the two bullets split the work and repeat nothing:
 
   ```
-  - **Suggested fix:** Open PR #6801 makes `main.bicep:212` read `customNetworkInterfaceName`, which fixes this.
+  - **Suggested fix:** PR #6801 makes `main.bicep:212` read `customNetworkInterfaceName`.
+  - **Fix status:** In progress in open PR #6801.
   ```
 
-- **Already fixed:** If a published module version or merged PR already addresses this issue, tell the user which version or PR contains the fix and recommend they upgrade. If nothing does, this bullet is one short sentence saying so. Do not list, count, or characterise the PRs you inspected to reach that conclusion — the rendered screening line in the accordion already records exactly which ones were mandatory, so restating them here is duplicate evidence, not reassurance. When a fix exists, lead with the verdict and the version to use, then give the PR, what it changed, and the release evidence as separate sub-bullets. For a CI, workflow, utility, or repository-tooling fix, which is never released as a module version, say the fix is merged and that the issue stays open for a maintainer to confirm and close.
+- **Fix status:** Only when you found a PR that fixes this issue. When you found no fixing PR and no release, omit this bullet entirely. The label is neutral, so its first words must state the fix's state. Step 4 decides the state, the release-state label, and any closure; this bullet only reports them. Use the line that matches:
+  - **Released** (computed status `released`): "Released in `0.15.1`. Upgrade to get it." Then give the PR and what it changed, and the release evidence, as separate sub-bullets.
+  - **Merged, not released** (computed status `awaiting_release`): "Merged in PR #N, waiting for a module release." Add that `latest_tag` is the newest published version and does not contain it.
+  - **Open or draft PR:** "In progress in open PR #N."
+  - **Release unknown** (status `unknown`, or the PR's entry is missing): "Unknown. PR #N merged, but its release couldn't be checked." Add the computed reason, or say its entry is missing.
+  - **CI, workflow, utility, or repository-tooling fix**, which is never released as a module version: "Merged in PR #N. A maintainer can close this once they confirm the problem is gone."
+
+  Never write "fixed" or "already fixed" unless the state is Released. Do not list, count, or characterise the PRs you inspected to reach the state; the rendered screening line in the accordion already records them. When the **Suggested fix** bullet already names the PR and what it changes, this bullet is one line with the PR's state only. Never repeat what the PR changes, and never restate its state in another bullet.
+
 - **PR linked:** If you appended `Fixes #<issue-number>` to a confirmed-fix PR, identify the PR and state that it is now linked. Do not claim an ambiguous candidate was linked.
-- **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix, or named it as the fix in the **Suggested fix** or **Already fixed** bullet; if you judged one irrelevant, say so and why, rather than leaving it unmentioned. Never list a PR here that another bullet already names as the fix.
+- **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix, or named it as the fix in the **Suggested fix** or **Fix status** bullet; if you judged one irrelevant, say so and why, rather than leaving it unmentioned. Never list a PR here that another bullet already names as the fix.
 - **PR-evidence and screening status:** This line is rendered for you, and it belongs **inside the collapsed accordion**, not in the visible bullets — it is machine evidence for auditing a run, not a finding a maintainer needs to read. Handling rules are under the accordion bullet below.
-- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release that carries the fix, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
-- **Awaiting release:** Only when the fixing PR's computed status is `awaiting_release`, name that PR, state that it is on the default branch, name `latest_tag`, and explain that the issue stays open until a published module version carries the fix.
-- **Release unknown:** When release membership cannot be verified, name the PR and computed reason, or explain that its entry is missing. Leave the issue open without calling it fixed or awaiting release.
+- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release named in the **Fix status** bullet, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
 - **Human reopen override:** If this workflow previously closed the issue and a person later reopened it, state that the issue will remain open for human review even if the agent found a duplicate or an existing fix.
 - **Maintainer statement:** If the maintainer-statement flag is set, say who commented, when, and what they planned or decided, in one line. If you are not closing, state that the issue stays open for them. If you are closing as `completed`, state that the released fix covers what they planned. Write the login in backticks without `@`, and do not name the flag, this rule, or the commenter's `author_association`.
 - **Maintainer hold:** If the maintainer-hold flag is set, say in one line who reopened the issue and when, or which tracking label it carries, and that it stays open for a maintainer. Never pair this bullet with a **Closure** bullet that says you are closing. Write the login in backticks without `@`, and do not name the flag or this rule.
@@ -939,6 +946,8 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      grep -qE '^- \*\*(Duplicate|Possible duplicate)' "$v" || echo "missing: Duplicate check bullet"
      grep -inE 'not related|unrelated|different (root )?(causes?|problems?|issues?|bugs?|requests?)|none (of them|share|match)|all (other )?(candidates|issues|others)' "$dup"
      prose "$v" | LC_ALL=C.UTF-8 sed -E 's/^[[:space:]]*>.*//; s/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g; s/Verified Module//g; s/(no|not|never|cannot|n.t)( be| been| yet)* (confirmed|verified|validated|reproduced)//Ig; s/(reporter|author|maintainer|user|owner|they)s?( has| have| had| also| already)* (confirmed|verified|validated|reproduced)//Ig' | grep -niwE 'confirmed|verified|validated|reproduced' | cut -d: -f1 | while read -r n; do printf 'verification claim: '; sed -n "${n}p" "$v"; done
+     grep -E '^[[:space:]]*- \*\*(Already fixed|Awaiting release|Release unknown)' "$v" | sed 's/^/old label, use Fix status: /'
+     grep -qE '^- \*\*Fix status:\*\* Released' "$v" || prose "$v" | sed -E 's/\*\*Already fixed:?\*\*//' | grep -niE 'already (been )?(fixed|resolved)' | cut -d: -f1 | while read -r n; do printf 'not released: '; sed -n "${n}p" "$v"; done
      if [ -s "$sf" ] && ! awk 'tolower($0) ~ /^[[:space:]]*[*_]*proposed/ { s = 1 } s && /^[[:space:]]*```/ { ok = 1 } END { exit !ok }' "$sf" &&
        ! prose "$sf" | grep -qiE "$fixok" &&
        { prose "$sf" | grep -qE '^[[:space:]]*[*_]*Current\b' || prose "$sf" | grep -qiE "$fixwords"; }; then
@@ -975,6 +984,8 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - A line with "closing", or the duplicate reopen note, on a run with no planned closure: this run closes nothing. Report a duplicate as "Duplicate of #N", report an existing closure in the **Closure** bullet as Step 1 — **Issue Already Closed** describes, and delete the reopen note. Rephrase any other "closing", such as a PR "closing #N" for another issue, with words like "which addressed #N". If you do intend to close, the issue is `open`, and no veto applies, write the reason to `planned-close.txt` instead.
    - `verification claim`: you only read source and issues, so you confirmed nothing. Rewrite the line as "From the source, …" or "The source shows …". To report what someone else did, name them, as in "the reporter reproduced it". To quote someone's words, put them in double quotes.
    - `missing: Proposed block in Suggested fix`: add a `Proposed:` fenced block with the changed lines, as the **Suggested fix** bullet describes. If a PR already makes the fix, point to it as `PR #N` instead. If no change in this repository is needed, or you cannot tell what the fix is, say so in those words.
+   - `old label, use Fix status`: replace the bullet with one **Fix status** bullet whose first words state the state, as that bullet describes. If you found no fixing PR, delete the bullet.
+   - `not released`: no fix is released, so nothing is fixed yet. State the PR's state in the **Fix status** bullet instead, such as "In progress in open PR #N".
    - `planned-close.txt must be empty`: the issue is not `open`, so this run never closes it. Empty the file and apply the line above.
    - `missing: reopen note`: add the `> **Note:**` blockquote from the **Duplicate Closure Flow**.
 
@@ -1151,8 +1162,8 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
 - **Duplicate check:** No duplicates found.
 - **Issue type:** Set to `Bug` (previously `NONE`).
 - **Labels applied:** None new — the issue already carries `Type: Bug :bug:`.
-- **Already fixed:** Yes. Upgrade to version 0.15.1.
-  - Fixed by PR #6789, which stopped `privateEndpoints` from overwriting a custom network interface name.
+- **Fix status:** Released in `0.15.1`. Upgrade to get it.
+  - PR #6789 stopped `privateEndpoints` from overwriting a custom network interface name.
   - Status `released`, tag `avm/res/contoso/widget/0.15.1`.
 
   The changed line in `main.bicep`:
