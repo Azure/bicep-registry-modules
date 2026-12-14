@@ -798,7 +798,7 @@ The bullet points should include:
 
   Use the first case that applies:
 
-  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, the whole bullet is one line: `PR #N` and what it changes. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
+  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, the whole bullet is one line: `PR #N` and, in plain words, what it changes, such as "PR #7594 adds an optional `namespaceSkuName` parameter and stops `duplicateDetectionHistoryTimeWindow` defaulting to `PT10M`." "PR #N implements this fix" is not enough. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
   2. **The fix changes code or configuration in this repository.** Show the change. Add a `Proposed:` fenced block with a language tag (`bicep`, `json`, `yaml`) holding the changed lines, plus a sentence of prose. Show only the lines that change, not whole files. For a new parameter or property, show its declaration and the line that passes it through. Say in a few words that the change is untested. Prose alone, such as "add an optional field and pass it through", is not enough, because the reader cannot picture the change.
   3. **No change in this repository is needed,** such as for a question, Azure or Bicep behavior, or an issue that is not actionable. Say so in one line, such as "No change is needed in this repository."
   4. **You cannot tell what the fix is.** Say that further investigation is needed.
@@ -843,7 +843,7 @@ The bullet points should include:
   When an open PR already makes the fix, the two bullets split the work and repeat nothing:
 
   ```
-  - **Suggested fix:** PR #6801 makes `main.bicep:212` read `customNetworkInterfaceName`.
+  - **Suggested fix:** PR #6801 makes `main.bicep:212` use `customNetworkInterfaceName` when it is set, instead of always deriving the name from the subnet.
   - **Fix status:** In progress in open PR #6801.
   ```
 
@@ -958,6 +958,10 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      if [ -s "$sf" ] && ! hasprop && prose "$sf" | grep -qE '(PR|pull request) #[0-9]+' && [ "$(grep -c '[^[:space:]]' "$sf")" -gt 1 ]; then
        echo "too long: a Suggested fix that points to a PR must be one line"
      fi
+     ptr=$(sed -nE 's/^- \*\*Suggested fix:?\*\*:?[[:space:]]*((Open|Merged|Draft|open|merged|draft) )?(PR|pull request) #[0-9]+/@/p' "$sf" | head -1)
+     if [ -n "$ptr" ] && { [ "$(printf '%s' "${ptr#@}" | wc -w)" -lt 5 ] || printf '%s' "$ptr" | grep -qiE '(implements|makes|contains|has|is|provides|includes) (this|the) (exact |same |whole )?(fix|change)'; }; then
+       echo "missing: what the PR changes, in the Suggested fix line"
+     fi
      grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt 2>/dev/null | while read -r n; do grep -nE "#$n([^0-9]|$)" "$v"; done
      case "$close" in ''|duplicate|completed) ;; *) echo "planned-close.txt must hold duplicate, completed, or nothing: $close" ;; esac
      if [ "$state" != open ] || [ -z "$close" ]; then
@@ -990,6 +994,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - `verification claim`: you only read source and issues, so you confirmed nothing. Rewrite the line as "From the source, …" or "The source shows …". To report what someone else did, name them, as in "the reporter reproduced it". To quote someone's words, put them in double quotes.
    - `missing: Proposed block in Suggested fix`: add a `Proposed:` fenced block with the changed lines, as the **Suggested fix** bullet describes. If a PR already makes the fix, point to it as `PR #N` instead. If no change in this repository is needed, or you cannot tell what the fix is, say so in those words.
    - `too long: a Suggested fix that points to a PR`: cut the bullet to one line, `PR #N` and what it changes. Delete the cause, code blocks, and sub-bullets; the PR state goes in **Fix status**.
+   - `missing: what the PR changes`: after `PR #N`, say in plain words what the PR changes, such as "adds an optional `namespaceSkuName` parameter". "Implements this fix" tells the reader nothing.
    - `old label, use Fix status`: replace the bullet with one **Fix status** bullet whose first words state the state, as that bullet describes. If you found no fixing PR, delete the bullet.
    - `not released`: no fix is released, so nothing is fixed yet. State the PR's state in the **Fix status** bullet instead, such as "In progress in open PR #N".
    - `planned-close.txt must be empty`: the issue is not `open`, so this run never closes it. Empty the file and apply the line above.
