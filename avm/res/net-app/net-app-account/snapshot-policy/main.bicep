@@ -10,6 +10,9 @@ param name string = 'snapshotPolicy'
 @description('Optional. The location of the snapshot policy.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/snapshotPolicies@2025-01-01'>.tags?
+
 @description('Optional. Schedule for hourly snapshots.')
 param hourlySchedule hourlyScheduleType?
 
@@ -57,6 +60,7 @@ resource snapshotPolicies 'Microsoft.NetApp/netAppAccounts/snapshotPolicies@2025
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {
     enabled: snapEnabled
     dailySchedule: dailySchedule
