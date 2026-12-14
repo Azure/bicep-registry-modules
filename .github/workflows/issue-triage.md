@@ -60,10 +60,6 @@ features:
 engine:
   model: claude-sonnet-5
 safe-outputs:
-  # Bicep rollout: preview mode. Every run writes the comment, labels, issue
-  # type, and closure it would perform to the Actions run summary instead of
-  # the issue. Remove this line to let the workflow act on issues.
-  staged: true
   add-comment:
     max: 1
     target: "*"
