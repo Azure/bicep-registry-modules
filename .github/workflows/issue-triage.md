@@ -798,7 +798,7 @@ The bullet points should include:
 
   Use the first case that applies:
 
-  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, point to that PR in one line: `PR #N` and what it changes. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
+  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, the whole bullet is one line: `PR #N` and what it changes. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
   2. **The fix changes code or configuration in this repository.** Show the change. Add a `Proposed:` fenced block with a language tag (`bicep`, `json`, `yaml`) holding the changed lines, plus a sentence of prose. Show only the lines that change, not whole files. For a new parameter or property, show its declaration and the line that passes it through. Say in a few words that the change is untested. Prose alone, such as "add an optional field and pass it through", is not enough, because the reader cannot picture the change.
   3. **No change in this repository is needed,** such as for a question, Azure or Bicep behavior, or an issue that is not actionable. Say so in one line, such as "No change is needed in this repository."
   4. **You cannot tell what the fix is.** Say that further investigation is needed.
@@ -935,6 +935,8 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    sf=/tmp/gh-aw/agent/triage-suggested-fix.md
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Suggested fix/) } /^[^ -]/ { p = 0 } p' "$v" > "$sf"
    prose() { awk '/^[[:space:]]*```/ { f = !f; print ""; next } { print (f ? "" : $0) }' "$1"; }
+   hasprop() { awk 'tolower($0) ~ /^[[:space:]]*[*_]*proposed/ { s = 1 } s && /^[[:space:]]*```/ { ok = 1 } END { exit !ok }' "$sf"; }
+   claim='confirm(s|ed)|verif(ies|ied)|validat(es|ed)|reproduc(es|ed)'
    fixok='(PR|pull request) #[0-9]+|/pull/[0-9]+|further investigation|no (code |module |repository )?change|none needed|(do|does|will) not (need|require) (a |any )?(code |module )?change|not (appear to be )?(an )?actionable'
    fixwords='would (add|need|change|pass|bump|expose|accept|require|use|read|set)|needs? (to )?(add|bump|chang|pass|expos|accept|adopt|updat|use|read|set)|needs bumping|should (add|pass|expose|accept|read|use|default|change|bump|set)|\bbump|pass(es|ing)? (it |them |this |that |the value )?through|\badd(s|ing)? (an? )?(new|optional) '
    chars=$(LC_ALL=C.UTF-8 wc -m < "$v")
@@ -945,13 +947,16 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      grep -nF '\n' "$f"
      grep -qE '^- \*\*(Duplicate|Possible duplicate)' "$v" || echo "missing: Duplicate check bullet"
      grep -inE 'not related|unrelated|different (root )?(causes?|problems?|issues?|bugs?|requests?)|none (of them|share|match)|all (other )?(candidates|issues|others)' "$dup"
-     prose "$v" | LC_ALL=C.UTF-8 sed -E 's/^[[:space:]]*>.*//; s/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g; s/Verified Module//g; s/(no|not|never|cannot|n.t)( be| been| yet)* (confirmed|verified|validated|reproduced)//Ig; s/(reporter|author|maintainer|user|owner|they)s?( has| have| had| also| already)* (confirmed|verified|validated|reproduced)//Ig' | grep -niwE 'confirmed|verified|validated|reproduced' | cut -d: -f1 | while read -r n; do printf 'verification claim: '; sed -n "${n}p" "$v"; done
+     prose "$v" | LC_ALL=C.UTF-8 sed -E 's/^[[:space:]]*>.*//; s/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g; s/Verified Module//g; s/(no|not|never|cannot|n.t)( be| been| yet)* ('"$claim"')//Ig; s/(reporter|author|maintainer|user|owner|they)s?( has| have| had| also| already)* ('"$claim"')//Ig' | grep -niwE "$claim" | cut -d: -f1 | while read -r n; do printf 'verification claim: '; sed -n "${n}p" "$v"; done
      grep -E '^[[:space:]]*- \*\*(Already fixed|Awaiting release|Release unknown)' "$v" | sed 's/^/old label, use Fix status: /'
      grep -qE '^- \*\*Fix status:\*\* Released' "$v" || prose "$v" | sed -E 's/\*\*Already fixed:?\*\*//' | grep -niE 'already (been )?(fixed|resolved)' | cut -d: -f1 | while read -r n; do printf 'not released: '; sed -n "${n}p" "$v"; done
-     if [ -s "$sf" ] && ! awk 'tolower($0) ~ /^[[:space:]]*[*_]*proposed/ { s = 1 } s && /^[[:space:]]*```/ { ok = 1 } END { exit !ok }' "$sf" &&
+     if [ -s "$sf" ] && ! hasprop &&
        ! prose "$sf" | grep -qiE "$fixok" &&
        { prose "$sf" | grep -qE '^[[:space:]]*[*_]*Current\b' || prose "$sf" | grep -qiE "$fixwords"; }; then
        echo "missing: Proposed block in Suggested fix"
+     fi
+     if [ -s "$sf" ] && ! hasprop && prose "$sf" | grep -qE '(PR|pull request) #[0-9]+' && [ "$(grep -c '[^[:space:]]' "$sf")" -gt 1 ]; then
+       echo "too long: a Suggested fix that points to a PR must be one line"
      fi
      grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt 2>/dev/null | while read -r n; do grep -nE "#$n([^0-9]|$)" "$v"; done
      case "$close" in ''|duplicate|completed) ;; *) echo "planned-close.txt must hold duplicate, completed, or nothing: $close" ;; esac
@@ -984,6 +989,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - A line with "closing", or the duplicate reopen note, on a run with no planned closure: this run closes nothing. Report a duplicate as "Duplicate of #N", report an existing closure in the **Closure** bullet as Step 1 — **Issue Already Closed** describes, and delete the reopen note. Rephrase any other "closing", such as a PR "closing #N" for another issue, with words like "which addressed #N". If you do intend to close, the issue is `open`, and no veto applies, write the reason to `planned-close.txt` instead.
    - `verification claim`: you only read source and issues, so you confirmed nothing. Rewrite the line as "From the source, …" or "The source shows …". To report what someone else did, name them, as in "the reporter reproduced it". To quote someone's words, put them in double quotes.
    - `missing: Proposed block in Suggested fix`: add a `Proposed:` fenced block with the changed lines, as the **Suggested fix** bullet describes. If a PR already makes the fix, point to it as `PR #N` instead. If no change in this repository is needed, or you cannot tell what the fix is, say so in those words.
+   - `too long: a Suggested fix that points to a PR`: cut the bullet to one line, `PR #N` and what it changes. Delete the cause, code blocks, and sub-bullets; the PR state goes in **Fix status**.
    - `old label, use Fix status`: replace the bullet with one **Fix status** bullet whose first words state the state, as that bullet describes. If you found no fixing PR, delete the bullet.
    - `not released`: no fix is released, so nothing is fixed yet. State the PR's state in the **Fix status** bullet instead, such as "In progress in open PR #N".
    - `planned-close.txt must be empty`: the issue is not `open`, so this run never closes it. Empty the file and apply the line above.
