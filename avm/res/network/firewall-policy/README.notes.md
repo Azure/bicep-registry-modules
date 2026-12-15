@@ -1,17 +1,8 @@
-### Rule collection format
+### Typed rule collections
 
-The rule collections in `ruleCollectionGroups` (and in `ruleCollections` of the `rule-collection-group` child module) use a simplified format: a rule collection has `action` set to `Allow`, `Deny` or `DNAT`, and its rules have a `kind` (`ApplicationRule`, `NetworkRule` or `NatRule`). The module converts them to the resource provider format and fills in the rest:
+`ruleCollectionGroups` (and `ruleCollections` of the `rule-collection-group` child module) take the rule collections in the resource provider format. They are typed with `ruleCollectionType`, which is derived from the `Microsoft.Network/firewallPolicies/ruleCollectionGroups` resource schema, so editors validate and autocomplete the rule collections and their rules. Set the `ruleCollectionType`, the priority and the source, destination, port and protocol of each rule explicitly: the module adds no defaults.
 
-- `DNAT` creates a NAT rule collection, `Allow` and `Deny` create a filter rule collection.
-- A rule collection without a `priority` gets 100 plus its position in the group.
-- A rule without a source gets `*` as source address, unless it has source IP groups.
-- A rule without a destination gets `*` as destination address, unless it has destination IP groups, FQDNs, FQDN tags, URLs or web categories.
-- A network rule without ports gets `*`, and network and NAT rules without protocols get `Any`.
-- An application rule gets `terminateTLS: false` unless set, and `httpHeaders` is passed as `httpHeadersToInsert`.
-
-The resource provider format (`ruleCollectionType`, `action: { type: ... }`, rules with `ruleType`) is no longer accepted. To convert, set `action` to the action type, drop `ruleCollectionType`, and rename `ruleType` to `kind` and `httpHeadersToInsert` to `httpHeaders`.
-
-The parameters are typed, so editors autocomplete them. To get the same autocomplete on a value you build in a variable first, import the exported types:
+To get the same validation on a value you build in a variable first, import the exported types:
 
 ```bicep
 import { ruleCollectionGroupType } from 'br/public:avm/res/network/firewall-policy:<version>'
@@ -19,7 +10,7 @@ import { ruleCollectionGroupType } from 'br/public:avm/res/network/firewall-poli
 var ruleCollectionGroups ruleCollectionGroupType[] = [ ... ]
 ```
 
-The rule types (`ruleCollectionType`, `ruleType`, `applicationRuleType`, `networkRuleType`, `natRuleType`) are exported by the `rule-collection-group` child module.
+`ruleCollectionType` is exported by the `rule-collection-group` child module.
 
 ### Deploying the rule collection groups separately
 

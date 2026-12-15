@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
-metadata name = 'Using the simplified rule format'
-metadata description = 'This instance deploys the module with rule collection groups in the simplified format: the rule collection type follows from the action, priorities are numbered and the rules get their defaults.'
+metadata name = 'Using rule collection groups'
+metadata description = 'This instance deploys the module with a NAT rule collection and filter rule collections with network and application rules, typed with the exported `ruleCollectionGroupType`.'
 
 // ========== //
 // Parameters //
@@ -15,7 +15,7 @@ param resourceGroupName string = 'dep-${namePrefix}-network.firewallpolicies-${s
 param resourceLocation string = deployment().location
 
 @description('Optional. A short identifier for the kind of deployment. Should be kept short to not run into resource-name length-constraints.')
-param serviceShort string = 'nfpsim'
+param serviceShort string = 'nfprc'
 
 @description('Optional. A token to inject into the name of each resource.')
 param namePrefix string = '#_namePrefix_#'
@@ -50,13 +50,17 @@ module testDeployment '../../../main.bicep' = [
           priority: 100
           ruleCollections: [
             {
-              // DNAT creates a NAT rule collection
               name: 'dnat-inbound'
-              action: 'DNAT'
+              priority: 100
+              ruleCollectionType: 'FirewallPolicyNatRuleCollection'
+              action: {
+                type: 'DNAT'
+              }
               rules: [
                 {
-                  kind: 'NatRule'
+                  ruleType: 'NatRule'
                   name: 'rdp-jumphost'
+                  description: 'RDP from the management network to the jump host.'
                   sourceAddresses: [
                     '203.0.113.0/24'
                   ]
@@ -81,13 +85,17 @@ module testDeployment '../../../main.bicep' = [
           priority: 200
           ruleCollections: [
             {
-              // Allow and Deny create a filter rule collection. Without a priority, it gets 100 plus its position.
               name: 'allow-network'
-              action: 'Allow'
+              priority: 100
+              ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+              action: {
+                type: 'Allow'
+              }
               rules: [
                 {
-                  kind: 'NetworkRule'
+                  ruleType: 'NetworkRule'
                   name: 'dns'
+                  description: 'DNS to the DNS servers.'
                   sourceAddresses: [
                     '10.0.0.0/16'
                   ]
@@ -104,25 +112,36 @@ module testDeployment '../../../main.bicep' = [
                   ]
                 }
                 {
-                  // Any source and the Any protocol by default
-                  kind: 'NetworkRule'
+                  ruleType: 'NetworkRule'
                   name: 'azure-monitor'
+                  description: 'HTTPS to Azure Monitor, addressed by its service tag.'
+                  sourceAddresses: [
+                    '10.0.0.0/16'
+                  ]
                   destinationAddresses: [
                     'AzureMonitor'
                   ]
                   destinationPorts: [
                     '443'
                   ]
+                  ipProtocols: [
+                    'TCP'
+                  ]
                 }
               ]
             }
             {
               name: 'allow-application'
-              action: 'Allow'
+              priority: 200
+              ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+              action: {
+                type: 'Allow'
+              }
               rules: [
                 {
-                  kind: 'ApplicationRule'
+                  ruleType: 'ApplicationRule'
                   name: 'windows-update'
+                  description: 'Windows Update, addressed by its FQDN tag.'
                   sourceAddresses: [
                     '10.0.0.0/16'
                   ]
@@ -141,8 +160,12 @@ module testDeployment '../../../main.bicep' = [
                   ]
                 }
                 {
-                  kind: 'ApplicationRule'
+                  ruleType: 'ApplicationRule'
                   name: 'microsoft-learn'
+                  description: 'HTTPS to Microsoft Learn.'
+                  sourceAddresses: [
+                    '10.0.0.0/16'
+                  ]
                   targetFqdns: [
                     'learn.microsoft.com'
                   ]
@@ -156,32 +179,29 @@ module testDeployment '../../../main.bicep' = [
               ]
             }
             {
-              // Any source and destination by default
               name: 'deny-smb'
-              action: 'Deny'
               priority: 3000
+              ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+              action: {
+                type: 'Deny'
+              }
               rules: [
                 {
-                  kind: 'NetworkRule'
+                  ruleType: 'NetworkRule'
                   name: 'smb'
+                  description: 'SMB out of the virtual network.'
+                  sourceAddresses: [
+                    '10.0.0.0/16'
+                  ]
+                  destinationAddresses: [
+                    '*'
+                  ]
                   destinationPorts: [
                     '445'
                   ]
                   ipProtocols: [
                     'TCP'
                   ]
-                }
-              ]
-            }
-            {
-              // Any source, destination, port and protocol by default
-              name: 'deny-all'
-              action: 'Deny'
-              priority: 4000
-              rules: [
-                {
-                  kind: 'NetworkRule'
-                  name: 'deny-any'
                 }
               ]
             }

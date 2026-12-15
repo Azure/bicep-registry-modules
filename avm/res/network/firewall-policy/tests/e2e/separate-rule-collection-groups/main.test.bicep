@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
 metadata name = 'Deploying the rule collection groups separately'
-metadata description = 'This instance deploys the policy without rules. The rule collection groups are then deployed separately to the existing policy, addressed by its resource ID, one group at a time, as a separate rules pipeline would. The groups use the simplified format, type-checked with the exported `ruleCollectionGroupType`.'
+metadata description = 'This instance deploys the policy without rules. The rule collection groups are then deployed separately to the existing policy, addressed by its resource ID, one group at a time, as a separate rules pipeline would. The groups are typed with the exported `ruleCollectionGroupType`.'
 
 // ========== //
 // Parameters //
@@ -83,11 +83,16 @@ var ruleCollectionGroups ruleCollectionGroupType[] = [
     ruleCollections: [
       {
         name: 'on-prem'
-        action: 'Allow'
+        priority: 100
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        action: {
+          type: 'Allow'
+        }
         rules: [
           {
-            kind: 'NetworkRule'
+            ruleType: 'NetworkRule'
             name: 'on-prem-to-sql'
+            description: 'SQL from the on-premises networks.'
             sourceIpGroups: [
               ipGroupResourceId
             ]
@@ -111,11 +116,16 @@ var ruleCollectionGroups ruleCollectionGroupType[] = [
     ruleCollections: [
       {
         name: 'internet'
-        action: 'Allow'
+        priority: 100
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        action: {
+          type: 'Allow'
+        }
         rules: [
           {
-            kind: 'ApplicationRule'
+            ruleType: 'ApplicationRule'
             name: 'github'
+            description: 'HTTPS to GitHub.'
             sourceIpGroups: [
               ipGroupResourceId
             ]
@@ -146,7 +156,7 @@ module ruleCollectionGroupDeployment '../../../rule-collection-group/main.bicep'
       firewallPolicyName: last(split(firewallPolicyResourceId, '/'))
       name: ruleCollectionGroup.name
       priority: ruleCollectionGroup.priority
-      ruleCollections: ruleCollectionGroup.ruleCollections
+      ruleCollections: ruleCollectionGroup.?ruleCollections
     }
     dependsOn: [
       nestedDependencies

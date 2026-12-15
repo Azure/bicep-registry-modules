@@ -80,7 +80,7 @@ param certificateName string?
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
-@description('Optional. Rule collection groups. The module derives the rule collection type from the action, numbers the rule collection priorities when they are left out and fills in the rule defaults.')
+@description('Optional. Rule collection groups, with their rule collections in the resource provider format.')
 param ruleCollectionGroups ruleCollectionGroupType[]?
 
 import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.6.0'
@@ -218,7 +218,7 @@ module firewallPolicy_ruleCollectionGroups 'rule-collection-group/main.bicep' = 
       firewallPolicyName: firewallPolicy.name
       name: ruleCollectionGroup.name
       priority: ruleCollectionGroup.priority
-      ruleCollections: ruleCollectionGroup.ruleCollections
+      ruleCollections: ruleCollectionGroup.?ruleCollections
       enableTelemetry: enableReferencedModulesTelemetry
     }
   }
@@ -280,8 +280,8 @@ type ruleCollectionGroupType = {
   @maxValue(65000)
   priority: int
 
-  @description('Required. Rule collections of the group.')
-  ruleCollections: ruleCollectionType[]
+  @description('Optional. Rule collections of the group, in the resource provider format.')
+  ruleCollections: ruleCollectionType[]?
 }
 
 @export()

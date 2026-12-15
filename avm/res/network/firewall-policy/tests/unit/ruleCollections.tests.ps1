@@ -68,127 +68,65 @@ Describe 'Firewall policy rule collections' {
 
     Context 'Exported types' {
 
-        It 'exports <typeName> from the child module' -TestCases @(
-            @{ typeName = 'ruleCollectionType' }
-            @{ typeName = 'ruleType' }
-            @{ typeName = 'applicationRuleType' }
-            @{ typeName = 'networkRuleType' }
-            @{ typeName = 'natRuleType' }
-            @{ typeName = 'applicationProtocolType' }
-            @{ typeName = 'httpHeaderType' }
-            @{ typeName = 'ipProtocolType' }
-        ) {
-            param ($typeName)
-
-            $child.definitions.ContainsKey($typeName) | Should -BeTrue
-            $child.definitions[$typeName].metadata.'__bicep_export!' | Should -BeTrue
-        }
-
-        It 'discriminates the rules on kind' {
-            $ruleType = $child.definitions.ruleType
-            $ruleType.discriminator.propertyName | Should -BeExactly 'kind'
-            @($ruleType.discriminator.mapping.Keys | Sort-Object) -join ',' | Should -BeExactly 'ApplicationRule,NatRule,NetworkRule'
-        }
-
-        It 'limits the rule collection action to Allow, Deny and DNAT' {
-            @($child.definitions.ruleCollectionType.properties.action.allowedValues | Sort-Object) -join ',' | Should -BeExactly 'Allow,Deny,DNAT'
+        It 'exports ruleCollectionType from the child module, derived from the resource provider schema' {
+            $ruleCollectionType = $child.definitions.ruleCollectionType
+            $ruleCollectionType.metadata.'__bicep_export!' | Should -BeTrue
+            $ruleCollectionType.metadata.'__bicep_resource_derived_type!'.source | Should -BeLike 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@*#properties/properties/properties/ruleCollections/items'
         }
 
         It 'exports ruleCollectionGroupType from the parent module with typed rule collections' {
             $groupType = $parent.definitions.ruleCollectionGroupType
             $groupType.metadata.'__bicep_export!' | Should -BeTrue
-            foreach ($property in 'name', 'priority', 'ruleCollections') {
+            foreach ($property in 'name', 'priority') {
                 $groupType.properties[$property].nullable | Should -Not -BeTrue
             }
             $groupType.properties.ruleCollections.items.'$ref' | Should -BeExactly '#/definitions/ruleCollectionType'
         }
     }
 
-    Context 'Simplified format' {
-
-        It 'derives the rule collection type and action from the action' {
-            $ruleCollections = Get-RenderedRuleCollections -RuleCollections @'
-[
-  { name: 'dnat', action: 'DNAT', rules: [ { kind: 'NatRule', name: 'rdp', destinationAddresses: ['198.51.100.10'], destinationPorts: ['3389'], translatedAddress: '10.0.0.4', translatedPort: '3389' } ] }
-  { name: 'allow', action: 'Allow' }
-  { name: 'deny', action: 'Deny' }
-]
-'@
-            $ruleCollections[0].ruleCollectionType | Should -BeExactly 'FirewallPolicyNatRuleCollection'
-            $ruleCollections[0].action.type | Should -BeExactly 'DNAT'
-            $ruleCollections[1].ruleCollectionType | Should -BeExactly 'FirewallPolicyFilterRuleCollection'
-            $ruleCollections[1].action.type | Should -BeExactly 'Allow'
-            $ruleCollections[2].ruleCollectionType | Should -BeExactly 'FirewallPolicyFilterRuleCollection'
-            $ruleCollections[2].action.type | Should -BeExactly 'Deny'
-        }
-
-        It 'numbers missing priorities from 100 by position and keeps given priorities' {
-            $ruleCollections = Get-RenderedRuleCollections -RuleCollections @'
-[
-  { name: 'first', action: 'Allow' }
-  { name: 'second', action: 'Allow', priority: 500 }
-  { name: 'third', action: 'Deny' }
-]
-'@
-            $ruleCollections[0].priority | Should -Be 100
-            $ruleCollections[1].priority | Should -Be 500
-            $ruleCollections[2].priority | Should -Be 102
-            $ruleCollections[0].rules.Count | Should -Be 0
-        }
-
-        It 'defaults a network rule to any source, destination, port and protocol' {
-            $rule = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'c', action: 'Deny', rules: [ { kind: 'NetworkRule', name: 'deny-any' } ] } ]")[0].rules[0]
-            $rule.ruleType | Should -BeExactly 'NetworkRule'
-            $rule.sourceAddresses -join ',' | Should -BeExactly '*'
-            $rule.destinationAddresses -join ',' | Should -BeExactly '*'
-            $rule.destinationPorts -join ',' | Should -BeExactly '*'
-            $rule.ipProtocols -join ',' | Should -BeExactly 'Any'
-            $rule.terminateTLS | Should -BeNullOrEmpty
-        }
-
-        It 'does not add a wildcard source or destination when IP groups are given' {
-            $rule = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'c', action: 'Allow', rules: [ { kind: 'NetworkRule', name: 'r', sourceIpGroups: ['/ipg/source'], destinationIpGroups: ['/ipg/destination'], destinationPorts: ['1433'], ipProtocols: ['TCP'] } ] } ]")[0].rules[0]
-            $rule.sourceAddresses.Count | Should -Be 0
-            $rule.sourceIpGroups -join ',' | Should -BeExactly '/ipg/source'
-            $rule.destinationAddresses.Count | Should -Be 0
-            $rule.destinationIpGroups -join ',' | Should -BeExactly '/ipg/destination'
-            $rule.destinationPorts -join ',' | Should -BeExactly '1433'
-            $rule.ipProtocols -join ',' | Should -BeExactly 'TCP'
-        }
-
-        It 'defaults an application rule to no TLS termination without ports or IP protocols' {
-            $rule = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'c', action: 'Allow', rules: [ { kind: 'ApplicationRule', name: 'web', targetFqdns: ['learn.microsoft.com'], protocols: [ { port: 443, protocolType: 'Https' } ], httpHeaders: [ { headerName: 'x-test', headerValue: 'value' } ] } ] } ]")[0].rules[0]
-            $rule.ruleType | Should -BeExactly 'ApplicationRule'
-            $rule.sourceAddresses -join ',' | Should -BeExactly '*'
-            $rule.destinationAddresses.Count | Should -Be 0
-            $rule.targetFqdns -join ',' | Should -BeExactly 'learn.microsoft.com'
-            $rule.protocols[0].port | Should -Be 443
-            $rule.protocols[0].protocolType | Should -BeExactly 'Https'
-            $rule.destinationPorts.Count | Should -Be 0
-            $rule.ipProtocols.Count | Should -Be 0
-            $rule.terminateTLS | Should -BeFalse
-            $rule.httpHeadersToInsert[0].headerName | Should -BeExactly 'x-test'
-        }
-
-        It 'passes the translation of a NAT rule through and defaults its protocol to Any' {
-            $rule = (Get-RenderedRuleCollections -RuleCollections "[ { name: 'c', action: 'DNAT', rules: [ { kind: 'NatRule', name: 'rdp', destinationAddresses: ['198.51.100.10'], destinationPorts: ['3389'], translatedAddress: '10.0.0.4', translatedPort: '3389' } ] } ]")[0].rules[0]
-            $rule.ruleType | Should -BeExactly 'NatRule'
-            $rule.sourceAddresses -join ',' | Should -BeExactly '*'
-            $rule.destinationAddresses -join ',' | Should -BeExactly '198.51.100.10'
-            $rule.ipProtocols -join ',' | Should -BeExactly 'Any'
-            $rule.translatedAddress | Should -BeExactly '10.0.0.4'
-            $rule.translatedPort | Should -BeExactly '3389'
-        }
-    }
-
     Context 'Resource provider format' {
 
-        It 'rejects a rule collection in the resource provider format' {
-            { Get-RenderedRuleCollections -RuleCollections "[ { name: 'arm', priority: 300, ruleCollectionType: 'FirewallPolicyFilterRuleCollection', action: { type: 'Allow' }, rules: [] } ]" } | Should -Throw
+        It 'passes the rule collections through unchanged' {
+            $ruleCollections = Get-RenderedRuleCollections -RuleCollections @'
+[
+  {
+    name: 'dnat'
+    priority: 100
+    ruleCollectionType: 'FirewallPolicyNatRuleCollection'
+    action: { type: 'DNAT' }
+    rules: [ { ruleType: 'NatRule', name: 'rdp', description: 'RDP to the jump host.', sourceAddresses: ['203.0.113.0/24'], destinationAddresses: ['198.51.100.10'], destinationPorts: ['3389'], ipProtocols: ['TCP'], translatedAddress: '10.0.0.4', translatedPort: '3389' } ]
+  }
+  {
+    name: 'allow'
+    priority: 500
+    ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+    action: { type: 'Allow' }
+    rules: [ { ruleType: 'NetworkRule', name: 'dns', description: 'DNS.', sourceAddresses: ['10.0.0.0/16'], destinationAddresses: ['10.0.1.4'], destinationPorts: ['53'], ipProtocols: ['UDP'] } ]
+  }
+]
+'@
+            $ruleCollections.Count | Should -Be 2
+
+            $ruleCollections[0].priority | Should -Be 100
+            $ruleCollections[0].ruleCollectionType | Should -BeExactly 'FirewallPolicyNatRuleCollection'
+            $ruleCollections[0].action.type | Should -BeExactly 'DNAT'
+            $ruleCollections[0].rules[0].description | Should -BeExactly 'RDP to the jump host.'
+            $ruleCollections[0].rules[0].translatedAddress | Should -BeExactly '10.0.0.4'
+
+            $ruleCollections[1].priority | Should -Be 500
+            $ruleCollections[1].action.type | Should -BeExactly 'Allow'
+            $rule = $ruleCollections[1].rules[0]
+            $rule.ruleType | Should -BeExactly 'NetworkRule'
+            $rule.description | Should -BeExactly 'DNS.'
+            $rule.sourceAddresses -join ',' | Should -BeExactly '10.0.0.0/16'
+            $rule.destinationPorts -join ',' | Should -BeExactly '53'
+            $rule.ipProtocols -join ',' | Should -BeExactly 'UDP'
+            $rule.Keys | Sort-Object | Should -Be @('description', 'destinationAddresses', 'destinationPorts', 'ipProtocols', 'name', 'ruleType', 'sourceAddresses')
         }
 
-        It 'rejects a rule in the resource provider format' {
-            { Get-RenderedRuleCollections -RuleCollections "[ { name: 'arm', action: 'Allow', rules: [ { ruleType: 'NetworkRule', name: 'arm' } ] } ]" } | Should -Throw
+        It 'deploys an empty group when no rule collections are given' {
+            $ruleCollections = Get-RenderedRuleCollections -RuleCollections '[]'
+            $ruleCollections.Count | Should -Be 0
         }
     }
 }
