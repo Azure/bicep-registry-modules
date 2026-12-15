@@ -191,15 +191,17 @@ resource provisionedCluster 'Microsoft.HybridContainerService/provisionedCluster
     controlPlane: controlPlane
     kubernetesVersion: kubernetesVersion ?? ''
     licenseProfile: licenseProfile
-    linuxProfile: linuxProfile ?? {
-      ssh: {
-        publicKeys: [
-          {
-            keyData: secrets.outputs.sshPublicKeyPemValue
+    linuxProfile: linuxProfile != null
+      ? linuxProfile
+      : {
+          ssh: {
+            publicKeys: [
+              {
+                keyData: secrets!.outputs.sshPublicKeyPemValue
+              }
+            ]
           }
-        ]
-      }
-    }
+        }
     networkProfile: networkProfile
     storageProfile: storageProfile
   }

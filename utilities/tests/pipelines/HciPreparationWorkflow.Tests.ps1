@@ -379,6 +379,14 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         Get-ParameterExpression $max.resources.testDeployment.properties.parameters.kubernetesVersion | Should -Not -Match '1\.29\.4'
     }
 
+    It 'Avoids evaluating the omitted SSH-secret deployment when a Linux profile is supplied' {
+        $defaults = $compiled['avm/res/hybrid-container-service/provisioned-cluster-instance/tests/e2e/defaults/main.test.bicep']
+        $module = $defaults.resources.testDeployment.properties.template
+        $profile = $module.resources.provisionedCluster.properties.linuxProfile
+        $profile | Should -Match "^\[if\(not\(equals\(parameters\('linuxProfile'\), null\(\)\)\), parameters\('linuxProfile'\),"
+        $profile | Should -Match "reference\('secrets'\)"
+    }
+
     It 'Uses one strict readiness implementation for prepared and cold AKS paths' {
         $scriptPath = Join-Path $assetRoot 'Initialize-KubernetesVersionReadiness.ps1'
         $source = Get-Content $scriptPath -Raw
