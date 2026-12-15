@@ -60,10 +60,6 @@ features:
 engine:
   model: claude-sonnet-5
 safe-outputs:
-  # Bicep rollout: preview mode. Every run writes the comment, labels, issue
-  # type, and closure it would perform to the Actions run summary instead of
-  # the issue. Remove this line to let the workflow act on issues.
-  staged: true
   add-comment:
     max: 1
     target: "*"
@@ -444,16 +440,20 @@ Classify every issue as exactly one of these GitHub issue types and use the `set
 
 The repository's **labels** are a richer taxonomy than the issue types, and they do not map one-to-one. A repo carries `Type: Question/Feedback :raising_hand:`, `Type: Documentation :page_facing_up:`, `Type: Security Bug :lock:` and more, but none of those is an issue type. Label such an issue with whichever `Type: …` label fits **and** give it the closest of the three issue types:
 
-| The issue is                 | Label                     | Issue type |
-| ---------------------------- | ------------------------- | ---------- |
-| a usage question or feedback | `Type: Question/Feedback` | **Task**   |
-| a documentation gap          | `Type: Documentation`     | **Task**   |
-| a security defect            | `Type: Security Bug`      | **Bug**    |
-| a CI or workflow problem     | `Type: CI`                | **Task**   |
+| The issue is                 | Label                     | Issue type  |
+| ---------------------------- | ------------------------- | ----------- |
+| a defect                     | `Type: Bug`               | **Bug**     |
+| a feature request            | `Type: Feature Request`   | **Feature** |
+| a usage question or feedback | `Type: Question/Feedback` | **Task**    |
+| a documentation gap          | `Type: Documentation`     | **Task**    |
+| a security defect            | `Type: Security Bug`      | **Bug**     |
+| a CI or workflow problem     | `Type: CI`                | **Task**    |
 
 Choose the single best fit from the issue's primary intent. Do not create or use any other issue type.
 
-**The `Type:` label settles the issue type in these cases.** Whenever you add `Type: CI :rocket:`, or the issue already carries it, the issue type is **Task**. This holds even when the CI problem is a malfunction, such as a failing pipeline or a broken release workflow. The same applies to `Type: Documentation :page_facing_up:` and `Type: Question/Feedback :raising_hand:`: the type is **Task**. `Type: Security Bug :lock:` stays **Bug**.
+**The `Type:` label settles the issue type.** The type follows the `Type:` label you add in this run. When you add none, it follows the `Type:` label the issue already carries. Use the table above: `Type: Feature Request :heavy_plus_sign:` means **Feature**, `Type: Bug :bug:` and `Type: Security Bug :lock:` mean **Bug**, and `Type: CI :rocket:`, `Type: Documentation :page_facing_up:`, and `Type: Question/Feedback :raising_hand:` mean **Task**. A run that adds `Type: Feature Request :heavy_plus_sign:` and sets **Task** contradicts itself. `Type: CI :rocket:` means **Task** even when the CI problem is a malfunction, such as a failing pipeline or a broken release workflow.
+
+When the issue ends up with `Type:` labels that map to different types, such as the reporter's `Type: Bug :bug:` and your `Type: Feature Request :heavy_plus_sign:`, pick the type from the issue's primary intent. Say which in one line of the **Issue type** bullet. `Type: Duplicate :palms_up_together:` maps to no type; ignore it here.
 
 **Always emit `set-issue-type` with your chosen type.** There is no "already correct, skip it" case to judge: applying the type an issue already has is a harmless no-op, and re-applying it costs nothing. Emitting unconditionally is what makes this reliable. **This holds when `issue-type.txt` already matches your choice, and when the issue is already closed.** A trial run skipped the call because the type already read `Bug`, then reported "Set to `Bug`" in its comment. That comment described an action the run never took.
 
@@ -734,7 +734,8 @@ Once you have identified what the issue is about, attempt to investigate the roo
 - Check the `apiVersion` used in `main.bicep` against the Azure resource reference at `https://learn.microsoft.com/azure/templates/<provider>/<type>?pivots=deployment-language-bicep` when a property is missing or rejected. Use the **Microsoft Docs MCP** (`microsoftdocs`) to confirm expected Azure behavior from official documentation.
 - When a convention question comes up (naming, telemetry, required parameters, interface shapes), use the AVM specifications at `https://azure.github.io/Azure-Verified-Modules/llms.txt` rather than guessing.
 - Some symptoms are not module defects: what-if noise reported by the resource provider, ARM deployment limits, or Bicep compiler behavior. Say so, and suggest `Needs: External Changes` where it fits. A defect in another AVM module that this module consumes is not external; it is fixed in this repository.
-- If you can identify a likely root cause or a specific file/line that may need changing, include that in your triage comment.
+- If you can identify a likely root cause or a specific file/line that may need changing, include that in your triage comment, with a `Proposed:` block that shows the change (see the **Suggested fix** bullet in Step 6).
+- **You read; you do not run.** You cannot deploy, run what-if, or reproduce the issue, so never say you confirmed, verified, validated, or reproduced anything. Write "From the source, …" or "The source shows …" instead. Never state that an external artifact exists, such as a container image tag or an API version, unless a page you opened this run lists it.
 - Keep suggestions brief and actionable.
 - If the issue is a question, feature request, or consideration rather than a bug, that is perfectly fine. Note it as such in your triage comment.
 - If you cannot identify a likely fix, simply state that further investigation is needed. Do not speculate.
@@ -785,13 +786,20 @@ The bullet points should include:
 
 - **Module:** Only when it changes what a reader should do. Examples: the content concerns a different module than the **Module Name** field (name both, and say a maintainer should re-route it), the reported version is older than `published.latest_version`, or the fix must also reach a pattern module through a pin bump. Otherwise omit this bullet; the rendered module-scope line in the accordion already records the module.
 - **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes" or "All candidates below describe different problems in the same module". A match kept open by a closure veto is reported here as a possible duplicate, with the veto named. This bullet is always present. If nothing came back related, it is one sentence, such as "No duplicates found." Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
-- **Issue type:** Name the type you set, in one short line — you set one on every run, so this is never "no change needed". Mention a previous value only if `/tmp/gh-aw/agent/issue-type.txt` literally contains it; a run that reported "already set to `Bug`" while that file read `NONE` is the defect this wording exists to prevent.
+- **Issue type:** Name the type you set, in one short line — you set one on every run, so this is never "no change needed". Mention a previous value only if `/tmp/gh-aw/agent/issue-type.txt` literally contains it; a run that reported "already set to `Bug`" while that file read `NONE` is the defect this wording exists to prevent. The type must match the issue's `Type:` label (see Step 3). When its `Type:` labels conflict, add one line naming the intent you followed.
 - **Labels applied:** List only the labels you **added** in this run, with a brief justification for each (e.g., "Applied `Type: Bug :bug:` — issue reports a failed deployment"). **Do NOT list or re-justify labels that were already on the issue.** If you added no new labels, say so in a single short line (do not enumerate the existing labels).
 - **No labels applied:** If no labels could be confidently determined, state this.
 - **Labels skipped:** If label definitions could not be loaded, state "Labels could not be applied due to a data loading error."
 - **Suggested fix:** If you identified a likely root cause or potential fix from investigating the source code, include it with specific file/line references, such as `avm/res/contoso/widget/main.bicep:212`. If the issue is a question or consideration rather than a bug, note that. If you could not determine a fix, state that further investigation is needed.
 
-  Put any parameter value, Bicep snippet, expression, or command a reader might copy in a fenced code block with a language tag, never inline in the prose. When you point at a defect in existing code, quote the current line in one block and the proposed line in a second block. Keep the surrounding explanation to a sentence before each block:
+  Use the first case that applies:
+
+  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, the whole bullet is one line: `PR #N` and, in plain words, what it changes, such as "PR #7594 adds an optional `namespaceSkuName` parameter and stops `duplicateDetectionHistoryTimeWindow` defaulting to `PT10M`." "PR #N implements this fix" is not enough. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
+  2. **The fix changes code or configuration in this repository.** Show the change. Add a `Proposed:` fenced block with a language tag (`bicep`, `json`, `yaml`) holding the changed lines, plus a sentence of prose. Show only the lines that change, not whole files. For a new parameter or property, show its declaration and the line that passes it through. Say in a few words that the change is untested. Prose alone, such as "add an optional field and pass it through", is not enough, because the reader cannot picture the change.
+  3. **No change in this repository is needed,** such as for a question, Azure or Bicep behavior, or an issue that is not actionable. Say so in one line, such as "No change is needed in this repository."
+  4. **You cannot tell what the fix is.** Say that further investigation is needed.
+
+  Put any parameter value, Bicep snippet, expression, or command a reader might copy in a fenced code block with a language tag, never inline in the prose. When you point at a defect in existing code, quote the current line in one block and the proposed line in a second block. Never show a `Current:` block without a `Proposed:` block. Keep the surrounding explanation to a sentence before each block:
 
   ````
   - **Suggested fix:** `main.bicep:212` ignores `customNetworkInterfaceName` when it names the private endpoint's network interface.
@@ -802,20 +810,52 @@ The bullet points should include:
     name: '${last(split(privateEndpoint.subnetResourceId, '/'))}-nic'
     ```
 
-    Proposed, so an explicit name wins:
+    Proposed, untested, so an explicit name wins:
 
     ```bicep
     name: privateEndpoint.?customNetworkInterfaceName ?? '${last(split(privateEndpoint.subnetResourceId, '/'))}-nic'
     ```
   ````
 
-- **Already fixed:** If a published module version or merged PR already addresses this issue, tell the user which version or PR contains the fix and recommend they upgrade. If nothing does, this bullet is one short sentence saying so. Do not list, count, or characterise the PRs you inspected to reach that conclusion — the rendered screening line in the accordion already records exactly which ones were mandatory, so restating them here is duplicate evidence, not reassurance. When a fix exists, lead with the verdict and the version to use, then give the PR, what it changed, and the release evidence as separate sub-bullets. For a CI, workflow, utility, or repository-tooling fix, which is never released as a module version, say the fix is merged and that the issue stays open for a maintainer to confirm and close.
+  For a new parameter, show the declaration and the pass-through:
+
+  ````
+  - **Suggested fix:** `main.bicep` has no parameter for the widget's `deploymentTier` property, so every widget gets the default tier.
+
+    Proposed, untested. Declare the parameter:
+
+    ```bicep
+    @description('Optional. The deployment tier of the widget.')
+    param deploymentTier string?
+    ```
+
+    Then pass it through in the `widget` resource's `properties`:
+
+    ```bicep
+    deploymentTier: deploymentTier
+    ```
+  ````
+
+  When an open PR already makes the fix, the two bullets split the work and repeat nothing:
+
+  ```
+  - **Suggested fix:** PR #6801 makes `main.bicep:212` use `customNetworkInterfaceName` when it is set, instead of always deriving the name from the subnet.
+  - **Fix status:** In progress in open PR #6801.
+  ```
+
+- **Fix status:** Only when you found a PR that fixes this issue. When you found no fixing PR and no release, omit this bullet entirely. The label is neutral, so its first words must state the fix's state. Step 4 decides the state, the release-state label, and any closure; this bullet only reports them. Use the line that matches:
+  - **Released** (computed status `released`): "Released in `0.15.1`. Upgrade to get it." Then give the PR and what it changed, and the release evidence, as separate sub-bullets.
+  - **Merged, not released** (computed status `awaiting_release`): "Merged in PR #N, waiting for a module release." Add that `latest_tag` is the newest published version and does not contain it.
+  - **Open or draft PR:** "In progress in open PR #N."
+  - **Release unknown** (status `unknown`, or the PR's entry is missing): "Unknown. PR #N merged, but its release couldn't be checked." Add the computed reason, or say its entry is missing.
+  - **CI, workflow, utility, or repository-tooling fix**, which is never released as a module version: "Merged in PR #N. A maintainer can close this once they confirm the problem is gone."
+
+  Never write "fixed" or "already fixed" unless the state is Released. Do not list, count, or characterise the PRs you inspected to reach the state; the rendered screening line in the accordion already records them. When the **Suggested fix** bullet already names the PR and what it changes, this bullet is one line with the PR's state only. Never repeat what the PR changes, and never restate its state in another bullet.
+
 - **PR linked:** If you appended `Fixes #<issue-number>` to a confirmed-fix PR, identify the PR and state that it is now linked. Do not claim an ambiguous candidate was linked.
-- **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix; if you judged one irrelevant, say so and why, rather than leaving it unmentioned.
+- **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix, or named it as the fix in the **Suggested fix** or **Fix status** bullet; if you judged one irrelevant, say so and why, rather than leaving it unmentioned. Never list a PR here that another bullet already names as the fix.
 - **PR-evidence and screening status:** This line is rendered for you, and it belongs **inside the collapsed accordion**, not in the visible bullets — it is machine evidence for auditing a run, not a finding a maintainer needs to read. Handling rules are under the accordion bullet below.
-- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release that carries the fix, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
-- **Awaiting release:** Only when the fixing PR's computed status is `awaiting_release`, name that PR, state that it is on the default branch, name `latest_tag`, and explain that the issue stays open until a published module version carries the fix.
-- **Release unknown:** When release membership cannot be verified, name the PR and computed reason, or explain that its entry is missing. Leave the issue open without calling it fixed or awaiting release.
+- **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release named in the **Fix status** bullet, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
 - **Human reopen override:** If this workflow previously closed the issue and a person later reopened it, state that the issue will remain open for human review even if the agent found a duplicate or an existing fix.
 - **Maintainer statement:** If the maintainer-statement flag is set, say who commented, when, and what they planned or decided, in one line. If you are not closing, state that the issue stays open for them. If you are closing as `completed`, state that the released fix covers what they planned. Write the login in backticks without `@`, and do not name the flag, this rule, or the commenter's `author_association`.
 - **Maintainer hold:** If the maintainer-hold flag is set, say in one line who reopened the issue and when, or which tracking label it carries, and that it stays open for a maintainer. Never pair this bullet with a **Closure** bullet that says you are closing. Write the login in backticks without `@`, and do not name the flag or this rule.
@@ -858,6 +898,7 @@ Keep the comment concise and factual. Do not speculate or add unnecessary detail
 | "per policy"                                                                                  | the rule itself, such as "AVM closes issues once a fix is released" |
 | "maintainer-statement", "maintainer-hold", `CONTRIBUTOR`, `MEMBER`                            | "a maintainer commented"                                            |
 | evidence file names, such as `module-scope.json` or `release-status.json`                     | the fact the file holds, such as "the latest published version"     |
+| "confirmed", "verified", "validated", "reproduced", for anything you only read                | "From the source, …", "The source shows …"                          |
 
 The table names examples, not the whole rule. Never describe how a candidate was found, and never count or classify the candidates you checked. State each finding by naming the issue or PR and its verdict.
 
@@ -876,7 +917,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
 4. **Emit `set-issue-type`.**
 5. **Check and post the comment with this one block.** It checks the visible part, everything before the `<details>` line, and posts the comment from the file only when the checks pass. Never post the comment any other way.
 
-   ```bash
+   ````bash
    f=/tmp/gh-aw/agent/triage-comment.md
    v=/tmp/gh-aw/agent/triage-visible.md
    dup=/tmp/gh-aw/agent/triage-duplicate-bullet.md
@@ -887,6 +928,13 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    pass=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$pass" > "$c"
    sed '/^<details>/,$d' "$f" > "$v"
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*(Duplicate|Possible duplicate)/) } p' "$v" > "$dup"
+   sf=/tmp/gh-aw/agent/triage-suggested-fix.md
+   awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Suggested fix/) } /^[^ -]/ { p = 0 } p' "$v" > "$sf"
+   prose() { awk '/^[[:space:]]*```/ { f = !f; print ""; next } { print (f ? "" : $0) }' "$1"; }
+   hasprop() { awk 'tolower($0) ~ /^[[:space:]]*[*_]*proposed/ { s = 1 } s && /^[[:space:]]*```/ { ok = 1 } END { exit !ok }' "$sf"; }
+   claim='confirm(s|ed)|verif(ies|ied)|validat(es|ed)|reproduc(es|ed)'
+   fixok='(PR|pull request) #[0-9]+|/pull/[0-9]+|further investigation|no (code |module |repository )?change|none needed|(do|does|will) not (need|require) (a |any )?(code |module )?change|not (appear to be )?(an )?actionable'
+   fixwords='would (add|need|change|pass|bump|expose|accept|require|use|read|set)|needs? (to )?(add|bump|chang|pass|expos|accept|adopt|updat|use|read|set)|needs bumping|should (add|pass|expose|accept|read|use|default|change|bump|set)|\bbump|pass(es|ing)? (it |them |this |that |the value )?through|\badd(s|ing)? (an? )?(new|optional) '
    chars=$(LC_ALL=C.UTF-8 wc -m < "$v")
    problems=$(
      [ "$chars" -gt 2500 ] && echo "too long: $chars visible characters"
@@ -895,6 +943,21 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      grep -nF '\n' "$f"
      grep -qE '^- \*\*(Duplicate|Possible duplicate)' "$v" || echo "missing: Duplicate check bullet"
      grep -inE 'not related|unrelated|different (root )?(causes?|problems?|issues?|bugs?|requests?)|none (of them|share|match)|all (other )?(candidates|issues|others)' "$dup"
+     prose "$v" | LC_ALL=C.UTF-8 sed -E 's/^[[:space:]]*>.*//; s/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g; s/Verified Module//g; s/(no|not|never|cannot|n.t)( be| been| yet)* ('"$claim"')//Ig; s/(reporter|author|maintainer|user|owner|they)s?( has| have| had| also| already)* ('"$claim"')//Ig' | grep -niwE "$claim" | cut -d: -f1 | while read -r n; do printf 'verification claim: '; sed -n "${n}p" "$v"; done
+     grep -E '^[[:space:]]*- \*\*(Already fixed|Awaiting release|Release unknown)' "$v" | sed 's/^/old label, use Fix status: /'
+     grep -qE '^- \*\*Fix status:\*\* Released' "$v" || prose "$v" | sed -E 's/\*\*Already fixed:?\*\*//' | grep -niE 'already (been )?(fixed|resolved)' | cut -d: -f1 | while read -r n; do printf 'not released: '; sed -n "${n}p" "$v"; done
+     if [ -s "$sf" ] && ! hasprop &&
+       ! prose "$sf" | grep -qiE "$fixok" &&
+       { prose "$sf" | grep -qE '^[[:space:]]*[*_]*Current\b' || prose "$sf" | grep -qiE "$fixwords"; }; then
+       echo "missing: Proposed block in Suggested fix"
+     fi
+     if [ -s "$sf" ] && ! hasprop && prose "$sf" | grep -qE '(PR|pull request) #[0-9]+' && [ "$(grep -c '[^[:space:]]' "$sf")" -gt 1 ]; then
+       echo "too long: a Suggested fix that points to a PR must be one line"
+     fi
+     ptr=$(sed -nE 's/^- \*\*Suggested fix:?\*\*:?[[:space:]]*((Open|Merged|Draft|open|merged|draft) )?(PR|pull request) #[0-9]+/@/p' "$sf" | head -1)
+     if [ -n "$ptr" ] && { [ "$(printf '%s' "${ptr#@}" | wc -w)" -lt 5 ] || printf '%s' "$ptr" | grep -qiE '(implements|makes|contains|has|is|provides|includes) (this|the) (exact |same |whole )?(fix|change)'; }; then
+       echo "missing: what the PR changes, in the Suggested fix line"
+     fi
      grep -oE '[0-9]+' /tmp/gh-aw/agent/not-related.txt 2>/dev/null | while read -r n; do grep -nE "#$n([^0-9]|$)" "$v"; done
      case "$close" in ''|duplicate|completed) ;; *) echo "planned-close.txt must hold duplicate, completed, or nothing: $close" ;; esac
      if [ "$state" != open ] || [ -z "$close" ]; then
@@ -914,7 +977,7 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    else
      echo "NOT POSTED: fix the lines above in $f, then rerun this same block."
    fi
-   ```
+   ````
 
    When the block prints `NOT POSTED`, fix each printed line in the comment file, then rerun the same block unchanged:
 
@@ -924,6 +987,12 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - `missing: Duplicate check bullet`: add it. It is always present, even when it only says "No duplicates found."
    - A line that says "not related" or names a number from `not-related.txt`: delete it from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate or a vetoed duplicate, rewrite it to say what it shares with this issue, and remove its number from `not-related.txt`. The same applies to a line that summarizes the candidates, such as "different problems", "none of them match", or "all candidates": delete the summary and keep only candidates a maintainer would act on.
    - A line with "closing", or the duplicate reopen note, on a run with no planned closure: this run closes nothing. Report a duplicate as "Duplicate of #N", report an existing closure in the **Closure** bullet as Step 1 — **Issue Already Closed** describes, and delete the reopen note. Rephrase any other "closing", such as a PR "closing #N" for another issue, with words like "which addressed #N". If you do intend to close, the issue is `open`, and no veto applies, write the reason to `planned-close.txt` instead.
+   - `verification claim`: you only read source and issues, so you confirmed nothing. Rewrite the line as "From the source, …" or "The source shows …". To report what someone else did, name them, as in "the reporter reproduced it". To quote someone's words, put them in double quotes.
+   - `missing: Proposed block in Suggested fix`: add a `Proposed:` fenced block with the changed lines, as the **Suggested fix** bullet describes. If a PR already makes the fix, point to it as `PR #N` instead. If no change in this repository is needed, or you cannot tell what the fix is, say so in those words.
+   - `too long: a Suggested fix that points to a PR`: cut the bullet to one line, `PR #N` and what it changes. Delete the cause, code blocks, and sub-bullets; the PR state goes in **Fix status**.
+   - `missing: what the PR changes`: after `PR #N`, say in plain words what the PR changes, such as "adds an optional `namespaceSkuName` parameter". "Implements this fix" tells the reader nothing.
+   - `old label, use Fix status`: replace the bullet with one **Fix status** bullet whose first words state the state, as that bullet describes. If you found no fixing PR, delete the bullet.
+   - `not released`: no fix is released, so nothing is fixed yet. State the PR's state in the **Fix status** bullet instead, such as "In progress in open PR #N".
    - `planned-close.txt must be empty`: the issue is not `open`, so this run never closes it. Empty the file and apply the line above.
    - `missing: reopen note`: add the `> **Note:**` blockquote from the **Duplicate Closure Flow**.
 
@@ -970,7 +1039,7 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
   name: '${last(split(privateEndpoint.subnetResourceId, '/'))}-nic'
   ```
 
-  Proposed:
+  Proposed, untested:
 
   ```bicep
   name: privateEndpoint.?customNetworkInterfaceName ?? '${last(split(privateEndpoint.subnetResourceId, '/'))}-nic'
@@ -989,6 +1058,40 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
 - Not related: `#2345` (same module, but about the private DNS zone group, not the network interface)
 - Reviewed source: `avm/res/contoso/widget/main.bicep`, `avm/res/contoso/widget/tests/e2e/max/main.test.bicep`
 - Checked `CHANGELOG.md` for a prior fix
+
+</details>
+````
+
+### Example Comment (feature request)
+
+````
+## 🤖 GitHub Agentic Workflow Automated Triage 🤖
+
+> ⚠️ _This triage was generated automatically by an AI agent and may be incomplete or inaccurate._
+
+- **Duplicate check:** No duplicates found.
+- **Issue type:** Set to `Feature`, matching `Type: Feature Request :heavy_plus_sign:`.
+- **Labels applied:**
+  - `Type: Feature Request :heavy_plus_sign:` — the issue asks for a new parameter, not a fix to existing behavior
+- **Suggested fix:** From the source, `main.bicep` has no parameter for the widget's `deploymentTier` property, which the API reference for the pinned version lists.
+
+  Proposed, untested. Declare the parameter:
+
+  ```bicep
+  @description('Optional. The deployment tier of the widget.')
+  param deploymentTier string?
+  ```
+
+  Then pass it through in the `widget` resource's `properties`:
+
+  ```bicep
+  deploymentTier: deploymentTier
+  ```
+
+<details>
+<summary><b>🔎 What this triage looked at</b></summary>
+
+<the rendered module-scope line, the rendered audit block, the rendered screening line, then the not-related line, then the sources you opened>
 
 </details>
 ````
@@ -1066,8 +1169,8 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
 - **Duplicate check:** No duplicates found.
 - **Issue type:** Set to `Bug` (previously `NONE`).
 - **Labels applied:** None new — the issue already carries `Type: Bug :bug:`.
-- **Already fixed:** Yes. Upgrade to version 0.15.1.
-  - Fixed by PR #6789, which stopped `privateEndpoints` from overwriting a custom network interface name.
+- **Fix status:** Released in `0.15.1`. Upgrade to get it.
+  - PR #6789 stopped `privateEndpoints` from overwriting a custom network interface name.
   - Status `released`, tag `avm/res/contoso/widget/0.15.1`.
 
   The changed line in `main.bicep`:
