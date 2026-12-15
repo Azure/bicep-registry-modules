@@ -116,6 +116,11 @@ module testDeployment '../../../main.bicep' = [
       ]
       flowTimeoutInMinutes: 20
       enablePrivateEndpointVNetPolicies: 'Basic'
+      summarizedGatewayPrefixes: {
+        addressPrefixes: [
+          addressPrefix
+        ]
+      }
       subnets: [
         {
           addressPrefix: cidrSubnet(addressPrefix, 24, 0)
