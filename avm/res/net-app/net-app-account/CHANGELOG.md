@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/net-app/net-app-account/CHANGELOG.md).
 
+## 0.13.0
+
+### Changes
+
+- Added `tags` support to the snapshot policy, backup policy, and backup vault child resources. Each defaults to the NetApp account's `tags` when not set.
+
+### Breaking Changes
+
+- None
+
 ## 0.12.5
 
 ### Changes

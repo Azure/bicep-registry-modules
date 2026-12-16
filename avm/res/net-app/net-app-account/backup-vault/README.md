@@ -40,6 +40,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`location`](#parameter-location) | string | Location of the backup vault. |
 | [`name`](#parameter-name) | string | The name of the backup vault. |
+| [`tags`](#parameter-tags) | object | Tags of the resource. |
 
 ### Parameter: `netAppAccountName`
 
@@ -128,6 +129,13 @@ The name of the backup vault.
 - Required: No
 - Type: string
 - Default: `'vault'`
+
+### Parameter: `tags`
+
+Tags of the resource.
+
+- Required: No
+- Type: object
 
 ## Outputs
 
