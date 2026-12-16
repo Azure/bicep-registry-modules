@@ -7,9 +7,9 @@ import { AppMetadata as AnalyticsMetadata } from './metadata.bicep'
 
 metadata hubApp = {
   id: 'Microsoft.FinOpsHubs.Analytics'
-  version: '14.0'
+  version: '15.0'
   dependencies: ['Microsoft.FinOpsHubs.Core']
-  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/14.0/Microsoft.FinOpsHubs/Analytics/metadata.bicep'
+  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/15.0/Microsoft.FinOpsHubs/Analytics/metadata.bicep'
 }
 
 //==============================================================================
@@ -140,11 +140,17 @@ var useFabric = !empty(fabricQueryUri)
 var useAzure = !useFabric && !empty(clusterName)
 
 // cSpell:ignore ftkver, privatelink
-var dataExplorerPrivateDnsZoneName = replace(
-  'privatelink.${app.hub.location}.${replace(environment().suffixes.storage, 'core', 'kusto')}',
-  '..',
-  '.'
+var dataExplorerDnsSuffixLookup = {
+  AzureCloud: 'kusto.windows.net'
+  AzureUSGovernment: 'kusto.usgovcloudapi.net'
+  AzureChinaCloud: 'kusto.windows.cn'
+}
+var dataExplorerDnsSuffix = dataExplorerDnsSuffixLookup[?environment().name] ?? replace(
+  environment().suffixes.storage,
+  'core',
+  'kusto'
 )
+var dataExplorerPrivateDnsZoneName = replace('privatelink.${app.hub.location}.${dataExplorerDnsSuffix}', '..', '.')
 
 // Actual = Minimum(ClusterMaximumConcurrentOperations, Number of nodes in cluster * Maximum(1, Core count per node * CoreUtilizationCoefficient))
 var ingestionCapacity = {
@@ -220,7 +226,9 @@ var dataExplorerIngestionCapacity = useFabric
 
 // WORKAROUND: Direct property access fails on cluster updates due to ARM bug
 // See: https://github.com/Azure/azure-resource-manager-templates/issues/[issue-number]
-var dataExplorerUri = useFabric ? fabricQueryUri : 'https://${cluster.name}.${app.hub.location}.kusto.windows.net'
+var dataExplorerUri = useFabric
+  ? fabricQueryUri
+  : 'https://${cluster.name}.${app.hub.location}.${dataExplorerDnsSuffix}'
 
 //==============================================================================
 // Resources
@@ -480,8 +488,12 @@ resource dataExplorerPrivateDnsZoneLink 'Microsoft.Network/privateDnsZones/virtu
 }
 
 // Private endpoint
+// Kusto rejects concurrent cluster writes with ServiceIsInMaintenance, so private endpoint changes wait for the database scripts
 resource dataExplorerEndpoint 'Microsoft.Network/privateEndpoints@2023-11-01' = if (useAzure && app.hub.options.privateRouting) {
   name: '${cluster.name}-ep'
+  dependsOn: [
+    hub_LatestScripts
+  ]
   location: app.hub.location
   tags: union(app.tags, app.hub.tagsByResource[?'Microsoft.Network/privateEndpoints'] ?? {})
   properties: {
@@ -545,13 +557,16 @@ resource dataFactoryVNet 'Microsoft.DataFactory/factories/managedVirtualNetworks
 
   resource dataExplorerManagedPrivateEndpoint 'managedPrivateEndpoints' = {
     name: HUB_DATA_EXPLORER
+    dependsOn: [
+      dataExplorerEndpoint
+    ]
     properties: {
       name: HUB_DATA_EXPLORER
       groupId: 'cluster'
       #disable-next-line BCP318 // Null safety warning for conditional resource access // Null safety warning for conditional resource access // Null safety warning for conditional resource access
       privateLinkResourceId: cluster.id
       fqdns: [
-        'https://${replace(clusterName, '_', '-')}.${app.hub.location}.kusto.windows.net'
+        'https://${cluster.name}.${app.hub.location}.${dataExplorerDnsSuffix}'
       ]
     }
   }
@@ -599,19 +614,14 @@ resource linkedService_dataExplorer 'Microsoft.DataFactory/factories/linkedservi
   }
 }
 
-// GitHub repository linked service for FTK open data
+// GitHub repository linked service for FTK release files
 resource linkedService_ftkRepo 'Microsoft.DataFactory/factories/linkedservices@2018-06-01' = {
   name: 'ftkRepo'
   parent: dataFactory
   properties: {
     type: 'HttpServer'
-    parameters: {
-      filePath: {
-        type: 'string'
-      }
-    }
     typeProperties: {
-      url: '@concat(\'https://gitapp.hub.com/microsoft/finops-toolkit/\', linkedService().filePath)'
+      url: 'https://github.com/microsoft/finops-toolkit/'
       enableServerCertificateValidation: true
       authenticationType: 'Anonymous'
     }
@@ -1736,6 +1746,7 @@ resource pipeline_ExecuteIngestionETL 'Microsoft.DataFactory/factories/pipelines
             }
           }
           fieldList: [
+            'exists'
             'childItems'
           ]
           storeSettings: {
@@ -1763,7 +1774,7 @@ resource pipeline_ExecuteIngestionETL 'Microsoft.DataFactory/factories/pipelines
         userProperties: []
         typeProperties: {
           items: {
-            value: '@if(contains(activity(\'Get Existing Parquet Files\').output, \'childItems\'), activity(\'Get Existing Parquet Files\').output.childItems, json(\'[]\'))'
+            value: '@if(and(activity(\'Get Existing Parquet Files\').output.exists, contains(activity(\'Get Existing Parquet Files\').output, \'childItems\')), activity(\'Get Existing Parquet Files\').output.childItems, json(\'[]\'))'
             type: 'Expression'
           }
           condition: {

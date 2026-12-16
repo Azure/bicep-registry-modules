@@ -40,11 +40,13 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Kusto/clusters/principalAssignments` | 2023-08-15 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.kusto_clusters_principalassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Kusto/2023-08-15/clusters/principalAssignments)</li></ul> |
 | `Microsoft.Kusto/clusters/privateEndpointConnections` | 2023-08-15 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.kusto_clusters_privateendpointconnections.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Kusto/2023-08-15/clusters/privateEndpointConnections)</li></ul> |
 | `Microsoft.ManagedIdentity/userAssignedIdentities` | 2023-01-31 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.managedidentity_userassignedidentities.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ManagedIdentity/2023-01-31/userAssignedIdentities)</li></ul> |
+| `Microsoft.Network/natGateways` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_natgateways.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/natGateways)</li></ul> |
 | `Microsoft.Network/networkSecurityGroups` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_networksecuritygroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/networkSecurityGroups)</li></ul> |
 | `Microsoft.Network/privateDnsZones` | 2024-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privatednszones.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-06-01/privateDnsZones)</li></ul> |
 | `Microsoft.Network/privateDnsZones/virtualNetworkLinks` | 2024-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privatednszones_virtualnetworklinks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-06-01/privateDnsZones/virtualNetworkLinks)</li></ul> |
 | `Microsoft.Network/privateEndpoints` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/privateEndpoints)</li></ul> |
 | `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
+| `Microsoft.Network/publicIPAddresses` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_publicipaddresses.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/publicIPAddresses)</li></ul> |
 | `Microsoft.Network/virtualNetworks` | 2023-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2023-11-01/virtualNetworks)</li></ul> |
 | `Microsoft.Resources/deploymentScripts` | 2023-08-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.resources_deploymentscripts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Resources/2023-08-01/deploymentScripts)</li></ul> |
 | `Microsoft.Storage/storageAccounts` | 2022-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2022-09-01/storageAccounts)</li></ul> |
@@ -206,7 +208,7 @@ param location = '<location>'
 
 ### Example 3: _WAF-aligned_
 
-This instance deploys the module in alignment with the best-practices of the Azure Well-Architected Framework.
+This instance deploys the module with private endpoints and NAT Gateway egress, and verifies that the configuration can be redeployed.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/waf-aligned]
 
@@ -223,6 +225,7 @@ module finopsHub 'br/public:avm/ptn/finops-toolkit/finops-hub:<version>' = {
     // Non-required parameters
     enableInfrastructureEncryption: true
     enableManagedExports: false
+    enableNatGateway: true
     enablePublicAccess: false
     enablePurgeProtection: true
     location: '<location>'
@@ -253,6 +256,9 @@ module finopsHub 'br/public:avm/ptn/finops-toolkit/finops-hub:<version>' = {
     },
     "enableManagedExports": {
       "value": false
+    },
+    "enableNatGateway": {
+      "value": true
     },
     "enablePublicAccess": {
       "value": false
@@ -285,6 +291,7 @@ param hubName = 'finops-hub-ftfhwaf'
 // Non-required parameters
 param enableInfrastructureEncryption = true
 param enableManagedExports = false
+param enableNatGateway = true
 param enablePublicAccess = false
 param enablePurgeProtection = true
 param location = '<location>'
@@ -307,23 +314,24 @@ param storageSku = 'Premium_ZRS'
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`dataExplorerCapacity`](#parameter-dataexplorercapacity) | int | Number of nodes to use in the cluster. Allowed values: 1 for dev/test SKUs and 2-1000 for standard SKUs. Default: 1 for dev/test SKUs, 2 for standard SKUs. |
-| [`dataExplorerFinalRetentionInMonths`](#parameter-dataexplorerfinalretentioninmonths) | int | Number of months of data to retain in the Data Explorer *_final_v* tables. Default: 13. |
+| [`dataExplorerFinalRetentionInMonths`](#parameter-dataexplorerfinalretentioninmonths) | int | Number of months of data to retain in the Data Explorer *_final_v* tables. If omitted, keeps the value in settings.json (13 for new hubs). |
 | [`dataExplorerName`](#parameter-dataexplorername) | string | Name of the Azure Data Explorer cluster to use for advanced analytics. If empty, Azure Data Explorer will not be deployed. Required to use with Power BI if you have more than $2-5M/mo in costs being monitored. Default: "" (do not use). |
-| [`dataExplorerRawRetentionInDays`](#parameter-dataexplorerrawretentionindays) | int | Number of days of data to retain in the Data Explorer *_raw tables. Default: 0. |
+| [`dataExplorerRawRetentionInDays`](#parameter-dataexplorerrawretentionindays) | int | Number of days of data to retain in the Data Explorer *_raw tables. If omitted, keeps the value in settings.json (0 for new hubs). |
 | [`dataExplorerSku`](#parameter-dataexplorersku) | string | Name of the Azure Data Explorer SKU. Default: "Dev(No SLA)_Standard_D11_v2". |
 | [`enableAHBRecommendations`](#parameter-enableahbrecommendations) | bool | Enable Azure Hybrid Benefit recommendations that flag VMs and SQL VMs without Azure Hybrid Benefit enabled. May generate noise if your organization does not have on-premises licenses. Requires enableRecommendations. Default: false. |
 | [`enableInfrastructureEncryption`](#parameter-enableinfrastructureencryption) | bool | Enable infrastructure encryption on the storage account. Default = false. |
 | [`enableManagedExports`](#parameter-enablemanagedexports) | bool | Enable managed exports where your FinOps hub instance will create and run Cost Management exports on your behalf. Not supported for Microsoft Customer Agreement (MCA) billing profiles. Requires the ability to grant Role Based Access Control Administrator to FinOps hubs. Default: true. |
+| [`enableNatGateway`](#parameter-enablenatgateway) | bool | Use a NAT Gateway for outbound traffic from the deployment script and Data Explorer subnets. Ignored when public access is enabled. Default: false. |
 | [`enablePublicAccess`](#parameter-enablepublicaccess) | bool | Enable public access to FinOps hubs resources.  Default: true. |
 | [`enablePurgeProtection`](#parameter-enablepurgeprotection) | bool | Enable purge protection for the Key Vault. Default: false. |
 | [`enableRecommendations`](#parameter-enablerecommendations) | bool | Enable recommendations ingested from Azure Resource Graph based on configurable queries. The Data Factory managed identity requires Reader role on management groups or subscriptions to execute Resource Graph queries. Default: false. |
 | [`enableSpotRecommendations`](#parameter-enablespotrecommendations) | bool | Enable non-Spot AKS cluster recommendations that flag AKS clusters with autoscaling but not using Spot VMs. May generate noise since Spot VMs are only appropriate for interruptible workloads. Requires enableRecommendations. Default: false. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
-| [`exportRetentionInDays`](#parameter-exportretentionindays) | int | Number of days of data to retain in the msexports container. Default: 0. |
+| [`exportRetentionInDays`](#parameter-exportretentionindays) | int | Number of days of data to retain in the msexports container. If omitted, keeps the value in settings.json (0 for new hubs). |
 | [`exportScopes`](#parameter-exportscopes) | array | Deprecated. List of scope IDs to monitor and ingest cost for. Use scopesToMonitor instead. |
 | [`fabricCapacityUnits`](#parameter-fabriccapacityunits) | int | Number of capacity units for the Microsoft Fabric capacity. This is the number in your Fabric SKU (e.g., Trial = 1, F2 = 2, F64 = 64). This is used to manage parallelization in data pipelines. If you change capacity, please redeploy the template. Allowed values: 1 for the Fabric trial and 2-2048 based on the assigned Fabric capacity (e.g., F2-F2048). Default: 2. |
 | [`fabricQueryUri`](#parameter-fabricqueryuri) | string | Microsoft Fabric eventhouse query URI. Default: "" (do not use). |
-| [`ingestionRetentionInMonths`](#parameter-ingestionretentioninmonths) | int | Number of months of data to retain in the ingestion container. Default: 13. |
+| [`ingestionRetentionInMonths`](#parameter-ingestionretentioninmonths) | int | Number of months of data to retain in the ingestion container. If omitted, keeps the value in settings.json (13 for new hubs). |
 | [`location`](#parameter-location) | string | Azure location where all resources should be created. See https://aka.ms/azureregions. Default: Same as deployment. |
 | [`remoteHubStorageKey`](#parameter-remotehubstoragekey) | securestring | Storage account key to use when pushing data to a remote hub. |
 | [`remoteHubStorageUri`](#parameter-remotehubstorageuri) | string | Storage account to push data to for ingestion into a remote hub. |
@@ -352,11 +360,10 @@ Number of nodes to use in the cluster. Allowed values: 1 for dev/test SKUs and 2
 
 ### Parameter: `dataExplorerFinalRetentionInMonths`
 
-Number of months of data to retain in the Data Explorer *_final_v* tables. Default: 13.
+Number of months of data to retain in the Data Explorer *_final_v* tables. If omitted, keeps the value in settings.json (13 for new hubs).
 
 - Required: No
 - Type: int
-- Default: `13`
 
 ### Parameter: `dataExplorerName`
 
@@ -368,11 +375,10 @@ Name of the Azure Data Explorer cluster to use for advanced analytics. If empty,
 
 ### Parameter: `dataExplorerRawRetentionInDays`
 
-Number of days of data to retain in the Data Explorer *_raw tables. Default: 0.
+Number of days of data to retain in the Data Explorer *_raw tables. If omitted, keeps the value in settings.json (0 for new hubs).
 
 - Required: No
 - Type: int
-- Default: `0`
 
 ### Parameter: `dataExplorerSku`
 
@@ -475,6 +481,14 @@ Enable managed exports where your FinOps hub instance will create and run Cost M
 - Type: bool
 - Default: `True`
 
+### Parameter: `enableNatGateway`
+
+Use a NAT Gateway for outbound traffic from the deployment script and Data Explorer subnets. Ignored when public access is enabled. Default: false.
+
+- Required: No
+- Type: bool
+- Default: `False`
+
 ### Parameter: `enablePublicAccess`
 
 Enable public access to FinOps hubs resources.  Default: true.
@@ -517,11 +531,10 @@ Enable/Disable usage telemetry for module.
 
 ### Parameter: `exportRetentionInDays`
 
-Number of days of data to retain in the msexports container. Default: 0.
+Number of days of data to retain in the msexports container. If omitted, keeps the value in settings.json (0 for new hubs).
 
 - Required: No
 - Type: int
-- Default: `0`
 
 ### Parameter: `exportScopes`
 
@@ -551,11 +564,10 @@ Microsoft Fabric eventhouse query URI. Default: "" (do not use).
 
 ### Parameter: `ingestionRetentionInMonths`
 
-Number of months of data to retain in the ingestion container. Default: 13.
+Number of months of data to retain in the ingestion container. If omitted, keeps the value in settings.json (13 for new hubs).
 
 - Required: No
 - Type: int
-- Default: `13`
 
 ### Parameter: `location`
 

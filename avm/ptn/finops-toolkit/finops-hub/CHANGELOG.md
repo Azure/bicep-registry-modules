@@ -6,15 +6,17 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
-- Upgraded the embedded FinOps hub implementation from FinOps Toolkit 0.3 to v14
+- Upgraded the embedded FinOps hub implementation from Toolkit 0.3 to Toolkit v15
 - Added Azure Data Explorer, Microsoft Fabric, managed exports, recommendations, remote hubs, and retention settings
+- Added opt-in NAT Gateway egress for private hubs and private Azure Files access for deployment scripts
+- Preserved existing retention settings when retention parameters are omitted on redeploy
 - Added Azure Data Explorer outputs and retained exportScopes as a compatibility alias for scopesToMonitor
 - Defaulted Data Explorer to one node for dev/test SKUs and two nodes for standard SKUs
 - Preserved the upstream Key Vault 2026-02-01 API and metadata-driven telemetry prefix
 
 ### Breaking Changes
 
-- Updated the FinOps hub storage paths, datasets, schemas, pipelines, and triggers to the Toolkit v14 implementation
+- Updated the FinOps hub storage paths, datasets, schemas, pipelines, and triggers to the Toolkit v15 implementation
 - Removed the obsolete configContainer, exportContainer, ingestionContainer, and convertToParquet parameters
 - Enabled managed exports by default; they require role assignment permissions on the storage account
 

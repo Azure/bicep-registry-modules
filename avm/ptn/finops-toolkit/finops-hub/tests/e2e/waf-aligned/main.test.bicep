@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
 metadata name = 'WAF-aligned'
-metadata description = 'This instance deploys the module in alignment with the best-practices of the Azure Well-Architected Framework.'
+metadata description = 'This instance deploys the module with private endpoints and NAT Gateway egress, and verifies that the configuration can be redeployed.'
 
 // ========== //
 // Parameters //
@@ -48,6 +48,7 @@ module testDeployment '../../../main.bicep' = [
       enablePurgeProtection: true
       enableManagedExports: false
       enablePublicAccess: false
+      enableNatGateway: true
     }
   }
 ]

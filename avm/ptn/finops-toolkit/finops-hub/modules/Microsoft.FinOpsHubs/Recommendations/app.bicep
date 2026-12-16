@@ -7,13 +7,13 @@ import { AppMetadata as IngestionQueriesMetadata } from '../IngestionQueries/met
 
 metadata hubApp = {
   id: 'Microsoft.FinOpsHubs.Recommendations'
-  version: '14.0'
+  version: '15.0'
   dependencies: [
     'Microsoft.FinOpsHubs.Core'
     'Microsoft.FinOpsHubs.IngestionQueries'
     'Microsoft.FinOpsHubs.AzureResourceGraph'
   ]
-  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/14.0/Microsoft.FinOpsHubs/Recommendations/metadata.bicep'
+  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/15.0/Microsoft.FinOpsHubs/Recommendations/metadata.bicep'
 }
 
 //==============================================================================

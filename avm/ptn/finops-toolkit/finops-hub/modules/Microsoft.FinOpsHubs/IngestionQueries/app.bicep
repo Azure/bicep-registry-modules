@@ -7,9 +7,9 @@ import { AppMetadata as IngestionQueriesMetadata } from './metadata.bicep'
 
 metadata hubApp = {
   id: 'Microsoft.FinOpsHubs.IngestionQueries'
-  version: '14.0'
+  version: '15.0'
   dependencies: ['Microsoft.FinOpsHubs.Core']
-  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/14.0/Microsoft.FinOpsHubs/IngestionQueries/metadata.bicep'
+  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/15.0/Microsoft.FinOpsHubs/IngestionQueries/metadata.bicep'
 }
 
 //==============================================================================
@@ -92,7 +92,11 @@ resource trigger_DailySchedule 'Microsoft.DataFactory/factories/triggers@2018-06
       recurrence: {
         frequency: 'Hour'
         interval: 24
-        startTime: '2023-01-01T01:01:00'
+        // Data Factory requires a trailing 'Z' on startTime when timeZone resolves to 'UTC' (the
+        // fallback for regions not in timeZones.bicep's map); a missing 'Z' fails trigger activation
+        // with InvalidWorkflowTriggerRecurrence. Mapped, non-UTC regions must keep the no-'Z' format
+        // so they continue scheduling on local wall-clock time.
+        startTime: timeZones.outputs.Timezone == 'UTC' ? '2023-01-01T01:01:00Z' : '2023-01-01T01:01:00'
         timeZone: timeZones.outputs.Timezone
       }
     }
@@ -525,7 +529,7 @@ resource pipeline_ExecuteQueries_query 'Microsoft.DataFactory/factories/pipeline
         userProperties: []
         typeProperties: {
           expression: {
-            value: '@or(equals(variables(\'engineRunStatus\'), \'Succeeded\'), equals(variables(\'engineRunStatus\'), \'Failed\'), equals(variables(\'engineRunStatus\'), \'Cancelled\'))'
+            value: '@contains(createArray(\'Succeeded\', \'Failed\', \'Cancelled\'), variables(\'engineRunStatus\'))'
             type: 'Expression'
           }
           activities: [

@@ -7,12 +7,12 @@ import { AppMetadata as AzureResourceGraphMetadata } from './metadata.bicep'
 
 metadata hubApp = {
   id: 'Microsoft.FinOpsHubs.AzureResourceGraph'
-  version: '14.0'
+  version: '15.0'
   dependencies: [
     'Microsoft.FinOpsHubs.Core'
     'Microsoft.FinOpsHubs.IngestionQueries'
   ]
-  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/14.0/Microsoft.FinOpsHubs/AzureResourceGraph/metadata.bicep'
+  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/15.0/Microsoft.FinOpsHubs/AzureResourceGraph/metadata.bicep'
 }
 
 //==============================================================================

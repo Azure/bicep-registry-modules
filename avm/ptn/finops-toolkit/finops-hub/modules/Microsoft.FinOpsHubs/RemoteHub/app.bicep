@@ -6,7 +6,7 @@ import { AppMetadata as CoreMetadata } from '../Core/metadata.bicep'
 
 metadata hubApp = {
   id: 'Microsoft.FinOpsHubs.RemoteHub'
-  version: '14.0'
+  version: '15.0'
   dependencies: ['Microsoft.FinOpsHubs.Core']
 }
 

@@ -1,6 +1,6 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
-// FinOps Toolkit v14 source: https://github.com/microsoft/finops-toolkit/tree/f3b1b23f3ea6044bcd8cb767620cdd43704ce90a/src/templates/finops-hub
+// FinOps Toolkit v15 source: https://github.com/microsoft/finops-toolkit/tree/4190b4c5167670c8aad016eac42e52ced3c62fe1/src/templates/finops-hub
 
 metadata name = 'Finops-hub'
 metadata description = 'This module deploys a FinOps hub from the FinOps Toolkit.'
@@ -151,20 +151,23 @@ param scopesToMonitor array = []
 @description('Optional. Deprecated. List of scope IDs to monitor and ingest cost for. Use scopesToMonitor instead.')
 param exportScopes array = []
 
-@description('Optional. Number of days of data to retain in the msexports container. Default: 0.')
-param exportRetentionInDays int = 0
+@description('Optional. Number of days of data to retain in the msexports container. If omitted, keeps the value in settings.json (0 for new hubs).')
+param exportRetentionInDays int?
 
-@description('Optional. Number of months of data to retain in the ingestion container. Default: 13.')
-param ingestionRetentionInMonths int = 13
+@description('Optional. Number of months of data to retain in the ingestion container. If omitted, keeps the value in settings.json (13 for new hubs).')
+param ingestionRetentionInMonths int?
 
-@description('Optional. Number of days of data to retain in the Data Explorer *_raw tables. Default: 0.')
-param dataExplorerRawRetentionInDays int = 0
+@description('Optional. Number of days of data to retain in the Data Explorer *_raw tables. If omitted, keeps the value in settings.json (0 for new hubs).')
+param dataExplorerRawRetentionInDays int?
 
-@description('Optional. Number of months of data to retain in the Data Explorer *_final_v* tables. Default: 13.')
-param dataExplorerFinalRetentionInMonths int = 13
+@description('Optional. Number of months of data to retain in the Data Explorer *_final_v* tables. If omitted, keeps the value in settings.json (13 for new hubs).')
+param dataExplorerFinalRetentionInMonths int?
 
 @description('Optional. Enable public access to FinOps hubs resources.  Default: true.')
 param enablePublicAccess bool = true
+
+@description('Optional. Use a NAT Gateway for outbound traffic from the deployment script and Data Explorer subnets. Ignored when public access is enabled. Default: false.')
+param enableNatGateway bool = false
 
 @description('Optional. Address space for the workload. Minimum /26 subnet size is required for the workload. Default: "10.20.30.0/26".')
 param virtualNetworkAddressPrefix string = '10.20.30.0/26'
@@ -225,6 +228,7 @@ module hub 'modules/hub.bicep' = {
     remoteHubStorageUri: remoteHubStorageUri
     remoteHubStorageKey: remoteHubStorageKey
     enablePublicAccess: enablePublicAccess
+    enableNatGateway: enableNatGateway
     virtualNetworkAddressPrefix: virtualNetworkAddressPrefix
     enableDefaultTelemetry: enableTelemetry
   }

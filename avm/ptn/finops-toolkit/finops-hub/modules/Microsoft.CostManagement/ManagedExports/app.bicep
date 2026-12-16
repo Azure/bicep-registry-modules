@@ -8,12 +8,12 @@ import { AppMetadata as ManagedExportsMetadata } from './metadata.bicep'
 
 metadata hubApp = {
   id: 'Microsoft.CostManagement.ManagedExports'
-  version: '14.0'
+  version: '15.0'
   dependencies: [
     'Microsoft.FinOpsHubs.Core'
     'Microsoft.CostManagement.Exports'
   ]
-  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/14.0/Microsoft.CostManagement/ManagedExports/metadata.bicep'
+  metadata: 'https://microsoft.github.io/finops-toolkit/deploy/finops-hub/15.0/Microsoft.CostManagement/ManagedExports/metadata.bicep'
 }
 
 //==============================================================================
@@ -138,7 +138,11 @@ resource dataFactory 'Microsoft.DataFactory/factories@2018-06-01' existing = {
         recurrence: {
           frequency: 'Hour'
           interval: 24
-          startTime: '2023-01-01T01:01:00'
+          // Data Factory requires a trailing 'Z' on startTime when timeZone resolves to 'UTC' (the
+          // fallback for regions not in timeZones.bicep's map); a missing 'Z' fails trigger activation
+          // with InvalidWorkflowTriggerRecurrence. Mapped, non-UTC regions must keep the no-'Z' format
+          // so they continue scheduling on local wall-clock time.
+          startTime: timeZones.outputs.Timezone == 'UTC' ? '2023-01-01T01:01:00Z' : '2023-01-01T01:01:00'
           timeZone: timeZones.outputs.Timezone
         }
       }
@@ -164,7 +168,8 @@ resource dataFactory 'Microsoft.DataFactory/factories@2018-06-01' existing = {
         recurrence: {
           frequency: 'Month'
           interval: 1
-          startTime: '2023-01-05T01:11:00'
+          // See trigger_DailySchedule above for why the 'Z' suffix is conditional on the UTC fallback.
+          startTime: timeZones.outputs.Timezone == 'UTC' ? '2023-01-05T01:11:00Z' : '2023-01-05T01:11:00'
           timeZone: timeZones.outputs.Timezone
           schedule: {
             monthDays: [

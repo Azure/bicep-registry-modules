@@ -28,6 +28,7 @@ type IdNameObject = { id: string, name: string }
   dnsZones: {
     blob: 'Resource ID and name for the blob storage DNS zone.'
     dfs: 'Resource ID and name for the DFS storage DNS zone.'
+    file: 'Resource ID and name for the file storage DNS zone.'
     queue: 'Resource ID and name for the queue storage DNS zone.'
     table: 'Resource ID and name for the table storage DNS zone.'
   }
@@ -46,6 +47,7 @@ type HubRoutingProperties = {
   dnsZones: {
     blob: IdNameObject
     dfs: IdNameObject
+    file: IdNameObject
     queue: IdNameObject
     table: IdNameObject
   }
@@ -72,6 +74,7 @@ type HubRoutingProperties = {
     keyVaultSku: 'KeyVault SKU. Allowed values: "standard", "premium".'
     keyVaultEnablePurgeProtection: 'Indicates whether purge protection is enabled for the Key Vault. When enabled, deleted Key Vault and its secrets cannot be permanently deleted until the retention period expires, which is required for compliance in some environments.'
     networkAddressPrefix: 'Address prefix for the FinOps hub isolated virtual network, if private network routing is enabled.'
+    natGateway: 'Indicates whether a NAT Gateway should be deployed for controlled outbound internet access. When enabled, the script and Data Explorer subnets route outbound traffic through the NAT Gateway.'
     privateRouting: 'Indicates whether private network routing is enabled.'
     publisherIsolation: 'Indicates whether FinOps hub resources should be separated by publisher for advanced security.'
     storageInfrastructureEncryption: 'Indicates whether infrastructure encryption is enabled for the storage account.'
@@ -95,6 +98,7 @@ type HubProperties = {
     keyVaultSku: string
     keyVaultEnablePurgeProtection: bool
     networkAddressPrefix: string
+    natGateway: bool
     privateRouting: bool
     publisherIsolation: bool
     storageInfrastructureEncryption: bool
@@ -194,6 +198,7 @@ func newHubInternal(
   keyVaultEnablePurgeProtection bool,
   enableInfrastructureEncryption bool,
   enablePublicAccess bool,
+  enableNatGateway bool,
   networkName string,
   networkAddressPrefix string,
   isTelemetryEnabled bool
@@ -213,6 +218,7 @@ func newHubInternal(
     keyVaultSku: keyVaultSku
     keyVaultEnablePurgeProtection: keyVaultEnablePurgeProtection
     networkAddressPrefix: networkAddressPrefix
+    natGateway: !enablePublicAccess && enableNatGateway
     privateRouting: !enablePublicAccess
     publisherIsolation: false // TODO: Expose publisher isolation option
     storageInfrastructureEncryption: enableInfrastructureEncryption
@@ -225,6 +231,7 @@ func newHubInternal(
     dnsZones: {
       blob: enablePublicAccess ? { id: '', name: '' } : dnsZoneIdName('blob')
       dfs: enablePublicAccess ? { id: '', name: '' } : dnsZoneIdName('dfs')
+      file: enablePublicAccess ? { id: '', name: '' } : dnsZoneIdName('file')
       queue: enablePublicAccess ? { id: '', name: '' } : dnsZoneIdName('queue')
       table: enablePublicAccess ? { id: '', name: '' } : dnsZoneIdName('table')
     }
@@ -263,6 +270,7 @@ func newHub(
   keyVaultEnablePurgeProtection bool,
   enableInfrastructureEncryption bool,
   enablePublicAccess bool,
+  enableNatGateway bool,
   networkAddressPrefix string,
   isTelemetryEnabled bool
 ) HubProperties =>
@@ -280,6 +288,7 @@ func newHub(
     keyVaultEnablePurgeProtection,
     enableInfrastructureEncryption,
     enablePublicAccess,
+    enableNatGateway,
     '${safeStorageName(name)}-vnet-${location}',
     // networkName, cSpell:ignore vnet
     networkAddressPrefix,
