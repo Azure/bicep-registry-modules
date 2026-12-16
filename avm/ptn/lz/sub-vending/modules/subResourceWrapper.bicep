@@ -654,7 +654,7 @@ module tagResourceGroup 'tags.bicep' = if (virtualNetworkEnabled && !empty(virtu
   }
 }
 
-module createLzVnet 'br/public:avm/res/network/virtual-network:0.7.2' = if (virtualNetworkEnabled && !empty(virtualNetworkName) && !empty(virtualNetworkAddressSpace) && !empty(virtualNetworkLocation) && !empty(virtualNetworkResourceGroupName)) {
+module createLzVnet 'br/public:avm/res/network/virtual-network:0.11.0' = if (virtualNetworkEnabled && !empty(virtualNetworkName) && !empty(virtualNetworkAddressSpace) && !empty(virtualNetworkLocation) && !empty(virtualNetworkResourceGroupName)) {
   dependsOn: [
     createResourceGroupForLzNetworking
     createLzRouteTable
@@ -1535,7 +1535,7 @@ module createDsStorageAccount 'br/public:avm/res/storage/storage-account:0.26.2'
   }
 }
 
-module createDsVnet 'br/public:avm/res/network/virtual-network:0.7.2' = if (!empty(resourceProviders)) {
+module createDsVnet 'br/public:avm/res/network/virtual-network:0.11.0' = if (!empty(resourceProviders)) {
   scope: resourceGroup(subscriptionId, deploymentScriptResourceGroupName)
   name: deploymentNames.createdsVnet
   params: {
@@ -1764,7 +1764,7 @@ module createResourceGroupForAdditionalLzNetworking 'br/public:avm/res/resources
   }
 ]
 
-module createAdditionalVnets 'br/public:avm/res/network/virtual-network:0.7.2' = [
+module createAdditionalVnets 'br/public:avm/res/network/virtual-network:0.11.0' = [
   for (vnet, i) in additionalVirtualNetworks: if (virtualNetworkEnabled && !empty(additionalVirtualNetworks)) {
     scope: resourceGroup(subscriptionId, vnet.resourceGroupName)
     dependsOn: [
