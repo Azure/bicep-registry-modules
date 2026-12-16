@@ -57,6 +57,8 @@ permissions:
   copilot-requests: write
 features:
   group-concurrency-queue: false
+# Temporarily disable the daily AI credits guardrail during open-issue backfill (see #7728).
+max-daily-ai-credits: -1
 engine:
   model: claude-sonnet-5
 safe-outputs:
@@ -496,13 +498,14 @@ Never request any other label. If you think one applies, such as `Needs: Module 
 
 ### Labels other automation already manages
 
-Several labels in this repository are set by other automation. Do not add them, and never remove them:
+Several labels in this repository are owned exclusively by other automation. Do not add them, and never remove them:
 
 - `Needs: Triage :mag:` and `Type: AVM :a: :v: :m:` — the issue forms and the repository policy service add both when an issue opens. A maintainer removes `Needs: Triage` after responding.
-- `Type: Bug :bug:`, `Type: Feature Request :heavy_plus_sign:`, and `Type: Security Bug :lock:` — the policy service adds one from the form's **Issue Type?** answer. If the content clearly fits a different `Type:` label, add that label, keep the reporter's, and say so in one line.
 - `Class: … :package:` — owner routing in `Azure/azure-verified-modules-tools` adds the class label, assigns the module owners, and posts the owner mention on a roughly 15-minute schedule. It may not have run yet when you start. Never add `Class:` labels, assign anyone, or @mention module owners.
 - `Language: Bicep :muscle:` — every issue here is Bicep, so the label adds no information.
 - `Needs: Module Owner :mega:`, `Status: Module Orphaned :yellow_circle:`, and `Status: Help Wanted :sos:` — module ownership decisions belong to the AVM core team.
+
+**Policy-service `Type:` labels are NOT exempt from triage:** The policy service normally adds `Type: Bug :bug:`, `Type: Feature Request :heavy_plus_sign:`, or `Type: Security Bug :lock:` from the form's **Issue Type?** answer, but it does not always run or succeed. Always check the issue's actual GitHub `labels` array (`labels[].name`) — never the form's `### Issue Type?` field, title, or body text — to see whether the matching `Type:` label is present. If the matching `Type:` label is absent from `labels[].name`, you **must** emit `add-labels` to add it. If the issue already carries a `Type:` label in `labels[].name` but the content clearly fits a different `Type:` label, add the better-fitting label, keep the existing one, and say so in one line.
 
 ### Security bugs
 
@@ -528,9 +531,10 @@ In this repository, every push to `main` that changes `avm/**` runs the release 
 - **`repo-labels.json` is the only authoritative source of label names. Copy the `name` field byte-for-byte.** Label names in this repository embed literal emoji shortcodes such as `:heavy_plus_sign:`. Never render a shortcode into a Unicode emoji, never re-order or re-space a name, and never reconstruct a name from memory or from the table above. `Type: Feature Request ➕` is _not_ the same label as `Type: Feature Request :heavy_plus_sign:` and will be rejected.
 - **`add-labels` is atomic: if any one name in the batch does not exist, the entire batch is discarded** and the issue receives no labels at all. Verify every name against `repo-labels.json` before emitting.
 - **`add-labels` requires at least one label. Never emit it with an empty list** — `{"type": "add_labels", "labels": []}` is rejected with "No labels provided" and fails the run. When the issue already carries every label it needs, the correct action is to not call `add-labels` at all and to say so in one line in the triage comment. This is the opposite of `set-issue-type`, which you emit on every run: re-applying a type is a harmless no-op, whereas an empty label batch is an error.
+- **Check only the issue's GitHub `labels` array (`labels[].name`) to decide whether a label is already present.** Never treat the issue form's `### Issue Type?` answer, issue title, or body text as an existing GitHub label. If the issue is a bug, feature request, security bug, question, documentation gap, or CI issue and the matching `Type:` label is missing from `labels[].name`, you **must** emit `add-labels` for it.
 - Never remove labels that already exist on the issue.
-- Never request a label the issue already carries. Re-adding it changes nothing, and the call then contradicts a comment that says no labels were added.
-- **In your triage comment, only list and justify the labels you are _adding_ in this run. Do not mention, list, or re-justify labels that were already present on the issue** — the maintainer can already see those, so repeating them is noise.
+- Never request a label the issue already carries in `labels[].name`. Re-adding it changes nothing, and the call then contradicts a comment that says no labels were added.
+- **In your triage comment, only list and justify the labels you are _adding_ in this run. Do not name, list, or re-justify labels that were already present on the issue** — the maintainer can already see those, so repeating them is noise. When no new labels are added, use one clean line with no label names (for example: `None — existing labels already cover this issue.`).
 - Only add labels that already exist in the repository's label set.
 - Do not invent new labels.
 - Use the `add-labels` safe output to attach labels to the issue. Listing label names in the comment body does NOT apply them.
@@ -736,6 +740,7 @@ Once you have identified what the issue is about, attempt to investigate the roo
 - Some symptoms are not module defects: what-if noise reported by the resource provider, ARM deployment limits, or Bicep compiler behavior. Say so, and suggest `Needs: External Changes` where it fits. A defect in another AVM module that this module consumes is not external; it is fixed in this repository.
 - If you can identify a likely root cause or a specific file/line that may need changing, include that in your triage comment, with a `Proposed:` block that shows the change (see the **Suggested fix** bullet in Step 6).
 - **You read; you do not run.** You cannot deploy, run what-if, or reproduce the issue, so never say you confirmed, verified, validated, or reproduced anything. Write "From the source, …" or "The source shows …" instead. Never state that an external artifact exists, such as a container image tag or an API version, unless a page you opened this run lists it.
+- **Check the current UTC date before writing timeline statements.** Run `date -u +%Y-%m-%d` before writing past- or future-tense statements about end-of-life (EOL) dates, API versions, deprecations, or timelines so you never describe a past date in future tense or vice versa.
 - Keep suggestions brief and actionable.
 - If the issue is a question, feature request, or consideration rather than a bug, that is perfectly fine. Note it as such in your triage comment.
 - If you cannot identify a likely fix, simply state that further investigation is needed. Do not speculate.
@@ -787,14 +792,14 @@ The bullet points should include:
 - **Module:** Only when it changes what a reader should do. Examples: the content concerns a different module than the **Module Name** field (name both, and say a maintainer should re-route it), the reported version is older than `published.latest_version`, or the fix must also reach a pattern module through a pin bump. Otherwise omit this bullet; the rendered module-scope line in the accordion already records the module.
 - **Duplicate check result:** Report only the candidates that carry a verdict a maintainer would act on — the confirmed duplicate, any possible duplicate, and anything genuinely related — with links and a few words of reason. If closing as duplicate, state this clearly with the link. Every remaining `.must_compare` number still has to be accounted for, but as a single "not related" line inside the collapsed accordion, not here. Never summarize the not-related candidates here either, as in "all other candidates are different root causes" or "All candidates below describe different problems in the same module". A match kept open by a closure veto is reported here as a possible duplicate, with the veto named. This bullet is always present. If nothing came back related, it is one sentence, such as "No duplicates found." Otherwise, lead with the verdict and give each candidate its own sub-bullet (see **Readability** below). The self-check in **Write, Check, and Post the Comment** enforces this mechanically.
 - **Issue type:** Name the type you set, in one short line — you set one on every run, so this is never "no change needed". Mention a previous value only if `/tmp/gh-aw/agent/issue-type.txt` literally contains it; a run that reported "already set to `Bug`" while that file read `NONE` is the defect this wording exists to prevent. The type must match the issue's `Type:` label (see Step 3). When its `Type:` labels conflict, add one line naming the intent you followed.
-- **Labels applied:** List only the labels you **added** in this run, with a brief justification for each (e.g., "Applied `Type: Bug :bug:` — issue reports a failed deployment"). **Do NOT list or re-justify labels that were already on the issue.** If you added no new labels, say so in a single short line (do not enumerate the existing labels).
+- **Labels applied:** List only the labels you **added** in this run, with a brief justification for each (e.g., "Applied `Type: Bug :bug:` — issue reports a failed deployment"). **Do NOT name, list, or re-justify labels that were already on the issue.** When you added zero labels in this run, write a single clean line without enumerating any existing label names — for example: `None — existing labels already cover this issue.` Never write "already carries `...`" or list existing labels such as `Needs: Triage`, `Type: AVM`, or `Class:`.
 - **No labels applied:** If no labels could be confidently determined, state this.
 - **Labels skipped:** If label definitions could not be loaded, state "Labels could not be applied due to a data loading error."
 - **Suggested fix:** If you identified a likely root cause or potential fix from investigating the source code, include it with specific file/line references, such as `avm/res/contoso/widget/main.bicep:212`. If the issue is a question or consideration rather than a bug, note that. If you could not determine a fix, state that further investigation is needed.
 
   Use the first case that applies:
 
-  1. **A PR already makes the fix.** When an open or merged PR in this repository implements it, the whole bullet is one line: `PR #N` and, in plain words, what it changes, such as "PR #7594 adds an optional `namespaceSkuName` parameter and stops `duplicateDetectionHistoryTimeWindow` defaulting to `PT10M`." "PR #N implements this fix" is not enough. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
+  1. **A confirmed-fix PR already makes the fix.** When an open or merged PR classified as a **confirmed fix** in Step 4 implements it, the whole bullet is one line: `PR #N` and, in plain words, what it changes, such as "PR #7594 adds an optional `namespaceSkuName` parameter and stops `duplicateDetectionHistoryTimeWindow` defaulting to `PT10M`." "PR #N implements this fix" is not enough. Add no sub-bullets and no code block. Do not re-derive the fix, re-explain the cause, quote its code, or state whether the PR is merged; the **Fix status** bullet states that in one line. Do not list the same PR again under **Related or partial PRs**. Do not use this case for a partial, likely-related, or unconfirmed PR; list those only under **Related or partial PRs**. When the fix is released, omit this bullet; the **Fix status** bullet then gives the PR and what it changed.
   2. **The fix changes code or configuration in this repository.** Show the change. Add a `Proposed:` fenced block with a language tag (`bicep`, `json`, `yaml`) holding the changed lines, plus a sentence of prose. Show only the lines that change, not whole files. For a new parameter or property, show its declaration and the line that passes it through. Say in a few words that the change is untested. Prose alone, such as "add an optional field and pass it through", is not enough, because the reader cannot picture the change.
   3. **No change in this repository is needed,** such as for a question, Azure or Bicep behavior, or an issue that is not actionable. Say so in one line, such as "No change is needed in this repository."
   4. **You cannot tell what the fix is.** Say that further investigation is needed.
@@ -843,7 +848,7 @@ The bullet points should include:
   - **Fix status:** In progress in open PR #6801.
   ```
 
-- **Fix status:** Only when you found a PR that fixes this issue. When you found no fixing PR and no release, omit this bullet entirely. The label is neutral, so its first words must state the fix's state. Step 4 decides the state, the release-state label, and any closure; this bullet only reports them. Use the line that matches:
+- **Fix status:** **Only for a PR classified as a confirmed fix in Step 4 (the confirmed-fix tier).** When you found no confirmed fixing PR and no release — including when the only candidate is a **likely related fix**, **related-only**, partial, or unconfirmed PR — omit this bullet entirely and put that PR exclusively under **Related or partial PRs**. Never write **Fix status** for an unconfirmed or partial PR, and never list the same PR number in both **Fix status** and **Related or partial PRs**. The label is neutral, so its first words must state the fix's state. Step 4 decides the state, the release-state label, and any closure; this bullet only reports them. Use the line that matches:
   - **Released** (computed status `released`): "Released in `0.15.1`. Upgrade to get it." Then give the PR and what it changed, and the release evidence, as separate sub-bullets.
   - **Merged, not released** (computed status `awaiting_release`): "Merged in PR #N, waiting for a module release." Add that `latest_tag` is the newest published version and does not contain it.
   - **Open or draft PR:** "In progress in open PR #N."
@@ -853,7 +858,7 @@ The bullet points should include:
   Never write "fixed" or "already fixed" unless the state is Released. Do not list, count, or characterise the PRs you inspected to reach the state; the rendered screening line in the accordion already records them. When the **Suggested fix** bullet already names the PR and what it changes, this bullet is one line with the PR's state only. Never repeat what the PR changes, and never restate its state in another bullet.
 
 - **PR linked:** If you appended `Fixes #<issue-number>` to a confirmed-fix PR, identify the PR and state that it is now linked. Do not claim an ambiguous candidate was linked.
-- **Related or partial PRs:** Always report any PR you classified as **likely related fix** or **related-only** in Step 4, with a link and a one-line reason, even though you deliberately did not link or close against it. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix, or named it as the fix in the **Suggested fix** or **Fix status** bullet; if you judged one irrelevant, say so and why, rather than leaving it unmentioned. Never list a PR here that another bullet already names as the fix.
+- **Related or partial PRs:** Report every PR you classified as **likely related fix** or **related-only** in Step 4 — as well as any partial or unconfirmed candidate — exclusively here, with a link and a one-line reason, even though you deliberately did not link or close against it. When no PR reached the confirmed-fix tier, omit **Fix status** and list the candidate only here. Do not omit these just because no write action was taken on them — surfacing them is the point, so a maintainer can judge candidates you intentionally left out of the automated decision. Every candidate named as lexically plausible in the rendered screening-status line must appear here unless you reported it as a confirmed fix in the **Suggested fix** or **Fix status** bullet; if you judged one irrelevant, say so and why, rather than leaving it unmentioned. The same PR number must never appear in both **Fix status** (or **Suggested fix** as the fix) and **Related or partial PRs**.
 - **PR-evidence and screening status:** This line is rendered for you, and it belongs **inside the collapsed accordion**, not in the visible bullets — it is machine evidence for auditing a run, not a finding a maintainer needs to read. Handling rules are under the accordion bullet below.
 - **Closure:** Required on any run that emits `close-issue`, with no exception. One line: that you are closing, and the evidence — the release named in the **Fix status** bullet, or the canonical issue for a duplicate. The reopen invitation does **not** go here; for a fix-confirmed closure it belongs in the `close-issue` body, and for a duplicate it is the `> **Note:**` blockquote below. Worked examples for both are in Step 6. When `issue-state.json` shows the issue was already closed, this bullet instead reports the existing closure as described in Step 1 — **Issue Already Closed**. Never write "Closing" on a run that does not emit `close-issue`, and never write it when the issue was already closed. The check in **Write, Check, and Post the Comment** flags the word "closing" anywhere in the visible part unless `planned-close.txt` names a closure.
 - **Human reopen override:** If this workflow previously closed the issue and a person later reopened it, state that the issue will remain open for human review even if the agent found a duplicate or an existing fix.
@@ -911,9 +916,11 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
 1. **Finish Steps 1–5.**
 2. **Write the full comment to `/tmp/gh-aw/agent/triage-comment.md`** with your file-creation tool, or a quoted heredoc (`cat > /tmp/gh-aw/agent/triage-comment.md <<'EOF'`). The file must contain real line breaks, not `\n` escape sequences. Also write every issue number you judged **not related** in Step 2 to `/tmp/gh-aw/agent/not-related.txt`, one number per line, digits only. Include `.must_compare` numbers and any candidate you found yourself. Leave the file empty when there are none. Never write a duplicate match that a closure veto kept open; it is a possible duplicate, not unrelated.
 
+   Also write the issue's actual existing GitHub label names (from the issue's `labels` array, `labels[].name`, one per line; empty if the issue has no labels — never copy `### Issue Type?` from the issue body) to `/tmp/gh-aw/agent/existing-labels.txt`.
+
    Then write your closure decision to `/tmp/gh-aw/agent/planned-close.txt`: `duplicate` or `completed` when you will emit `close-issue` with that `state_reason`, or nothing at all when you will not. Write it on every run. It must be empty when `issue-state.json` shows the issue is not `open`, or when any closure veto applies.
 
-3. **Re-read the comment's Labels applied bullet.** Emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
+3. **Compare `/tmp/gh-aw/agent/existing-labels.txt` against your **Labels applied** bullet before emitting `add-labels`.** Check only the labels in `existing-labels.txt` (never the form's `### Issue Type?` text). If `existing-labels.txt` has no classification `Type:` label (`Type: Bug`, `Type: Feature Request`, `Type: Security Bug`, `Type: Question/Feedback`, `Type: Documentation`, `Type: CI`, `Type: New Module Proposal`, or `Type: Hygiene` — `Type: AVM` does not count), make sure the matching `Type:` label from `repo-labels.json` is in the **Labels applied** bullet first, then emit exactly **one** `add-labels` call whose labels match that bullet, name for name. If the bullet says no labels were added, emit no `add-labels` call. If you change your mind about a label, edit the file and its bullet first; never emit a second `add-labels` call to correct the first.
 4. **Emit `set-issue-type`.**
 5. **Check and post the comment with this one block.** It checks the visible part, everything before the `<details>` line, and posts the comment from the file only when the checks pass. Never post the comment any other way.
 
@@ -930,6 +937,13 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*(Duplicate|Possible duplicate)/) } p' "$v" > "$dup"
    sf=/tmp/gh-aw/agent/triage-suggested-fix.md
    awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Suggested fix/) } /^[^ -]/ { p = 0 } p' "$v" > "$sf"
+   la=/tmp/gh-aw/agent/triage-labels-bullet.md
+   awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Labels applied/) } /^[^ -]/ { p = 0 } p' "$v" > "$la"
+   el=/tmp/gh-aw/agent/existing-labels.txt
+   fs=/tmp/gh-aw/agent/triage-fix-status.md
+   awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Fix status/) } /^[^ -]/ { p = 0 } p' "$v" > "$fs"
+   rp=/tmp/gh-aw/agent/triage-related-prs.md
+   awk '/^- \*\*/ { p = ($0 ~ /^- \*\*Related or partial PRs/) } /^[^ -]/ { p = 0 } p' "$v" > "$rp"
    prose() { awk '/^[[:space:]]*```/ { f = !f; print ""; next } { print (f ? "" : $0) }' "$1"; }
    hasprop() { awk 'tolower($0) ~ /^[[:space:]]*[*_]*proposed/ { s = 1 } s && /^[[:space:]]*```/ { ok = 1 } END { exit !ok }' "$sf"; }
    claim='confirm(s|ed)|verif(ies|ied)|validat(es|ed)|reproduc(es|ed)'
@@ -946,6 +960,58 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
      prose "$v" | LC_ALL=C.UTF-8 sed -E 's/^[[:space:]]*>.*//; s/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g; s/Verified Module//g; s/(no|not|never|cannot|n.t)( be| been| yet)* ('"$claim"')//Ig; s/(reporter|author|maintainer|user|owner|they)s?( has| have| had| also| already)* ('"$claim"')//Ig' | grep -niwE "$claim" | cut -d: -f1 | while read -r n; do printf 'verification claim: '; sed -n "${n}p" "$v"; done
      grep -E '^[[:space:]]*- \*\*(Already fixed|Awaiting release|Release unknown)' "$v" | sed 's/^/old label, use Fix status: /'
      grep -qE '^- \*\*Fix status:\*\* Released' "$v" || prose "$v" | sed -E 's/\*\*Already fixed:?\*\*//' | grep -niE 'already (been )?(fixed|resolved)' | cut -d: -f1 | while read -r n; do printf 'not released: '; sed -n "${n}p" "$v"; done
+     if [ -s "$la" ] && grep -qiE '^- \*\*Labels applied:?\*\*:?[[:space:]]*(none|no (new )?labels)' "$la" &&
+       grep -qiE '(`|already (carr|has|have|present|on the issue)|(Type|Needs|Status|Class|Language):)' "$la"; then
+       echo "existing labels listed: Labels applied says none were added, so do not name existing labels"
+     fi
+     if [ ! -f "$el" ]; then
+       echo "missing: /tmp/gh-aw/agent/existing-labels.txt (copy labels[].name from the issue, one per line)"
+     elif ! grep -qE '^Type: (Bug|Feature Request|Security Bug|Question/Feedback|Documentation|CI|New Module Proposal|Hygiene)\b' "$el" &&
+       { [ ! -s "$la" ] || grep -qiE '^- \*\*Labels applied:?\*\*:?[[:space:]]*(none|no (new )?labels)' "$la" || ! grep -qE 'Type: (Bug|Feature Request|Security Bug|Question/Feedback|Documentation|CI)\b' "$la"; } &&
+       ! grep -qiE 'data loading error|confidently determined|spam|unintelligible' "$v"; then
+       echo "missing Type label: existing-labels.txt has no classification Type: label (Type: AVM does not count); add the matching Type: label from repo-labels.json"
+     fi
+     if [ -s "$fs" ] && [ -s "$rp" ]; then
+       grep -oE '(#|/pull/)[0-9]+' "$fs" | grep -oE '[0-9]+' | sort -u | while read -r pr; do
+         grep -qE "(#|/pull/)${pr}([^0-9]|$)" "$rp" && echo "duplicate PR across bullets: #$pr appears in both Fix status and Related or partial PRs"
+       done
+     fi
+     if [ -s "$fs" ] && prose "$fs" | grep -qiE 'not confirmed|unconfirmed|partial(ly)? (fix|address|resolv)|may not (fix|resolve)|might not (fix|resolve)|do(es)? not (mention|address|confirm|resolve)|likely related'; then
+       echo "unconfirmed Fix status: Fix status is only for confirmed fixes; move partial or unconfirmed PRs to Related or partial PRs and omit Fix status"
+     fi
+     today_ym=$(date -u +%Y%m)
+     prose "$v" | sed -E 's/"[^"]*"//g; s/“[^”]*”//g' | awk -v today="$today_ym" '
+       BEGIN {
+         split("january february march april may june july august september october november december", m, " ")
+         for (i = 1; i <= 12; i++) mon[m[i]] = sprintf("%02d", i)
+         split("jan feb mar apr may jun jul aug sep oct nov dec", ms, " ")
+         for (i = 1; i <= 12; i++) mon[ms[i]] = sprintf("%02d", i)
+         v = "(reaches|will (reach|end|retire|expire|deprecate|sunset|be deprecated)|upcoming|(ends|retires|expires|deprecates|sunsets) (in|on|around)|runs? until|supported until|scheduled for)"
+         dm = "(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)[[:space:]]+20[0-9][0-9]"
+         di = "20[0-9][0-9]-(0[1-9]|1[0-2])"
+       }
+       {
+         low = tolower($0)
+         s = low
+         while (match(s, v "[^.,;]*" dm)) {
+           seg = substr(s, RSTART, RLENGTH)
+           if (match(seg, dm)) {
+             split(substr(seg, RSTART, RLENGTH), p, /[[:space:]]+/)
+             if (p[2] mon[p[1]] < today) { print "stale future tense (today is " substr(today,1,4) "-" substr(today,5,2) "): " $0; next }
+           }
+           s = substr(s, RSTART + RLENGTH)
+         }
+         s = low
+         while (match(s, v "[^.,;]*" di)) {
+           seg = substr(s, RSTART, RLENGTH)
+           if (match(seg, di)) {
+             t = substr(seg, RSTART, RLENGTH)
+             if (substr(t,1,4) substr(t,6,2) < today) { print "stale future tense (today is " substr(today,1,4) "-" substr(today,5,2) "): " $0; next }
+           }
+           s = substr(s, RSTART + RLENGTH)
+         }
+       }
+     '
      if [ -s "$sf" ] && ! hasprop &&
        ! prose "$sf" | grep -qiE "$fixok" &&
        { prose "$sf" | grep -qE '^[[:space:]]*[*_]*Current\b' || prose "$sf" | grep -qiE "$fixwords"; }; then
@@ -988,6 +1054,12 @@ Safe outputs are write-once. A second `add-labels` call does not remove a label 
    - A line that says "not related" or names a number from `not-related.txt`: delete it from the visible part and account for the number in the accordion's not-related line instead. If the flagged line is a genuinely related candidate or a vetoed duplicate, rewrite it to say what it shares with this issue, and remove its number from `not-related.txt`. The same applies to a line that summarizes the candidates, such as "different problems", "none of them match", or "all candidates": delete the summary and keep only candidates a maintainer would act on.
    - A line with "closing", or the duplicate reopen note, on a run with no planned closure: this run closes nothing. Report a duplicate as "Duplicate of #N", report an existing closure in the **Closure** bullet as Step 1 — **Issue Already Closed** describes, and delete the reopen note. Rephrase any other "closing", such as a PR "closing #N" for another issue, with words like "which addressed #N". If you do intend to close, the issue is `open`, and no veto applies, write the reason to `planned-close.txt` instead.
    - `verification claim`: you only read source and issues, so you confirmed nothing. Rewrite the line as "From the source, …" or "The source shows …". To report what someone else did, name them, as in "the reporter reproduced it". To quote someone's words, put them in double quotes.
+   - `existing labels listed`: rewrite **Labels applied** as one clean line naming no existing labels, such as `None — existing labels already cover this issue.`
+   - `missing: /tmp/gh-aw/agent/existing-labels.txt`: write the issue's actual GitHub label names (`labels[].name`, one per line; empty if none) to `/tmp/gh-aw/agent/existing-labels.txt` and rerun this block.
+   - `missing Type label`: `existing-labels.txt` shows the issue has no classification `Type:` label (`Type: AVM` does not count). Add the matching `Type:` label from `repo-labels.json` to the **Labels applied** bullet, emit `add-labels` for it if you have not already done so, and rerun this block.
+   - `duplicate PR across bullets`: a PR cannot be both a confirmed fix and a partial/related PR. If it is a confirmed fix, remove it from **Related or partial PRs**; if it is partial, likely related, or unconfirmed, keep it in **Related or partial PRs** and delete **Fix status** (and rewrite **Suggested fix** if it pointed to that PR as the fix).
+   - `unconfirmed Fix status`: **Fix status** is only for Step 4 confirmed fixes. Delete **Fix status** and list the partial or unconfirmed PR only under **Related or partial PRs**.
+   - `stale future tense`: the named date is earlier than the current UTC month (`date -u +%Y-%m-%d`). Rewrite the sentence in past tense (for example, "reached end-of-life in April 2026" instead of "reaches end-of-life in April 2026").
    - `missing: Proposed block in Suggested fix`: add a `Proposed:` fenced block with the changed lines, as the **Suggested fix** bullet describes. If a PR already makes the fix, point to it as `PR #N` instead. If no change in this repository is needed, or you cannot tell what the fix is, say so in those words.
    - `too long: a Suggested fix that points to a PR`: cut the bullet to one line, `PR #N` and what it changes. Delete the cause, code blocks, and sub-bullets; the PR state goes in **Fix status**.
    - `missing: what the PR changes`: after `PR #N`, say in plain words what the PR changes, such as "adds an optional `namespaceSkuName` parameter". "Implements this fix" tells the reader nothing.
@@ -1168,7 +1240,7 @@ When you are **highly confident** an issue is a confirmed duplicate of another (
 
 - **Duplicate check:** No duplicates found.
 - **Issue type:** Set to `Bug` (previously `NONE`).
-- **Labels applied:** None new — the issue already carries `Type: Bug :bug:`.
+- **Labels applied:** None — existing labels already cover this issue.
 - **Fix status:** Released in `0.15.1`. Upgrade to get it.
   - PR #6789 stopped `privateEndpoints` from overwriting a custom network interface name.
   - Status `released`, tag `avm/res/contoso/widget/0.15.1`.
@@ -1256,4 +1328,5 @@ A single-line body, such as `Duplicate of #4321`, can be passed directly.
 - Apply the same conservative standard to existing fixes. Only append `Fixes #N` or close as completed when the PR-to-issue relationship is directly supported by the issue details and the actual code change.
 - A person's reopen after this workflow closed an issue always takes precedence over the agent's duplicate and existing-fix conclusions. Once detected in the timeline, leave the issue open for human review on every later run. A maintainer's stated plan or decision in a comment takes precedence over the agent's duplicate conclusions, but not over a confirmed, released fix. A maintainer's reopen, or a `Status: Long Term` or `Needs: Core Team` label, takes precedence over every closure, including a confirmed, released fix.
 - When composing your triage comment, never reproduce `@mentions` from the issue body or linked content, and never @mention module owners; owner routing already notifies them.
+- Before writing past- or future-tense statements about end-of-life (EOL) dates, API versions, deprecations, or timelines, check the current UTC date with `date -u +%Y-%m-%d` instead of assuming a date from training data.
 - This workflow is in **early stages** and is **AI-generated**. Always include the disclaimer line shown in Step 6 at the top of every triage comment (immediately under the heading), so issue authors know the triage is automated and may be imperfect.
