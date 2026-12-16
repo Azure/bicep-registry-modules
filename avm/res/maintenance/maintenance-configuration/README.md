@@ -37,7 +37,8 @@ The following section provides usage examples for the module, which were used to
 
 - [Using only defaults](#example-1-using-only-defaults)
 - [Using large parameter set](#example-2-using-large-parameter-set)
-- [WAF-aligned](#example-3-waf-aligned)
+- [Using Platform in-guest patch mode](#example-3-using-platform-in-guest-patch-mode)
+- [WAF-aligned](#example-4-waf-aligned)
 
 ### Example 1: _Using only defaults_
 
@@ -347,7 +348,111 @@ param visibility = 'Custom'
 </details>
 <p>
 
-### Example 3: _WAF-aligned_
+### Example 3: _Using Platform in-guest patch mode_
+
+This instance deploys the module with the in-guest patch mode set to 'Platform' (e.g., for hotpatching), which does not support patch configuration.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/platform-patch-mode]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module maintenanceConfiguration 'br/public:avm/res/maintenance/maintenance-configuration:<version>' = {
+  params: {
+    // Required parameters
+    name: 'mmcplt001'
+    // Non-required parameters
+    extensionProperties: {
+      InGuestPatchMode: 'Platform'
+    }
+    location: '<location>'
+    maintenanceScope: 'InGuestPatch'
+    maintenanceWindow: {
+      duration: '04:00'
+      expirationDateTime: '9999-12-31 23:59:59'
+      recurEvery: 'Day'
+      startDateTime: '2022-12-31 21:00'
+      timeZone: 'W. Europe Standard Time'
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "mmcplt001"
+    },
+    // Non-required parameters
+    "extensionProperties": {
+      "value": {
+        "InGuestPatchMode": "Platform"
+      }
+    },
+    "location": {
+      "value": "<location>"
+    },
+    "maintenanceScope": {
+      "value": "InGuestPatch"
+    },
+    "maintenanceWindow": {
+      "value": {
+        "duration": "04:00",
+        "expirationDateTime": "9999-12-31 23:59:59",
+        "recurEvery": "Day",
+        "startDateTime": "2022-12-31 21:00",
+        "timeZone": "W. Europe Standard Time"
+      }
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/maintenance/maintenance-configuration:<version>'
+
+// Required parameters
+param name = 'mmcplt001'
+// Non-required parameters
+param extensionProperties = {
+  InGuestPatchMode: 'Platform'
+}
+param location = '<location>'
+param maintenanceScope = 'InGuestPatch'
+param maintenanceWindow = {
+  duration: '04:00'
+  expirationDateTime: '9999-12-31 23:59:59'
+  recurEvery: 'Day'
+  startDateTime: '2022-12-31 21:00'
+  timeZone: 'W. Europe Standard Time'
+}
+```
+
+</details>
+<p>
+
+### Example 4: _WAF-aligned_
 
 This instance deploys the module in alignment with the best-practices of the Azure Well-Architected Framework.
 
@@ -537,7 +642,7 @@ param visibility = 'Custom'
 | :-- | :-- | :-- |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`extensionProperties`](#parameter-extensionproperties) | object | Gets or sets extensionProperties of the maintenanceConfiguration. |
-| [`installPatches`](#parameter-installpatches) | object | Configuration settings for VM guest patching with Azure Update Manager. |
+| [`installPatches`](#parameter-installpatches) | object | Configuration settings for VM guest patching with Azure Update Manager. Only applied if `maintenanceScope` is `InGuestPatch` and `extensionProperties.InGuestPatchMode` is not `Platform`. |
 | [`location`](#parameter-location) | string | Location for all Resources. |
 | [`lock`](#parameter-lock) | object | The lock settings of the service. |
 | [`maintenanceScope`](#parameter-maintenancescope) | string | Gets or sets maintenanceScope of the configuration. |
@@ -572,7 +677,7 @@ Gets or sets extensionProperties of the maintenanceConfiguration.
 
 ### Parameter: `installPatches`
 
-Configuration settings for VM guest patching with Azure Update Manager.
+Configuration settings for VM guest patching with Azure Update Manager. Only applied if `maintenanceScope` is `InGuestPatch` and `extensionProperties.InGuestPatchMode` is not `Platform`.
 
 - Required: No
 - Type: object

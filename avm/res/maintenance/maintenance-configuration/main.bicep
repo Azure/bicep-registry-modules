@@ -40,7 +40,7 @@ param tags resourceInput<'Microsoft.Maintenance/maintenanceConfigurations@2023-0
 @description('Optional. Gets or sets the visibility of the configuration. The default value is \'Custom\'.')
 param visibility resourceInput<'Microsoft.Maintenance/maintenanceConfigurations@2023-04-01'>.properties.visibility?
 
-@description('Optional. Configuration settings for VM guest patching with Azure Update Manager.')
+@description('Optional. Configuration settings for VM guest patching with Azure Update Manager. Only applied if `maintenanceScope` is `InGuestPatch` and `extensionProperties.InGuestPatchMode` is not `Platform`.')
 param installPatches resourceInput<'Microsoft.Maintenance/maintenanceConfigurations@2023-04-01'>.properties.installPatches = {}
 
 // =============== //
@@ -107,7 +107,10 @@ resource maintenanceConfiguration 'Microsoft.Maintenance/maintenanceConfiguratio
     maintenanceWindow: maintenanceWindow
     namespace: namespace
     visibility: visibility
-    installPatches: (maintenanceScope == 'InGuestPatch') ? installPatches : null
+    // The resource provider rejects patch configuration when the in-guest patch mode is 'Platform' (e.g., hotpatch)
+    installPatches: (maintenanceScope == 'InGuestPatch' && (extensionProperties.?InGuestPatchMode ?? '') !~ 'Platform')
+      ? installPatches
+      : null
   }
 }
 
