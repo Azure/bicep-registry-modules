@@ -57,6 +57,8 @@ permissions:
   copilot-requests: write
 features:
   group-concurrency-queue: false
+# Temporarily disable the daily AI credits guardrail during open-issue backfill (see #7728).
+max-daily-ai-credits: -1
 engine:
   model: claude-sonnet-5
 safe-outputs:
