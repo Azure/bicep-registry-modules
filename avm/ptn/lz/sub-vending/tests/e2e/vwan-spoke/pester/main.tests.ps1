@@ -33,15 +33,15 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $sub.Tags.Keys | Should -Contain 'namePrefix'
         }
 
-        It "Should have a Subscription with a tag key of 'namePrefix' with a value of '$namePrefix'" {
+        It "Should have a Subscription with a tag key of 'namePrefix' with a value of '<namePrefix>'" {
             $sub.Tags.namePrefix | Should -Be $namePrefix
         }
 
-        It "Should have a Subscription with a tag key of 'serviceShort' with a value of '$serviceShort'" {
+        It "Should have a Subscription with a tag key of 'serviceShort' with a value of '<serviceShort>'" {
             $sub.Tags.serviceShort | Should -Be $serviceShort
         }
 
-        It "Should have a Subscription that is a child of the Management Group with the ID of '$managementGroupId'" {
+        It "Should have a Subscription that is a child of the Management Group with the ID of '<managementGroupId>'" {
             $mgAssociation = Get-AzManagementGroupSubscription -SubscriptionId $subscriptionId -GroupId $managementGroupId -ErrorAction SilentlyContinue
             $mgAssociation.Id | Should -Be "/providers/Microsoft.Management/managementGroups/$managementGroupId/subscriptions/$subscriptionId"
         }
@@ -86,11 +86,11 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $vnetVwan = Get-AzVirtualNetwork -ResourceGroupName "rsg-$location-net-vwan-$namePrefix-$serviceShort" -Name "vnet-$location-vwan-$namePrefix-$serviceShort" -ErrorAction SilentlyContinue
         }
 
-        It "Should have a Virtual Network in the correct Resource Group (rsg-$location-net-vwan-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network in the correct Resource Group (rsg-<location>-net-vwan-<namePrefix>-<serviceShort>)' {
             $vnetVwan.ResourceGroupName | Should -Be "rsg-$location-net-vwan-$namePrefix-$serviceShort"
         }
 
-        It "Should have a Virtual Network with the correct name (vnet-$location-vwan-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network with the correct name (vnet-<location>-vwan-<namePrefix>-<serviceShort>)' {
             $vnetVwan.Name | Should -Be "vnet-$location-vwan-$namePrefix-$serviceShort"
         }
 
@@ -133,13 +133,15 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $vwanHub.ProvisioningState | Should -Be 'Succeeded'
         }
 
-        It "Should have a Virtual Hub Connection to the newly created spoke Virtual Network (vnet-$location-vwan-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Hub Connection to the newly created spoke Virtual Network (vnet-<location>-vwan-<namePrefix>-<serviceShort>)' {
             $vwanHubVhc.RemoteVirtualNetwork.Id | Should -Contain "/subscriptions/$subscriptionId/resourceGroups/rsg-$location-net-vwan-$namePrefix-$serviceShort/providers/Microsoft.Network/virtualNetworks/vnet-$location-vwan-$namePrefix-$serviceShort"
         }
 
-        It "All Virtual Hub Connection should have the EnableInternetSecurity property set to $true" -ForEach $vwanHubVhc {
-            Write-Host "Checking Virtual Hub Connection $($_.Name)..." -ForegroundColor Yellow
-            $_.EnableInternetSecurity | Should -Be $true
+        It 'All Virtual Hub Connections should have internet security enabled' {
+            $vwanHubVhc | Should -Not -BeNullOrEmpty
+            foreach ($connection in $vwanHubVhc) {
+                $connection.EnableInternetSecurity | Should -Be $true -Because "internet security should be enabled on '$($connection.Name)'"
+            }
         }
     }
 }
