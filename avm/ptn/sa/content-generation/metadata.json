@@ -3,8 +3,12 @@
   "moduleDisplayName": "SA - Content Generation",
   "moduleDescription": "AVM Pattern Module for SA - Content Generation",
   "telemetryIdPrefix": "46d3xbcp.ptn.e470844",
-  "alternativeTelemetryIdPrefixes": ["46d3xbcp.ptn.sa-contentgeneration"],
-  "alternativeNames": ["Solution Accelerator - Content Generation"],
+  "alternativeTelemetryIdPrefixes": [
+    "46d3xbcp.ptn.sa-contentgeneration"
+  ],
+  "alternativeNames": [
+    "Solution Accelerator - Content Generation"
+  ],
   "canonicalType": "sa/content-generation",
-  "owners": ["aniaroramsft", "alguadam"]
+  "owners": []
 }
