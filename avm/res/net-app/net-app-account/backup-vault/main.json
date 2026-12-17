@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "16292888133879675755"
+      "version": "0.49.2.45890",
+      "templateHash": "7235486334428126255"
     },
     "name": "Azure NetApp Files Volume Backup Vault",
     "description": "This module deploys a NetApp Files Backup Vault."
@@ -70,6 +70,16 @@
         "description": "Optional. Location of the backup vault."
       }
     },
+    "tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01#properties/tags"
+        },
+        "description": "Optional. Tags of the resource."
+      },
+      "nullable": true
+    },
     "netAppAccountName": {
       "type": "string",
       "metadata": {
@@ -131,6 +141,7 @@
       "apiVersion": "2025-01-01",
       "name": "[format('{0}/{1}', parameters('netAppAccountName'), parameters('name'))]",
       "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
       "properties": {}
     },
     "backupVault_backups": {
@@ -179,8 +190,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "6283081360471949309"
+              "version": "0.49.2.45890",
+              "templateHash": "17022180662101371009"
             },
             "name": "Azure NetApp Files Volume Backup",
             "description": "This module deploys a backup of a NetApp Files Volume."

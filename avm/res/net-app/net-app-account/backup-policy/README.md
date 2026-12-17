@@ -41,6 +41,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | [`location`](#parameter-location) | string | The location of the backup policy. |
 | [`monthlyBackupsToKeep`](#parameter-monthlybackupstokeep) | int | The monthly backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter's max). |
 | [`name`](#parameter-name) | string | The name of the backup policy. |
+| [`tags`](#parameter-tags) | object | Tags of the resource. |
 | [`weeklyBackupsToKeep`](#parameter-weeklybackupstokeep) | int | The weekly backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter's max). |
 
 ### Parameter: `netAppAccountName`
@@ -101,6 +102,13 @@ The name of the backup policy.
 - Required: No
 - Type: string
 - Default: `'backupPolicy'`
+
+### Parameter: `tags`
+
+Tags of the resource.
+
+- Required: No
+- Type: object
 
 ### Parameter: `weeklyBackupsToKeep`
 
