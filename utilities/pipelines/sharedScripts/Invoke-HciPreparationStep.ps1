@@ -1,7 +1,7 @@
 ﻿function Invoke-HciPreparationStep {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
+        [Parameter(Mandatory)] [ValidateSet('Status', 'Diagnose', 'DiagnoseNode', 'DiagnoseCatalog', 'RecoverCatalogReceipt', 'RecoverLease', 'Bootstrap', 'Begin', 'ImageObserve', 'FoundationStart', 'FoundationObserve', 'RefreshCatalog', 'Ready', 'Teardown')] [string] $Stage,
         [Parameter(Mandatory)] [string] $RepoRootPath,
         [Parameter(Mandatory)] [string] $ModulePath,
         [Parameter(Mandatory)] [hashtable] $TestCase,
@@ -14,6 +14,10 @@
         [string] $GitHubSecrets = '{}',
         [string] $KeyVaultName,
         [string] $ReceiptStorageAccountName,
+        [string] $ExpectedCatalogReceiptETag,
+        [string] $RecoveryRunIdentity,
+        [ValidateSet('Refresh', 'UseExistingReadyVersion', 'NotRequired')] [string] $CatalogMode = 'Refresh',
+        [switch] $ResumePreparation,
         [bool] $Recreate = $false,
         [bool] $AllowOwnerRecovery = $false,
         [bool] $Maintenance = $false
@@ -21,6 +25,9 @@
 
     if (-not $Maintenance) {
         throw 'Shared Azure Local preparation is available only through the dedicated setup workflow [platform.hci.prepare.yml].'
+    }
+    if ($ResumePreparation -and $Stage -cne 'Ready') {
+        throw 'Preparation completion can resume only the Ready stage.'
     }
 
     . (Join-Path $PSScriptRoot 'HciTestEnvironment.ps1')
@@ -103,6 +110,15 @@
             }
             return Test-HciNodeSupportDiagnostics -Context $context -ClientId $ClientId
         }
+        'DiagnoseCatalog' {
+            return Get-HciCatalogRefreshDiagnostic -Context $context `
+                -RunIdentity $RunIdentity -StorageAccountName $ReceiptStorageAccountName
+        }
+        'RecoverCatalogReceipt' {
+            return Repair-HciCatalogRefreshReceipt -Context $context -RunIdentity $RunIdentity `
+                -StorageAccountName $ReceiptStorageAccountName -ExpectedETag $ExpectedCatalogReceiptETag `
+                -RecoveryRunIdentity $RecoveryRunIdentity
+        }
         'RecoverLease' {
             $registry = Get-HciEnvironmentRegistry -Context $context
             $oldOwner = [string] $registry.tags['avm-active-owner']
@@ -179,12 +195,20 @@
         }
         'Ready' {
             $registry = Get-HciEnvironmentRegistry -Context $context
+            if ($ResumePreparation -and
+                ($env:HCI_LEASE_STATE -cne 'leased' -or
+                 $env:HCI_LEASE_OWNER_HASH -cne $context.Owner -or
+                 $env:HCI_LEASE_GENERATION -cne $registry.tags['avm-generation'])) {
+                throw 'Resuming readiness requires the unchanged preparation owner, generation, and held lifecycle lease.'
+            }
             if ($registry.tags['avm-state'] -ceq 'Idle' -and
                 [string]::IsNullOrEmpty([string] $registry.tags['avm-active-owner']) -and
                 $registry.tags['avm-foundation-state'] -ceq 'Ready') {
-                $result = Get-HciEnvironmentReadiness -Context $context
+                $capabilities = @('Image', 'Foundation')
+                if ($registry.tags['avm-kubernetes-version']) { $capabilities += 'KubernetesVersion' }
+                $result = Get-HciEnvironmentReadiness -Context $context -Capabilities $capabilities
             } else {
-                $result = Get-HciEnvironmentReadiness -Context $context -RefreshKubernetes
+                $result = Complete-HciEnvironmentReadiness -Context $context -CatalogMode $CatalogMode
                 Remove-HciClusterDeploymentAccess -Context $context
                 Exit-HciEnvironment -Context $context -Maintenance:$true
             }

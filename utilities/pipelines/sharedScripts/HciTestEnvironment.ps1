@@ -196,7 +196,7 @@ function Get-HciArmResource {
     if ($response.StatusCode -is [array] -or $content -isnot [System.Collections.IDictionary]) {
         throw "Cannot verify Azure Local resource [$ResourceId]: malformed ARM response."
     }
-    if ($content.tags -is [System.Collections.IDictionary]) {
+    if ($content['tags'] -is [System.Collections.IDictionary]) {
         foreach ($name in @($content.tags.Keys)) {
             if ($content.tags[$name] -is [datetime] -or $content.tags[$name] -is [datetimeoffset]) {
                 $content.tags[$name] = ([datetimeoffset] $content.tags[$name]).ToUniversalTime().ToString('o')
@@ -210,14 +210,15 @@ function Get-HciArmResource {
     } else {
         @('ResourceNotFound', 'ResourceGroupNotFound')
     }
-    $errorTarget = $content.error.target
+    $armError = $content['error']
+    $errorTarget = $armError -is [System.Collections.IDictionary] ? $armError['target'] : $null
     if ($AllowNotFound -and $response.StatusCode -eq 404 -and
-        $content.error.code -in $notFoundCodes -and
+        $armError -is [System.Collections.IDictionary] -and $armError['code'] -in $notFoundCodes -and
         ($null -eq $errorTarget -or ($errorTarget -is [string] -and ($errorTarget -eq '' -or $errorTarget -ieq $ResourceId)))) {
         return $null
     }
     if ($response.StatusCode -ne 200 -or
-        $content.error -or $content.id -isnot [string] -or $content.id -ine $ResourceId) {
+        $armError -or $content['id'] -isnot [string] -or $content['id'] -ine $ResourceId) {
         throw "Cannot verify Azure Local resource [$ResourceId]: HTTP [$($response.StatusCode)]."
     }
     return $content
@@ -1065,23 +1066,66 @@ function Wait-HciEnvironmentFoundation {
     Set-HciEnvironmentState -Context $Context -Values @{ 'avm-foundation-state' = 'Provisioned' }
 }
 
+function Get-HciModuleReadinessCapabilities {
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [string] $ModulePath)
+
+    $requirements = @{
+        'avm/res/azure-stack-hci/cluster' = @('Image')
+        'avm/res/hybrid-container-service/provisioned-cluster-instance' = @('Image', 'Foundation', 'KubernetesVersion')
+    }
+    if ($requirements.ContainsKey($ModulePath)) {
+        return $requirements[$ModulePath]
+    }
+    return @('Image', 'Foundation')
+}
+
+function Get-HciKubernetesVersionReadiness {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $CustomLocationResourceId,
+        [version] $KubernetesVersion = '0.0.0',
+        [ValidateSet('Refresh', 'UseExistingReadyVersion')] [string] $CatalogMode = 'Refresh'
+    )
+
+    . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') `
+        -CustomLocationResourceId $CustomLocationResourceId -KubernetesVersion $KubernetesVersion -InspectOnly -RequireStableVersion
+    if ($CatalogMode -ceq 'Refresh' -and $DeploymentScriptOutputs.catalogState -cne 'Succeeded') {
+        throw 'Kubernetes catalog refresh has not succeeded; existing-version reuse must be explicitly selected during preparation.'
+    }
+    if ($DeploymentScriptOutputs.reportedReady -cne $true) {
+        throw "Kubernetes version [$($DeploymentScriptOutputs.reportedVersion)] is not ready for Linux/CBLMariner."
+    }
+    if ($DeploymentScriptOutputs.catalogState -ceq 'Failed') {
+        Write-Warning 'Using a reported-ready Linux/CBLMariner version from a Failed catalog under the explicit reuse policy; the catalog failure is not repaired.'
+    }
+    return @{
+        Version = $DeploymentScriptOutputs.reportedVersion
+        CatalogState = $DeploymentScriptOutputs.catalogState
+    }
+}
+
 function Get-HciEnvironmentReadiness {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
         [bool] $ImageOnly = $false,
-        [switch] $RefreshKubernetes,
-        [switch] $SkipKubernetes
+        [switch] $SkipKubernetes,
+        [ValidateSet('Image', 'Foundation', 'KubernetesVersion')]
+        [string[]] $Capabilities = @('Image', 'Foundation', 'KubernetesVersion')
     )
 
+    if ($PSBoundParameters.ContainsKey('Capabilities') -and ($ImageOnly -or $SkipKubernetes)) {
+        throw 'Explicit readiness capabilities cannot be combined with legacy image-only or diagnostic switches.'
+    }
+    if ($ImageOnly) { $Capabilities = @('Image') }
+    elseif ($SkipKubernetes) { $Capabilities = @('Image', 'Foundation') }
+    if ('Image' -cnotin $Capabilities -or
+        ('KubernetesVersion' -cin $Capabilities -and 'Foundation' -cnotin $Capabilities)) {
+        throw 'Readiness capabilities require Image, and KubernetesVersion also requires Foundation.'
+    }
     $registry = Get-HciEnvironmentRegistry -Context $Context
-    if ($RefreshKubernetes -and
-        ($registry.tags['avm-state'] -cne 'Preparing' -or $registry.tags['avm-active-owner'] -cne $Context.Owner)) {
-        throw 'Kubernetes readiness refresh requires active setup ownership.'
-    }
-    if ($SkipKubernetes -and $RefreshKubernetes) {
-        throw 'Kubernetes preflight skip and refresh cannot be combined.'
-    }
     if ($registry.tags['avm-state'] -cne 'Idle' -or $registry.tags['avm-active-owner']) {
         $registry = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
     }
@@ -1093,8 +1137,10 @@ function Get-HciEnvironmentReadiness {
         ExternalImage          = $Context.ExternalImage
         OwnedResourceIds       = @($Context.GroupIds.control) + $Context.OwnedGroupIds
         Foundation             = $null
+        ExtensionVersions      = @()
+        CatalogMode            = $registry.tags['avm-kubernetes-mode'] ?? 'Refresh'
     }
-    if ($ImageOnly) { return $result }
+    if ('Foundation' -cnotin $Capabilities) { return $result }
     if ($registry.tags['avm-foundation-state'] -cnotin @('Provisioned', 'Ready')) {
         throw 'The foundation is not provisioned; test consumers are blocked.'
     }
@@ -1141,6 +1187,12 @@ function Get-HciEnvironmentReadiness {
         }
         $extension = Get-HciArmResource -ResourceId $extensionId -ApiVersion '2023-05-01'
         if ($extension.properties.provisioningState -cne 'Succeeded') { throw 'A custom-location extension is not ready.' }
+        $result.ExtensionVersions += [ordered] @{
+            extensionType = [string] $extension.properties['extensionType']
+            requestedVersion = [string] $extension.properties['version']
+            currentVersion = [string] $extension.properties['currentVersion']
+            provisioningState = [string] $extension.properties.provisioningState
+        }
     }
     $network = Get-HciArmResource -ResourceId $expected.logicalNetworkResourceId -ApiVersion '2024-01-01'
     if ($network.properties.provisioningState -cne 'Succeeded' -or $network.extendedLocation.name -ine $expected.customLocationResourceId -or
@@ -1148,22 +1200,51 @@ function Get-HciEnvironmentReadiness {
         @($network.properties.subnets | Where-Object { $_.properties.addressPrefix -ceq '172.20.0.0/24' -and $_.properties.ipAllocationMethod -ceq 'Static' }).Count -ne 1) {
         throw 'The shared Azure Local readiness network does not match the prepared topology.'
     }
-    if ($SkipKubernetes) {
-        $result.Foundation = $foundation
-        return $result
-    }
-    if ($RefreshKubernetes) {
-        . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') -CustomLocationResourceId $expected.customLocationResourceId
-        Set-HciEnvironmentState -Context $Context -Values @{
-            'avm-foundation-state'   = 'Ready'
-            'avm-kubernetes-version' = $DeploymentScriptOutputs.kubernetesVersion
-        }
-        $foundation.kubernetesVersion = $DeploymentScriptOutputs.kubernetesVersion
-    } else {
-        $foundation.kubernetesVersion = $registry.tags['avm-kubernetes-version']
-        if ($foundation.kubernetesVersion -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Kubernetes node-image readiness was not established.' }
+    if ('KubernetesVersion' -cin $Capabilities) {
+        $version = [string] $registry.tags['avm-kubernetes-version']
+        if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Kubernetes node-image readiness was not established.' }
+        $mode = $registry.tags['avm-kubernetes-mode'] ?? 'Refresh'
+        $catalog = Get-HciKubernetesVersionReadiness -Context $Context `
+            -CustomLocationResourceId $expected.customLocationResourceId -KubernetesVersion $version -CatalogMode $mode
+        $foundation.kubernetesVersion = $catalog.Version
     }
     $result.Foundation = $foundation
+    return $result
+}
+
+function Complete-HciEnvironmentReadiness {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [ValidateSet('Refresh', 'UseExistingReadyVersion', 'NotRequired')] [string] $CatalogMode = 'Refresh'
+    )
+
+    $registry = Get-HciEnvironmentRegistry -Context $Context
+    if ($registry.tags['avm-state'] -cne 'Preparing') {
+        throw 'Completing readiness requires active setup ownership.'
+    }
+    $null = Get-HciEnvironmentRegistry -Context $Context -RequireOwner
+    $result = Get-HciEnvironmentReadiness -Context $Context -Capabilities @('Image', 'Foundation')
+    $version = ''
+    if ($CatalogMode -ceq 'Refresh') {
+        . (Join-Path $Context.AssetRoot 'Initialize-KubernetesVersionReadiness.ps1') `
+            -CustomLocationResourceId $result.Foundation.customLocationResourceId
+        $version = $DeploymentScriptOutputs.kubernetesVersion
+    } elseif ($CatalogMode -ceq 'UseExistingReadyVersion') {
+        $catalog = Get-HciKubernetesVersionReadiness -Context $Context `
+            -CustomLocationResourceId $result.Foundation.customLocationResourceId -CatalogMode $CatalogMode
+        $version = $catalog.Version
+    }
+    if ($CatalogMode -cne 'NotRequired' -and $version -cnotmatch '^\d+\.\d+\.\d+$') {
+        throw 'Preparation did not establish an exact ready Kubernetes version.'
+    }
+    Set-HciEnvironmentState -Context $Context -Values @{
+        'avm-foundation-state' = 'Ready'
+        'avm-kubernetes-mode' = $CatalogMode
+        'avm-kubernetes-version' = $version
+    }
+    if ($version) { $result.Foundation.kubernetesVersion = $version }
+    $result.CatalogMode = $CatalogMode
     return $result
 }
 
@@ -1276,6 +1357,187 @@ function Get-HciCatalogRefreshReceiptOperationUri {
     }
 }
 
+function Get-HciCatalogRefreshSnapshot {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName
+    )
+
+    $readiness = Get-HciEnvironmentReadiness -Context $Context -SkipKubernetes
+    $customLocationId = [string] $readiness.Foundation.customLocationResourceId
+    $catalogId = "$customLocationId/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+    $store = Get-HciCatalogRefreshReceiptContext -Context $Context -RunIdentity $RunIdentity `
+        -StorageAccountName $StorageAccountName -CatalogResourceId $catalogId
+    $catalog = Get-HciArmResource -ResourceId $catalogId -ApiVersion '2024-01-01'
+    if ($catalog.id -ine $catalogId -or $catalog.extendedLocation.type -cne 'CustomLocation' -or
+        $catalog.extendedLocation.name -ine $customLocationId) {
+        throw 'Catalog diagnostics require the exact current-facility catalog.'
+    }
+    $receipt = $null
+    try {
+        $receipt = Invoke-HciImageReceiptRequest -Store $store -Operation Open
+    } catch {
+        if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
+    }
+    return @{ Catalog = $catalog; Store = $store; Receipt = $receipt; ExtensionVersions = $readiness.ExtensionVersions }
+}
+
+function Get-HciCatalogRefreshSnapshotDiagnostic {
+    [CmdletBinding()]
+    param ([Parameter(Mandatory)] [hashtable] $Snapshot)
+
+    $record = $null
+    $blockers = @()
+    $receiptState = 'Missing'
+    $pendingTime = $null
+    $catalogTime = $null
+    if ($Snapshot.Catalog.systemData.lastModifiedAt) {
+        $catalogTime = ConvertTo-HciImageBuildTimestamp -Value $Snapshot.Catalog.systemData.lastModifiedAt
+    }
+    if ($null -ne $Snapshot.Receipt) {
+        $record = ConvertFrom-HciPrivateJson -Value $Snapshot.Receipt.Body
+        Assert-HciCatalogRefreshReceiptRecord -Record $record -Binding $Snapshot.Store.Binding
+        $receiptState = [string] $record.state
+        if ($Snapshot.Receipt.LastModifiedAtUtc) {
+            $pendingTime = ConvertTo-HciImageBuildTimestamp -Value $Snapshot.Receipt.LastModifiedAtUtc
+        }
+    }
+    if ($receiptState -cne 'Pending') { $blockers += 'Only an existing Pending receipt can be recovered; Accepted receipts must resume their recorded operation.' }
+    if ($Snapshot.Catalog.properties.provisioningState -cne 'Failed') { $blockers += 'The exact Azure catalog must report terminal Failed, not Pending, Succeeded, or an unknown state.' }
+    if ($null -eq $pendingTime -or $null -eq $catalogTime) {
+        $blockers += 'Both the receipt server timestamp and catalog modification timestamp are required.'
+    } elseif ($catalogTime -le $pendingTime.AddSeconds(1)) {
+        # Blob Last-Modified has whole-second precision; exclude that entire second.
+        $blockers += 'The catalog failure is not provably newer than the Pending receipt.'
+    }
+    $body = ConvertTo-HciPrivateValue ($Snapshot.Catalog | ConvertTo-Json -Depth 40 -Compress)
+    try {
+        $errors = (Get-HciKubernetesCatalogOperationDiagnostic -HttpStatus 200 -Body $body).errors
+    } finally {
+        $body.Dispose()
+    }
+    return [ordered] @{
+        CatalogState = [string] $Snapshot.Catalog.properties.provisioningState
+        CatalogModifiedAtUtc = $null -ne $catalogTime ? $catalogTime.ToString('o') : $null
+        CatalogErrors = $errors
+        ExtensionVersions = @($Snapshot.ExtensionVersions)
+        ReceiptState = $receiptState
+        ReceiptETag = $Snapshot.Receipt ? $Snapshot.Receipt.ETag : $null
+        ReceiptModifiedAtUtc = $null -ne $pendingTime ? $pendingTime.ToString('o') : $null
+        ReceiptPath = "$($Snapshot.Store.PathPrefix)/$($Snapshot.Store.Key).json"
+        RecordedOperationId = $receiptState -ceq 'Accepted' ? $record.operation.operationId : $null
+        Generation = $Snapshot.Store.Binding.generation
+        CanRecoverReceipt = $blockers.Count -eq 0
+        RecoveryBlockers = $blockers
+    }
+}
+
+function Get-HciCatalogRefreshDiagnostic {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName
+    )
+
+    $snapshot = Get-HciCatalogRefreshSnapshot @PSBoundParameters
+    try {
+        return Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $snapshot
+    } finally {
+        if ($snapshot.Receipt) { $snapshot.Receipt.Body.Dispose() }
+    }
+}
+
+function Repair-HciCatalogRefreshReceipt {
+    [CmdletBinding(SupportsShouldProcess)]
+    param (
+        [Parameter(Mandatory)] [hashtable] $Context,
+        [Parameter(Mandatory)] [string] $RunIdentity,
+        [Parameter(Mandatory)] [string] $StorageAccountName,
+        [Parameter(Mandatory)] [ValidatePattern('^"0x[0-9a-fA-F]+"$')] [string] $ExpectedETag,
+        [Parameter(Mandatory)] [ValidatePattern('^[^|]+\|[1-9][0-9]*(?:\|[1-9][0-9]*)?$')] [string] $RecoveryRunIdentity
+    )
+
+    if (($RecoveryRunIdentity -split '\|')[0] -cne ($RunIdentity -split '\|')[0]) {
+        throw 'Catalog receipt recovery must be recorded by the same repository.'
+    }
+    $snapshotInput = @{ Context = $Context; RunIdentity = $RunIdentity; StorageAccountName = $StorageAccountName }
+    $snapshot = Get-HciCatalogRefreshSnapshot @snapshotInput
+    $fresh = $null
+    $auditBody = $null
+    try {
+        $diagnostic = Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $snapshot
+        if (-not $diagnostic.CanRecoverReceipt -or $diagnostic.ReceiptETag -cne $ExpectedETag) {
+            throw "Catalog receipt recovery refused; no receipt was changed. $($diagnostic.RecoveryBlockers -join ' ') The exact expected receipt ETag must also match."
+        }
+        if (-not $PSCmdlet.ShouldProcess($diagnostic.ReceiptPath, 'Archive and conditionally retire the Pending receipt after verified terminal catalog failure')) {
+            throw 'Catalog receipt recovery was not performed.'
+        }
+        $auditStore = $snapshot.Store.Clone()
+        $auditStore.PathPrefix = 'catalog-refresh-recovery'
+        $auditStore.Key = Get-HciEnvironmentKey -Value "$($snapshot.Store.Key)|$ExpectedETag|$RecoveryRunIdentity"
+        $audit = [ordered] @{
+            recoveryRunIdentity = $RecoveryRunIdentity
+            previousETag = $ExpectedETag
+            receiptModifiedAtUtc = $diagnostic.ReceiptModifiedAtUtc
+            catalogModifiedAtUtc = $diagnostic.CatalogModifiedAtUtc
+            catalogState = $diagnostic.CatalogState
+            previousReceipt = ConvertFrom-HciPrivateJson -Value $snapshot.Receipt.Body
+        }
+        $auditJson = ConvertTo-HciCanonicalJson -Json ($audit | ConvertTo-Json -Depth 20 -Compress)
+        $auditBody = ConvertTo-HciPrivateValue $auditJson
+        $saved = $null
+        try {
+            $created = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Create -Body $auditBody
+            $saved = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Read -ETag $created.ETag
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 409') { throw }
+            $saved = Invoke-HciImageReceiptRequest -Store $auditStore -Operation Open
+        }
+        try {
+            $savedRecord = ConvertFrom-HciPrivateJson -Value $saved.Body
+            $savedJson = ConvertTo-HciCanonicalJson -Json ($savedRecord | ConvertTo-Json -Depth 20 -Compress)
+            if ((Get-HciEnvironmentKey -Value $savedJson) -cne (Get-HciEnvironmentKey -Value $auditJson)) {
+                throw 'The immutable catalog recovery audit does not match; the Pending receipt was not retired.'
+            }
+        } finally {
+            $saved.Body.Dispose()
+            $savedRecord = $null
+            $savedJson = $null
+        }
+        $fresh = Get-HciCatalogRefreshSnapshot @snapshotInput
+        $verified = Get-HciCatalogRefreshSnapshotDiagnostic -Snapshot $fresh
+        if (-not $verified.CanRecoverReceipt -or $verified.ReceiptETag -cne $ExpectedETag -or
+            $verified.Generation -cne $diagnostic.Generation -or $fresh.Store.Key -cne $snapshot.Store.Key -or
+            $verified.CatalogModifiedAtUtc -cne $diagnostic.CatalogModifiedAtUtc) {
+            throw 'The catalog or Pending receipt changed during recovery; no receipt was retired.'
+        }
+        $null = Invoke-HciImageReceiptRequest -Store $snapshot.Store -Operation Delete -ETag $ExpectedETag
+        try {
+            $remaining = Invoke-HciImageReceiptRequest -Store $snapshot.Store -Operation Open
+            $remaining.Body.Dispose()
+            throw 'The catalog receipt is still present after conditional retirement; do not retry the refresh.'
+        } catch {
+            if ($_.Exception.Message -cnotmatch 'HTTP 404') { throw }
+        }
+        return [ordered] @{
+            State = 'ReceiptRecovered'
+            CatalogState = $verified.CatalogState
+            Generation = $verified.Generation
+            AuditReceiptPath = "$($auditStore.PathPrefix)/$($auditStore.Key).json"
+            RefreshSubmitted = $false
+        }
+    } finally {
+        if ($snapshot.Receipt) { $snapshot.Receipt.Body.Dispose() }
+        if ($fresh -and $fresh.Receipt) { $fresh.Receipt.Body.Dispose() }
+        if ($auditBody) { $auditBody.Dispose() }
+        $audit = $null
+        $auditJson = $null
+    }
+}
+
 function Refresh-HciEnvironmentKubernetesCatalog {
     [CmdletBinding(SupportsShouldProcess)]
     param (
@@ -1323,8 +1585,11 @@ function Refresh-HciEnvironmentKubernetesCatalog {
         } | ConvertTo-Json -Depth 10 -Compress
         $response = Invoke-AzRestMethod -Method PUT -Path "$catalogResourceId`?api-version=2024-01-01" `
             -Payload $payload -ErrorAction Stop
-        $operationHeader = $response.Headers['Azure-AsyncOperation']
-        $operationHeaderValues = $null -eq $operationHeader ? @() : @($operationHeader)
+        $operationHeader = $null
+        $operationHeaderValues = @()
+        if ($null -ne $response.Headers -and $response.Headers.TryGetValues('Azure-AsyncOperation', [ref] $operationHeader)) {
+            $operationHeaderValues = @($operationHeader)
+        }
         if ($response.StatusCode -notin @(200, 201, 202) -or
             $operationHeaderValues.Count -ne 1 -or [string]::IsNullOrWhiteSpace($operationHeaderValues[0])) {
             throw "The catalog refresh returned HTTP [$($response.StatusCode)] with [$($operationHeaderValues.Count)] Azure-AsyncOperation header value(s); the protected receipt remains Pending and no retry will be attempted."
@@ -1730,10 +1995,13 @@ function Enter-HciEnvironmentTest {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Context,
-        [bool] $ImageOnly = $false
+        [bool] $ImageOnly = $false,
+        [ValidateSet('Image', 'Foundation', 'KubernetesVersion')]
+        [string[]] $Capabilities = @('Image', 'Foundation', 'KubernetesVersion')
     )
 
     try {
+        if ($ImageOnly) { $Capabilities = @('Image') }
         $registry = Get-HciEnvironmentRegistry -Context $Context -AllowNotFound
         if ($null -eq $registry) { throw 'The reserved environment has not been set up.' }
         $isSameOwnerRetry = $registry.tags['avm-state'] -ceq 'InUse' -and
@@ -1743,10 +2011,10 @@ function Enter-HciEnvironmentTest {
             throw 'The reserved environment is not idle; unfinished setup, tests or cleanup must be resolved first.'
         }
         if ($registry.tags['avm-image-state'] -cne 'Ready' -or
-            (-not $ImageOnly -and $registry.tags['avm-foundation-state'] -cne 'Ready')) {
+            ('Foundation' -cin $Capabilities -and $registry.tags['avm-foundation-state'] -cne 'Ready')) {
             throw 'The required shared image or foundation is not ready.'
         }
-        $result = Get-HciEnvironmentReadiness -Context $Context -ImageOnly:$ImageOnly
+        $result = Get-HciEnvironmentReadiness -Context $Context -Capabilities $Capabilities
         Set-HciEnvironmentState -Context $Context -Acquire -Values @{
             'avm-state'        = 'InUse'
             'avm-active-owner' = $Context.Owner

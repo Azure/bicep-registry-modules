@@ -12,7 +12,9 @@ param (
     [int] $RetryInterval = 60,
     [Parameter(Mandatory = $false)]
     [ValidateRange(1, [int]::MaxValue)]
-    [int] $MaxRetryCount = 30
+    [int] $MaxRetryCount = 30,
+    [switch] $InspectOnly,
+    [switch] $RequireStableVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -115,7 +117,7 @@ function Get-KubernetesVersionReadiness {
         if ($minor.Contains('isPreview') -and $minor.isPreview -isnot [bool]) {
             throw "Kubernetes minor [$($minor.version)] has malformed preview metadata."
         }
-        if ($Version -eq [version] '0.0.0' -and $minor.isPreview -eq $true) {
+        if (($Version -eq [version] '0.0.0' -or $RequireStableVersion) -and $minor['isPreview'] -eq $true) {
             continue
         }
         if ($minor.patchVersions -isnot [System.Collections.IDictionary] -or $minor.patchVersions.Count -eq 0) {
@@ -151,7 +153,7 @@ function Get-KubernetesVersionReadiness {
     return @{
         Version = $selectedVersion
         Ready   = $readiness[0].ready
-        Detail  = $readiness[0].errorMessage
+        Detail  = $readiness[0]['errorMessage']
     }
 }
 
@@ -160,6 +162,20 @@ if ($KubernetesVersion.Build -lt 0 -or $KubernetesVersion.Revision -ge 0) {
 }
 
 $url = [uri] "https://management.azure.com${CustomLocationResourceId}/providers/Microsoft.HybridContainerService/kubernetesVersions/default?api-version=2024-01-01"
+if ($InspectOnly) {
+    $response = Invoke-AzureWebRequest -Method GET -Uri $url
+    $state = [string] $response.Content.properties.provisioningState
+    if ($state -cnotin @('Succeeded', 'Failed')) {
+        throw "Catalog inspection requires a terminal Succeeded or Failed state, not [$state]."
+    }
+    $readiness = Get-KubernetesVersionReadiness -Content $response.Content -Version $KubernetesVersion -OSSku $OSSku
+    $DeploymentScriptOutputs = @{
+        catalogState = $state
+        reportedVersion = $readiness.Version
+        reportedReady = $readiness.Ready
+    }
+    return
+}
 $body = @{ extendedLocation = @{ type = 'CustomLocation'; name = $CustomLocationResourceId } } | ConvertTo-Json -Compress
 $refreshStarted = $false
 $operationUri = $null

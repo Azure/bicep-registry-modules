@@ -167,19 +167,23 @@ function Invoke-HciImageReceiptRequest {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory)] [hashtable] $Store,
-        [Parameter(Mandatory)]         [ValidateSet('Create', 'Replace', 'Read', 'Open')] [string] $Operation,
+        [Parameter(Mandatory)]         [ValidateSet('Create', 'Replace', 'Read', 'Open', 'Delete')] [string] $Operation,
         [string] $ETag,
         [securestring] $Body
     )
 
     if ($Store.Endpoint -cnotmatch '^https://sthcircp[a-z0-9]{13}\.blob\.core\.windows\.net/hci-operation-receipts$' -or
         $Store.Key -cnotmatch '^[a-f0-9]{64}$' -or
-        ($Operation -in @('Replace', 'Read') -and $ETag -cnotmatch '^"0x[0-9a-fA-F]+"$') -or
+        ($Operation -in @('Replace', 'Read', 'Delete') -and $ETag -cnotmatch '^"0x[0-9a-fA-F]+"$') -or
         ($Operation -in @('Create', 'Replace') -and $null -eq $Body)) {
         throw 'Invalid exact HCI receipt request.'
     }
     $pathPrefix = if ($Store.PathPrefix) { $Store.PathPrefix } else { 'runs' }
-    if ($pathPrefix -cnotin @('runs', 'catalog-refresh')) { throw 'Invalid exact HCI receipt path.' }
+    if ($pathPrefix -cnotin @('runs', 'catalog-refresh', 'catalog-refresh-recovery') -or
+        ($Operation -eq 'Delete' -and $pathPrefix -cne 'catalog-refresh') -or
+        ($Operation -eq 'Replace' -and $pathPrefix -ceq 'catalog-refresh-recovery')) {
+        throw 'Invalid exact HCI receipt path.'
+    }
     $token = $null
     $client = $null
     $request = $null
@@ -197,7 +201,8 @@ function Invoke-HciImageReceiptRequest {
             throw 'The receipt request is not authenticated as the configured existing CI identity.'
         }
         $client = New-HciHttpClient -TimeoutSeconds 60
-        $method = $Operation -in @('Read', 'Open') ? [Net.Http.HttpMethod]::Get : [Net.Http.HttpMethod]::Put
+        $method = $Operation -eq 'Delete' ? [Net.Http.HttpMethod]::Delete :
+            ($Operation -in @('Read', 'Open') ? [Net.Http.HttpMethod]::Get : [Net.Http.HttpMethod]::Put)
         $request = [Net.Http.HttpRequestMessage]::new($method, "$($Store.Endpoint)/$pathPrefix/$($Store.Key).json")
         $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $plainToken)
         $plainToken = $null
@@ -206,7 +211,7 @@ function Invoke-HciImageReceiptRequest {
         $request.Headers.Add('x-ms-client-request-id', [guid]::NewGuid().ToString('D'))
         if ($Operation -eq 'Create') { $request.Headers.Add('If-None-Match', '*') }
         elseif ($Operation -ne 'Open') { $request.Headers.Add('If-Match', $ETag) }
-        if ($Operation -notin @('Read', 'Open')) {
+        if ($Operation -in @('Create', 'Replace')) {
             $bytes = [Text.Encoding]::UTF8.GetBytes([pscredential]::new('receipt', $Body).GetNetworkCredential().Password)
             if ($bytes.Length -gt 65536) { throw 'Receipt exceeds the bounded payload size.' }
             $request.Content = [Net.Http.ByteArrayContent]::new($bytes)
@@ -214,10 +219,11 @@ function Invoke-HciImageReceiptRequest {
             $request.Headers.Add('x-ms-blob-type', 'BlockBlob')
         }
         $response = $client.SendAsync($request).GetAwaiter().GetResult()
-        $expectedStatus = $Operation -in @('Read', 'Open') ? 200 : 201
+        $expectedStatus = $Operation -eq 'Delete' ? 202 : ($Operation -in @('Read', 'Open') ? 200 : 201)
         if ([int] $response.StatusCode -ne $expectedStatus) {
             throw "Receipt $Operation returned HTTP $([int] $response.StatusCode)."
         }
+        if ($Operation -eq 'Delete') { return @{ Deleted = $true } }
         $responseETag = [string] $response.Headers.ETag
         if ($responseETag -cnotmatch '^"0x[0-9a-fA-F]+"$' -or ($Operation -eq 'Read' -and $responseETag -cne $ETag)) {
             throw 'The receipt ETag changed or is missing.'
@@ -229,6 +235,9 @@ function Invoke-HciImageReceiptRequest {
                 throw 'The receipt body is empty or exceeds its bounded payload size.'
             }
             $result.Body = ConvertTo-HciPrivateValue $content
+            if ($null -ne $response.Content.Headers.LastModified) {
+                $result.LastModifiedAtUtc = $response.Content.Headers.LastModified.ToUniversalTime().ToString('o')
+            }
         }
         return $result
     } catch {

@@ -134,7 +134,7 @@ function Get-CIParameterMap {
 
         $definition = $TemplateParameters[$parameterName]
         $visitedDefinitions = [System.Collections.Generic.HashSet[string]]::new()
-        while (-not $definition.type -and $definition.Contains('$ref')) {
+        while (-not $definition['type'] -and $definition.Contains('$ref')) {
             $reference = [string] $definition['$ref']
             if (-not $reference.StartsWith('#/definitions/', [System.StringComparison]::Ordinal)) {
                 throw "Parameter [$parameterName] has an unsupported type reference."
@@ -145,7 +145,7 @@ function Get-CIParameterMap {
             }
             $definition = $TemplateDefinitions[$definitionName]
         }
-        $parameterType = $definition.type
+        $parameterType = $definition['type']
         if ($isSecret -and $parameterType -notin @('secureString', 'secureObject')) {
             Write-Warning "GitHub secret [$githubName] targets non-secure parameter [$parameterName]. Sensitive values require a secureString or secureObject test parameter."
         }
