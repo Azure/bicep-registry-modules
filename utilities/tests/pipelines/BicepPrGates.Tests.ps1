@@ -14,6 +14,13 @@ BeforeAll {
 }
 
 Describe 'Bicep PR check reporter caller contract' {
+    It 'uses the aggregate gate instead of a separate metadata workflow' {
+        $metadataWorkflow = Join-Path $RepoRootPath '.github' 'workflows' 'platform.on-pull-request-check-metadata.yml'
+        Test-Path -LiteralPath $metadataWorkflow | Should -BeFalse
+        $moduleGate.name | Should -BeExactly 'Report check status'
+        $moduleGate.if | Should -BeExactly 'always()'
+    }
+
     It 'only requests resource retention for manual E2E runs that opt in' {
         $inputs = $prCheck.on.workflow_dispatch.inputs
         $inputs.keepResources.type | Should -BeExactly 'boolean'
