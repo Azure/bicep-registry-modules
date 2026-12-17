@@ -1675,7 +1675,7 @@ param diagnosticSettings = [
     workspaceResourceId: '<workspaceResourceId>'
   }
 ]
-enableHttp2: true
+param enableHttp2 = true
 param enableTelemetry = '<enableTelemetry>'
 param firewallPolicyResourceId = '<firewallPolicyResourceId>'
 param frontendIPConfigurations = [
@@ -2524,7 +2524,7 @@ param backendHttpSettingsCollection = [
     }
   }
 ]
-enableHttp2: true
+param enableHttp2 = true
 param enableTelemetry = '<enableTelemetry>'
 param frontendIPConfigurations = [
   {
@@ -3640,7 +3640,7 @@ param diagnosticSettings = [
     workspaceResourceId: '<workspaceResourceId>'
   }
 ]
-enableHttp2: true
+param enableHttp2 = true
 param enableTelemetry = '<enableTelemetry>'
 param firewallPolicyResourceId = '<firewallPolicyResourceId>'
 param frontendIPConfigurations = [
@@ -5049,6 +5049,69 @@ SSL certificates of the application gateway resource.
 - Required: No
 - Type: array
 - Default: `[]`
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`id`](#parameter-sslcertificatesid) | string | Resource ID. |
+| [`name`](#parameter-sslcertificatesname) | string | Name of the SSL certificate that is unique within an Application Gateway. |
+| [`properties`](#parameter-sslcertificatesproperties) | object | Properties of the SSL certificate. |
+
+### Parameter: `sslCertificates.id`
+
+Resource ID.
+
+- Required: No
+- Type: string
+
+### Parameter: `sslCertificates.name`
+
+Name of the SSL certificate that is unique within an Application Gateway.
+
+- Required: No
+- Type: string
+
+### Parameter: `sslCertificates.properties`
+
+Properties of the SSL certificate.
+
+- Required: No
+- Type: object
+
+**Conditional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`data`](#parameter-sslcertificatespropertiesdata) | securestring | Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided. |
+| [`keyVaultSecretId`](#parameter-sslcertificatespropertieskeyvaultsecretid) | string | Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`password`](#parameter-sslcertificatespropertiespassword) | securestring | Password for the PFX file specified in `data`. |
+
+### Parameter: `sslCertificates.properties.data`
+
+Base-64 encoded PFX certificate. Required if `keyVaultSecretId` is not provided.
+
+- Required: No
+- Type: securestring
+
+### Parameter: `sslCertificates.properties.keyVaultSecretId`
+
+Secret ID of a (base-64 encoded unencrypted PFX) secret or certificate object stored in Key Vault. Required if `data` is not provided.
+
+- Required: No
+- Type: string
+
+### Parameter: `sslCertificates.properties.password`
+
+Password for the PFX file specified in `data`.
+
+- Required: No
+- Type: securestring
 
 ### Parameter: `sslPolicyCipherSuites`
 

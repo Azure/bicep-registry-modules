@@ -89,7 +89,7 @@
     }
     switch ($Stage) {
         'Status' {
-            return Get-HciEnvironmentStatus -Context $context
+            return Get-HciEnvironmentStatus -Context $context -IncludeReadinessDiagnostics
         }
         'Diagnose' {
             $status = Get-HciEnvironmentStatus -Context $context

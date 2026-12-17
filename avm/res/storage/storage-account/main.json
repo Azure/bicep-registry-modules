@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "17699380101480421127"
+      "templateHash": "14204414490105620484"
     },
     "name": "Storage Accounts",
     "description": "This module deploys a Storage Account."
@@ -412,7 +412,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Storage/storageAccounts/fileServices@2024-01-01#properties/properties/properties/protocolSettings"
+              "source": "Microsoft.Storage/storageAccounts/fileServices@2025-06-01#properties/properties/properties/protocolSettings"
             },
             "description": "Optional. Protocol settings for file service."
           },
@@ -422,7 +422,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Storage/storageAccounts/fileServices@2024-01-01#properties/properties/properties/shareDeleteRetentionPolicy"
+              "source": "Microsoft.Storage/storageAccounts/fileServices@2025-06-01#properties/properties/properties/shareDeleteRetentionPolicy"
             },
             "description": "Optional. The service properties for soft delete."
           },
@@ -4857,7 +4857,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "9221547821028206350"
+              "templateHash": "14743641915156969396"
             },
             "name": "Storage Account File Share Services",
             "description": "This module deploys a Storage Account File Share Service."
@@ -5224,7 +5224,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Storage/storageAccounts/fileServices@2024-01-01#properties/properties/properties/protocolSettings"
+                  "source": "Microsoft.Storage/storageAccounts/fileServices@2025-06-01#properties/properties/properties/protocolSettings"
                 },
                 "description": "Optional. Protocol settings for file service."
               },
@@ -5234,7 +5234,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Storage/storageAccounts/fileServices@2024-01-01#properties/properties/properties/shareDeleteRetentionPolicy"
+                  "source": "Microsoft.Storage/storageAccounts/fileServices@2025-06-01#properties/properties/properties/shareDeleteRetentionPolicy"
                 },
                 "description": "Optional. The service properties for soft delete."
               },

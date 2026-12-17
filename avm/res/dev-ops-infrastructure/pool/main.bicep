@@ -11,6 +11,15 @@ param name string
 @description('Required. The Azure SKU name of the machines in the pool.')
 param fabricProfileSkuName string
 
+@description('Optional. The mount path for the NVMe striped volume on Linux.')
+param fabricProfileSkuLinuxNvmePath string?
+
+@description('Optional. VM sizes for instance-mix allocation.')
+param fabricProfileSkuVmSizes vmSizeType[]?
+
+@description('Optional. The drive letter for the NVMe striped volume on Windows.')
+param fabricProfileSkuWindowsNvmeDrive string?
+
 @minValue(1)
 @maxValue(10000)
 @description('Required. Defines how many resources can there be created at any given time.')
@@ -44,10 +53,10 @@ param osProfile osProfileType = {
 param storageProfile storageProfileType?
 
 @description('Required. Defines the organization in which the pool will be used.')
-param organizationProfile resourceInput<'Microsoft.DevOpsInfrastructure/pools@2025-09-20'>.properties.organizationProfile
+param organizationProfile resourceInput<'Microsoft.DevOpsInfrastructure/pools@2026-06-02'>.properties.organizationProfile
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.DevOpsInfrastructure/pools@2025-09-20'>.tags?
+param tags resourceInput<'Microsoft.DevOpsInfrastructure/pools@2026-06-02'>.tags?
 
 @description('Optional. The lock settings of the service.')
 param lock lockType?
@@ -82,7 +91,7 @@ param managedIdentities managedIdentityAllType?
 import { managedIdentityAllType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 
 @description('Optional. The runtime configuration of the pool.')
-param runtimeConfiguration resourceInput<'Microsoft.DevOpsInfrastructure/pools@2025-09-20'>.properties.runtimeConfiguration?
+param runtimeConfiguration resourceInput<'Microsoft.DevOpsInfrastructure/pools@2026-06-02'>.properties.runtimeConfiguration?
 
 // ================ //
 // Input validation //
@@ -200,7 +209,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource managedDevOpsPool 'Microsoft.DevOpsInfrastructure/pools@2025-09-20' = {
+resource managedDevOpsPool 'Microsoft.DevOpsInfrastructure/pools@2026-06-02' = {
   name: name
   location: location
   tags: tags
@@ -234,6 +243,9 @@ resource managedDevOpsPool 'Microsoft.DevOpsInfrastructure/pools@2025-09-20' = {
     fabricProfile: {
       sku: {
         name: fabricProfileSkuName
+        linuxNvmePath: fabricProfileSkuLinuxNvmePath
+        vmSizes: fabricProfileSkuVmSizes
+        windowsNvmeDrive: fabricProfileSkuWindowsNvmeDrive
       }
       networkProfile: !empty(subnetResourceId)
         ? {
@@ -382,11 +394,30 @@ type imageType = {
   @description('Optional. The ephemeral type of the image.')
   ephemeralType: ('Automatic' | 'CacheDisk' | 'ResourceDisk')?
 
+  @description('Optional. The blob container containing the provisioning script and supporting files. Defaults to provisioningscript.')
+  provisioningScriptEntryPoint: string?
+
+  @description('Optional. The client ID of the managed identity used to access provisioning scripts. Required if the pool has more than one managed identity.')
+  provisioningScriptManagedIdentityClientId: string?
+
+  @description('Optional. Whether to restart the machine after running the provisioning script. Defaults to false.')
+  provisioningScriptShouldRestart: bool?
+
+  @description('Optional. The resource ID of the storage account containing provisioning scripts and their logs.')
+  provisioningScriptStorageAccountResourceId: string?
+
   @description('Conditional. The image to use from a well-known set of images made available to customers. Required if `resourceId` is not set.')
   wellKnownImageName: string?
 
   @description('Conditional. The specific resource id of the marketplace or compute gallery image. Required if `wellKnownImageName` is not set.')
   resourceId: string?
+}
+
+@export()
+@description('The type of a VM size for instance-mix allocation.')
+type vmSizeType = {
+  @description('Optional. The name of the VM size.')
+  name: string?
 }
 
 @export()

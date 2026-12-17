@@ -1,3 +1,4 @@
 
 The Managed DevOps Pool resource requires external permissions in Azure DevOps. Make sure that the deployment principal has permission in Azure DevOps: [Managed DevOps Pools - Verify Azure DevOps Permissions](https://learn.microsoft.com/en-us/azure/devops/managed-devops-pools/prerequisites?view=azure-devops&tabs=azure-portal#verify-azure-devops-permissions)
 
+To use image provisioning scripts, configure the pool's managed identity, storage account, script and log containers, and storage role assignments as described in [Configure provisioning scripts](https://learn.microsoft.com/en-us/azure/devops/managed-devops-pools/configure-provisioning-scripts?view=azure-devops&tabs=bicep). The script container defaults to `provisioningscript`; the log container must be named `mdpprovisioningscriptlogs`. If the pool has multiple managed identities, specify the client ID of the identity used to access the scripts.

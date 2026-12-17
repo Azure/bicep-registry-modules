@@ -1115,6 +1115,48 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
         $script:deleted.Count | Should -Be 0
     }
 
+    It 'Reports the current Kubernetes catalog state without refreshing it' {
+        Add-Registry -FoundationState Provisioned
+        Add-ReadyFoundation
+        $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
+        $catalogId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
+        $script:resources[$catalogId] = @{
+            id = $catalogId
+            systemData = @{ lastModifiedAt = '2026-12-08T12:00:00Z' }
+            properties = @{
+                provisioningState = 'Pending'
+                values = @(@{
+                        version = '1.32'
+                        patchVersions = @{
+                            '1.32.5' = @{ readiness = @(@{ osType = 'Linux'; osSku = 'CBLMariner'; ready = $true }) }
+                            '1.32.6' = @{ readiness = @(@{ osType = 'Linux'; osSku = 'CBLMariner'; ready = $false }) }
+                        }
+                    })
+            }
+        }
+        $storagePathCollectionId = "$($context.GroupIds.foundation)/providers/Microsoft.AzureStackHCI/storageContainers"
+        $script:resources[$storagePathCollectionId] = @{
+            value = @(@{
+                    properties = @{
+                        provisioningState = 'Succeeded'
+                        status = @{
+                            errorCode = ''
+                            provisioningStatus = @{ status = 'Succeeded' }
+                        }
+                    }
+                })
+        }
+
+        $status = Get-HciEnvironmentStatus -Context $context -IncludeReadinessDiagnostics
+
+        $status.FoundationState | Should -Be 'Provisioned'
+        $status.KubernetesCatalogState | Should -Be 'Pending; modified=2026-12-08T12:00:00Z; versions=1; linuxReady=1/2'
+        $status.StoragePathState | Should -Be '1:Succeeded/Succeeded'
+        Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter { $Method -ne 'GET' }
+        Should -Invoke Update-AzTag -Times 0 -Exactly
+        $script:deleted.Count | Should -Be 0
+    }
+
     It 'Rotates the generation when <operation> a torn-down external-image environment' -ForEach @(
         @{ operation = 'prepare'; recreate = $false }
         @{ operation = 'recreate'; recreate = $true }

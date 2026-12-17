@@ -5,5 +5,5 @@
   "telemetryIdPrefix": "46d3xbcp.res.597d3fe",
   "alternativeTelemetryIdPrefixes": ["46d3xbcp.res.devopsinfrastructure-pool"],
   "canonicalType": "Microsoft.DevOpsInfrastructure/pools",
-  "owners": ["elizatargithub7", "matebarabas"]
+  "owners": []
 }

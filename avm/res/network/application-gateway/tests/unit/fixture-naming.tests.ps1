@@ -56,7 +56,7 @@ BeforeAll {
     $names = (Get-Content -LiteralPath $parameterOutput -Raw | ConvertFrom-Json -AsHashtable).parameters
 
     $fixtureOutput = Join-Path $TestDrive 'max.json'
-    $diagnostics = bicep build $fixturePath --no-restore --outfile $fixtureOutput 2>&1
+    $diagnostics = bicep build $fixturePath --outfile $fixtureOutput 2>&1
     if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
     $template = Get-Content -LiteralPath $fixtureOutput -Raw | ConvertFrom-Json -AsHashtable -Depth 100
     $resources = $template.resources -is [System.Collections.IDictionary] ? @($template.resources.Values) : @($template.resources)

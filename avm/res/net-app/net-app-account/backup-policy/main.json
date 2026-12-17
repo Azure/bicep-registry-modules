@@ -1,11 +1,12 @@
 {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
   "contentVersion": "1.0.0.0",
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "10900461147273144731"
+      "version": "0.49.2.45890",
+      "templateHash": "4790806907409372350"
     },
     "name": "Azure NetApp Files Backup Policy",
     "description": "This module deploys a Backup Policy for Azure NetApp File."
@@ -30,6 +31,16 @@
       "metadata": {
         "description": "Optional. The location of the backup policy."
       }
+    },
+    "tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-01#properties/tags"
+        },
+        "description": "Optional. Tags of the resource."
+      },
+      "nullable": true
     },
     "dailyBackupsToKeep": {
       "type": "int",
@@ -77,8 +88,8 @@
     "$fxv#0": "46d3xbcp.res.b95b7d5",
     "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
-  "resources": [
-    {
+  "resources": {
+    "avmTelemetry": {
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
@@ -98,11 +109,18 @@
         }
       }
     },
-    {
+    "netAppAccount": {
+      "existing": true,
+      "type": "Microsoft.NetApp/netAppAccounts",
+      "apiVersion": "2025-01-01",
+      "name": "[parameters('netAppAccountName')]"
+    },
+    "backupPolicies": {
       "type": "Microsoft.NetApp/netAppAccounts/backupPolicies",
       "apiVersion": "2025-01-01",
       "name": "[format('{0}/{1}', parameters('netAppAccountName'), parameters('name'))]",
       "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
       "properties": {
         "enabled": "[parameters('enabled')]",
         "dailyBackupsToKeep": "[parameters('dailyBackupsToKeep')]",
@@ -110,7 +128,7 @@
         "monthlyBackupsToKeep": "[parameters('monthlyBackupsToKeep')]"
       }
     }
-  ],
+  },
   "outputs": {
     "resourceId": {
       "type": "string",
@@ -138,7 +156,7 @@
       "metadata": {
         "description": "The location of the backup policy."
       },
-      "value": "[reference(resourceId('Microsoft.NetApp/netAppAccounts/backupPolicies', parameters('netAppAccountName'), parameters('name')), '2025-01-01', 'full').location]"
+      "value": "[reference('backupPolicies', '2025-01-01', 'full').location]"
     }
   }
 }

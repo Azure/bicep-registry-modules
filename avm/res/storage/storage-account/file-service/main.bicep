@@ -9,10 +9,10 @@ param storageAccountName string
 param name string = 'default'
 
 @description('Optional. Protocol settings for file service.')
-param protocolSettings resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.protocolSettings = {}
+param protocolSettings resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.protocolSettings = {}
 
 @description('Optional. The service properties for soft delete.')
-param shareDeleteRetentionPolicy resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.shareDeleteRetentionPolicy = {
+param shareDeleteRetentionPolicy resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.shareDeleteRetentionPolicy = {
   enabled: true
   days: 7
 }

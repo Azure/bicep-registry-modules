@@ -2353,7 +2353,7 @@ param diagnosticSettings = [
   }
 ]
 param enableHierarchicalNamespace = true
-enableNfsV3: true
+param enableNfsV3 = true
 param enableSftp = true
 param fileServices = {
   corsRules: [
