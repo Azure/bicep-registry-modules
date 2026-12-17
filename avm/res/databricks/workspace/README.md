@@ -28,8 +28,8 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
 | `Microsoft.Databricks/workspaces` | 2026-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.databricks_workspaces.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Databricks/2026-01-01/workspaces)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
-| `Microsoft.Network/privateEndpoints` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints)</li></ul> |
-| `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
+| `Microsoft.Network/privateEndpoints` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/privateEndpoints)</li></ul> |
+| `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
 
 ## Usage examples
 
@@ -149,12 +149,6 @@ This instance deploys the module with customer-managed keys for encryption, wher
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/cmk-uami]
 
-> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
-```text
-Temporarily excluded: Databricks workspace creation repeatedly fails with RESOURCE_EXHAUSTED because the daily workspace-creation quota is exhausted, preventing end-to-end validation. This is a service quota, not VM SKU capacity.
-Azure message: "Limit reached for workspace creation. You've hit your daily limit for workspace creation. Please try again in 24 hours."
-Evidence: https://github.com/Azure/bicep-registry-modules/actions/runs/43426915231/job/131891030220
-```
 
 <details>
 
@@ -243,12 +237,6 @@ This instance deploys the module with the minimum set of required parameters.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/defaults]
 
-> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
-```text
-Temporarily excluded: Databricks workspace creation repeatedly fails with RESOURCE_EXHAUSTED because the daily workspace-creation quota is exhausted, preventing end-to-end validation. This is a service quota, not VM SKU capacity.
-Azure message: "Limit reached for workspace creation. You've hit your daily limit for workspace creation. Please try again in 24 hours."
-Evidence: https://github.com/Azure/bicep-registry-modules/actions/runs/43426915231/job/131891029889
-```
 
 <details>
 
@@ -303,12 +291,6 @@ This instance deploys the module with most of its features enabled.
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/max]
 
-> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
-```text
-Temporarily excluded: Databricks workspace creation repeatedly fails with RESOURCE_EXHAUSTED because the daily workspace-creation quota is exhausted, preventing end-to-end validation. This is a service quota, not VM SKU capacity.
-Azure message: "Limit reached for workspace creation. You've hit your daily limit for workspace creation. Please try again in 24 hours."
-Evidence: https://github.com/Azure/bicep-registry-modules/actions/runs/43426915231/job/131891030204
-```
 
 <details>
 
@@ -764,12 +746,6 @@ This instance deploys the module in alignment with the best-practices of the Azu
 
 You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/waf-aligned]
 
-> **Note**: This test is skipped from the CI deployment validation due to the presence of a `.e2eignore` file in the test folder. The reason for skipping the deployment is:
-```text
-Temporarily excluded: Databricks workspace creation repeatedly fails with RESOURCE_EXHAUSTED because the daily workspace-creation quota is exhausted, preventing end-to-end validation. This is a service quota, not VM SKU capacity.
-Azure message: "Limit reached for workspace creation. You've hit your daily limit for workspace creation. Please try again in 24 hours."
-Evidence: https://github.com/Azure/bicep-registry-modules/actions/runs/43426915231/job/131891142250
-```
 
 <details>
 
@@ -2733,7 +2709,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/network/private-endpoint:0.11.1` | Remote reference |
+| `br/public:avm/res/network/private-endpoint:0.12.2` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
 
 ## Notes

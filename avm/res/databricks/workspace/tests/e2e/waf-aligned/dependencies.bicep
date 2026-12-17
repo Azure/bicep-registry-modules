@@ -177,7 +177,7 @@ resource machineLearningWorkspace 'Microsoft.MachineLearningServices/workspaces@
   }
 }
 
-resource loadBalancer 'Microsoft.Network/loadBalancers@2024-10-01' = {
+resource loadBalancer 'Microsoft.Network/loadBalancers@2026-03-01' = {
   name: loadBalancerName
   location: location
   properties: {
@@ -199,7 +199,7 @@ resource loadBalancer 'Microsoft.Network/loadBalancers@2024-10-01' = {
   }
 }
 
-resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2024-10-01' = {
+resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2026-03-01' = {
   name: networkSecurityGroupName
   location: location
   properties: {
@@ -292,7 +292,7 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2024-10-0
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-10-01' = {
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2026-03-01' = {
   name: virtualNetworkName
   location: location
   properties: {
@@ -378,7 +378,7 @@ resource blobStoragePrivateDNSZone 'Microsoft.Network/privateDnsZones@2024-06-01
   }
 }
 
-resource accessConnector 'Microsoft.Databricks/accessConnectors@2024-05-01' = {
+resource accessConnector 'Microsoft.Databricks/accessConnectors@2026-01-01' = {
   name: accessConnectorName
   location: location
   identity: {

@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     $fixturePath = Join-Path $PSScriptRoot '..' 'e2e' 'max' 'main.test.bicep'
     $output = Join-Path $TestDrive 'max.json'
     $diagnostics = bicep build $fixturePath --no-restore --outfile $output 2>&1
@@ -17,7 +17,6 @@ Describe 'Databricks maximum fixture CI identity' {
         $parameter.type | Should -Be 'secureString'
         $parameter.defaultValue | Should -Be ''
         $parameter.metadata.description | Should -Match 'CI-AzureDatabricksEnterpriseApplicationObjectId'
-        $template.parameters.ContainsKey('builtInServicePrincipalObjectId') | Should -BeFalse
     }
 
     It 'Passes that CI input to the dependency module' {

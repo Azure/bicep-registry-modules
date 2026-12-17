@@ -25,8 +25,9 @@ param baseTime string = utcNow('u')
 @description('Optional. A token to inject into the name of each resource.')
 param namePrefix string = '#_namePrefix_#'
 
-@description('Optional. An existing built-in service principal object ID for offline validation. When omitted, resolve it through Microsoft Graph.')
-param builtInServicePrincipalObjectId string?
+@description('Optional. The object id of the AzureDatabricks Enterprise Application. This value is tenant-specific and must be stored in the CI Key Vault in a secret named \'CI-AzureDatabricksEnterpriseApplicationObjectId\'. When omitted, resolve it through Microsoft Graph.')
+@secure()
+param azureDatabricksEnterpriseApplicationObjectId string?
 
 // ============ //
 // Dependencies //
@@ -34,7 +35,7 @@ param builtInServicePrincipalObjectId string?
 
 // General resources
 // =================
-resource azureDatabricks 'Microsoft.Graph/servicePrincipals@v1.0' existing = if (builtInServicePrincipalObjectId == null) {
+resource azureDatabricksEnterpriseApplication 'Microsoft.Graph/servicePrincipals@v1.0' existing = if (azureDatabricksEnterpriseApplicationObjectId == null) {
   appId: '2ff814a6-3304-4ab8-85cb-cd0e6f879c1d'
 }
 
@@ -48,9 +49,9 @@ module nestedDependencies 'dependencies.bicep' = {
   name: '${uniqueString(deployment().name, resourceLocation)}-nestedDependencies'
   params: {
     location: resourceLocation
-    databricksApplicationObjectId: builtInServicePrincipalObjectId != null
-      ? builtInServicePrincipalObjectId!
-      : azureDatabricks!.id
+    databricksApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
+      ? azureDatabricksEnterpriseApplicationObjectId!
+      : azureDatabricksEnterpriseApplication!.id
     // Adding base time to make the name unique as purge protection must be enabled (but may not be longer than 24 characters total)
     keyVaultName: 'dep-${namePrefix}-kv-${serviceShort}-${substring(uniqueString(baseTime), 0, 3)}'
   }
