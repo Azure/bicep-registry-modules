@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "9034092087801680757"
+      "version": "0.49.2.45890",
+      "templateHash": "16484112468067928777"
     },
     "name": "Virtual Networks",
     "description": "This module deploys a Virtual Network (vNet)."
@@ -565,7 +565,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/addressSpace/properties/ipamPoolPrefixAllocations"
+          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/addressSpace/properties/ipamPoolPrefixAllocations"
         },
         "description": "Conditional. The IPAM pool prefix allocations to use for the Virtual Network address space. Required if `addressPrefixes` is empty. Cannot be combined with `addressPrefixes` as Azure does not allow mixing explicit prefixes and IPAM pool references in the same address space."
       },
@@ -577,6 +577,16 @@
       "metadata": {
         "description": "Optional. The BGP community associated with the virtual network."
       }
+    },
+    "summarizedGatewayPrefixes": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/summarizedGatewayPrefixes"
+        },
+        "description": "Optional. The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other."
+      },
+      "nullable": true
     },
     "subnets": {
       "type": "array",
@@ -672,7 +682,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/tags"
+          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -707,7 +717,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/ipAllocations"
+          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/ipAllocations"
         },
         "description": "Optional. Array of IpAllocation which reference this VNET."
       },
@@ -758,7 +768,7 @@
     },
     "virtualNetwork": {
       "type": "Microsoft.Network/virtualNetworks",
-      "apiVersion": "2025-05-01",
+      "apiVersion": "2025-07-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -769,6 +779,7 @@
           "ipamPoolPrefixAllocations": "[if(variables('addressPrefixIsIpamPoolResourceId'), createArray(createObject('pool', createObject('id', coalesce(parameters('addressPrefixes'), createArray(''))[0]), 'numberOfIpAddresses', parameters('ipamPoolNumberOfIpAddresses'))), parameters('ipamPoolPrefixAllocations'))]"
         },
         "bgpCommunities": "[if(not(empty(parameters('virtualNetworkBgpCommunity'))), createObject('virtualNetworkCommunity', parameters('virtualNetworkBgpCommunity')), null())]",
+        "summarizedGatewayPrefixes": "[parameters('summarizedGatewayPrefixes')]",
         "ddosProtectionPlan": "[if(not(empty(parameters('ddosProtectionPlanResourceId'))), createObject('id', parameters('ddosProtectionPlanResourceId')), null())]",
         "dhcpOptions": "[if(not(empty(parameters('dnsServers'))), createObject('dnsServers', array(parameters('dnsServers'))), null())]",
         "enableDdosProtection": "[not(empty(parameters('ddosProtectionPlanResourceId')))]",
@@ -939,8 +950,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "374151462606554948"
+              "version": "0.49.2.45890",
+              "templateHash": "2471484184739057307"
             },
             "name": "Virtual Network Subnets",
             "description": "This module deploys a Virtual Network Subnet."
@@ -1401,8 +1412,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "16851031705100448563"
+              "version": "0.49.2.45890",
+              "templateHash": "14136047138230826931"
             },
             "name": "Virtual Network Peerings",
             "description": "This module deploys a Virtual Network Peering."
@@ -1603,8 +1614,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "16851031705100448563"
+              "version": "0.49.2.45890",
+              "templateHash": "14136047138230826931"
             },
             "name": "Virtual Network Peerings",
             "description": "This module deploys a Virtual Network Peering."
@@ -1799,7 +1810,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('virtualNetwork', '2025-05-01', 'full').location]"
+      "value": "[reference('virtualNetwork', '2025-07-01', 'full').location]"
     }
   }
 }

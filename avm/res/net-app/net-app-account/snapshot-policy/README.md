@@ -42,6 +42,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | [`monthlySchedule`](#parameter-monthlyschedule) | object | Schedule for monthly snapshots. |
 | [`name`](#parameter-name) | string | The name of the snapshot policy. |
 | [`snapEnabled`](#parameter-snapenabled) | bool | Indicates whether the snapshot policy is enabled. |
+| [`tags`](#parameter-tags) | object | Tags of the resource. |
 | [`weeklySchedule`](#parameter-weeklyschedule) | object | Schedule for weekly snapshots. |
 
 ### Parameter: `netAppAccountName`
@@ -245,6 +246,13 @@ Indicates whether the snapshot policy is enabled.
 - Required: No
 - Type: bool
 - Default: `False`
+
+### Parameter: `tags`
+
+Tags of the resource.
+
+- Required: No
+- Type: object
 
 ### Parameter: `weeklySchedule`
 
