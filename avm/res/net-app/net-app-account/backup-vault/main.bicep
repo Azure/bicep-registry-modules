@@ -7,6 +7,9 @@ param name string = 'vault'
 @description('Optional. Location of the backup vault.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01'>.tags?
+
 @description('Conditional. The name of the parent NetApp account. Required if the template is used in a standalone deployment.')
 param netAppAccountName string
 
@@ -47,6 +50,7 @@ resource backupVault 'Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01' =
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {}
 }
 
