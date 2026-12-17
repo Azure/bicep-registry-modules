@@ -144,7 +144,7 @@ module testDeployment '../../../main.bicep' = [
               }
             ]
           }
-          service: 'databricks_ui_api'
+          service: 'browser_authentication'
           subnetResourceId: nestedDependencies.outputs.defaultSubnetResourceId
           tags: {
             Environment: 'Non-Prod'

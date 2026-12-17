@@ -805,7 +805,7 @@ module workspace 'br/public:avm/res/databricks/workspace:<version>' = {
             }
           ]
         }
-        service: 'databricks_ui_api'
+        service: 'browser_authentication'
         subnetResourceId: '<subnetResourceId>'
         tags: {
           Environment: 'Non-Prod'
@@ -948,7 +948,7 @@ module workspace 'br/public:avm/res/databricks/workspace:<version>' = {
               }
             ]
           },
-          "service": "databricks_ui_api",
+          "service": "browser_authentication",
           "subnetResourceId": "<subnetResourceId>",
           "tags": {
             "Environment": "Non-Prod",
@@ -1075,7 +1075,7 @@ param privateEndpoints = [
         }
       ]
     }
-    service: 'databricks_ui_api'
+    service: 'browser_authentication'
     subnetResourceId: '<subnetResourceId>'
     tags: {
       Environment: 'Non-Prod'
