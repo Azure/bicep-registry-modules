@@ -349,7 +349,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $environment.location | Should -BeExactly 'australiaeast'
         foreach ($path in @($compiled.Keys | Where-Object { $_ -like '*/main.test.bicep' })) {
             $source = Get-Content (Join-Path $RepoRootPath $path) -Raw
-            $source | Should -Match ([regex]::Escape("loadJsonContent('../../../../../../../utilities/e2e-template-assets/module-specific/azure-stack-hci/environment.json', 'location')"))
+            $source | Should -Match ("loadJsonContent\(\s*" + [regex]::Escape("'../../../../../../../utilities/e2e-template-assets/module-specific/azure-stack-hci/environment.json'") + "\s*,\s*'location'\s*\)")
             $template = $compiled[$path]
             if ($template.parameters.Contains('enforcedLocation')) {
                 $location = $template.parameters.enforcedLocation.defaultValue
@@ -382,6 +382,10 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
             $template.resources.azLocalInit.condition | Should -Be "[equals(parameters('preparedHciEnvironment'), null())]"
             Get-ParameterExpression $template.resources.testDeployment.properties.parameters.keyVaultName | Should -Match 'testKeyVault'
             Get-ParameterExpression $template.resources.logicalNetwork.properties.parameters.addressPrefix | Should -Match '172.20.0.0/24'
+            $version = Get-ParameterExpression $template.resources.testDeployment.properties.parameters.kubernetesVersion
+            $version | Should -Match "parameters\('preparedHciEnvironment'\)\.kubernetesVersion"
+            $version | Should -Match 'azLocalInit'
+            $template.parameters.Contains('arbDeploymentServicePrincipalSecret') | Should -BeFalse
         }
         $vault = @($compiled['test-key-vault.bicep'].resources | Where-Object type -EQ 'Microsoft.KeyVault/vaults')
         $vault.Count | Should -Be 1
@@ -393,6 +397,15 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $max = $compiled['avm/res/hybrid-container-service/provisioned-cluster-instance/tests/e2e/max/main.test.bicep']
         Get-ParameterExpression $max.resources.testDeployment.properties.parameters.kubernetesVersion | Should -Match 'kubernetesVersion'
         Get-ParameterExpression $max.resources.testDeployment.properties.parameters.kubernetesVersion | Should -Not -Match '1\.29\.4'
+    }
+
+    It 'Does not evaluate the omitted SSH-secret deployment when linuxProfile is supplied' {
+        $template = $compiled['avm/res/hybrid-container-service/provisioned-cluster-instance/tests/e2e/defaults/main.test.bicep']
+        $module = $template.resources.testDeployment.properties.template
+        $profile = $module.resources.provisionedCluster.properties.linuxProfile
+        $profile | Should -Match "^\[if\(not\(equals\(parameters\('linuxProfile'\), null\(\)\)\), parameters\('linuxProfile'\),"
+        $profile | Should -Match 'sshPublicKeyPemValue'
+        $module.resources.secrets.condition | Should -Match "empty\(parameters\('linuxProfile'\)\)"
     }
 
     It 'Uses one strict readiness implementation for prepared and cold AKS paths' {

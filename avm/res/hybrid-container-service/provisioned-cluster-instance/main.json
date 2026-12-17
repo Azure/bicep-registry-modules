@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "14628577764753735681"
+      "version": "0.49.2.45890",
+      "templateHash": "3271271814914107445"
     },
     "name": "Hybrid Container Service Provisioned Cluster Instance",
     "description": "Deploy a provisioned cluster instance."
@@ -499,7 +499,7 @@
       "type": "string",
       "nullable": true,
       "metadata": {
-        "description": "Conditional. The name of the key vault. The key vault name. Required if no existing SSH keys."
+        "description": "Conditional. The name of the key vault that stores the generated SSH key pair. Required if `linuxProfile` is not provided. The key vault must allow template deployment (`enabledForTemplateDeployment`), so that later deployments can read the stored public key instead of generating and storing a new key pair."
       }
     },
     "customLocationResourceId": {
@@ -700,7 +700,7 @@
         "controlPlane": "[parameters('controlPlane')]",
         "kubernetesVersion": "[coalesce(parameters('kubernetesVersion'), '')]",
         "licenseProfile": "[parameters('licenseProfile')]",
-        "linuxProfile": "[coalesce(parameters('linuxProfile'), createObject('ssh', createObject('publicKeys', createArray(createObject('keyData', reference('secrets').outputs.sshPublicKeyPemValue.value)))))]",
+        "linuxProfile": "[if(not(equals(parameters('linuxProfile'), null())), parameters('linuxProfile'), createObject('ssh', createObject('publicKeys', createArray(createObject('keyData', reference('secrets').outputs.sshPublicKeyPemValue.value)))))]",
         "networkProfile": "[parameters('networkProfile')]",
         "storageProfile": "[parameters('storageProfile')]"
       },
@@ -748,8 +748,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "10332088240586661283"
+              "version": "0.49.2.45890",
+              "templateHash": "8232982430441122709"
             }
           },
           "parameters": {

@@ -11,4 +11,4 @@ permissions: {}
 jobs:
   observe-labels:
     if: github.event.pull_request.head.repo.full_name == github.repository
-    uses: Azure/azure-verified-modules-tools/.github/workflows/pr-check-label-observer.yml@8563df709ccc57105ae1ba07e48feea25fbf832e
+    uses: Azure/azure-verified-modules-tools/.github/workflows/pr-check-label-observer.yml@14fec23d468c500acbc6fb7b6bc06eb498e2cd1d
