@@ -147,6 +147,7 @@ Describe 'Firewall policy rule collections' {
   }
 ]
 '@
+            $ruleCollections -is [array] | Should -BeTrue
             $ruleCollections.Count | Should -Be 2
 
             $ruleCollections[0].priority | Should -Be 100
@@ -168,6 +169,8 @@ Describe 'Firewall policy rule collections' {
 
         It 'deploys an empty group when no rule collections are given' {
             $ruleCollections = Get-RenderedRuleCollections -RuleCollections '[]'
+            # $null.Count is also 0, so make sure the snapshot holds an actual (empty) array
+            $ruleCollections -is [array] | Should -BeTrue
             $ruleCollections.Count | Should -Be 0
         }
     }
@@ -180,9 +183,17 @@ Describe 'Firewall policy rule collections' {
             $result.Output | Should -Match 'ruleCollections'
         }
 
+        It 'rejects a group with ruleCollections set to null' {
+            $result = Invoke-ParentSnapshot -RuleCollectionGroup "{ name: 'rcg-test', priority: 1000, ruleCollections: null }"
+            $result.Succeeded | Should -BeFalse
+            $result.Output | Should -Match '"ruleCollections" expected a value of type .* but the provided value is of type "null"'
+        }
+
         It 'deploys an empty group when ruleCollections is an empty array' {
             $result = Invoke-ParentSnapshot -RuleCollectionGroup "{ name: 'rcg-test', priority: 1000, ruleCollections: [] }"
             $ruleCollections = Get-SnapshotRuleCollections -Result $result
+            # $null.Count is also 0, so make sure the snapshot holds an actual (empty) array
+            $ruleCollections -is [array] | Should -BeTrue
             $ruleCollections.Count | Should -Be 0
         }
     }
