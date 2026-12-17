@@ -56,7 +56,7 @@ module nestedDependencies 'dependencies.bicep' = {
     storageAccountName: 'dep${namePrefix}sa${serviceShort}'
     virtualNetworkName: 'dep-${namePrefix}-vnet-${serviceShort}'
     networkSecurityGroupName: 'dep-${namePrefix}-nsg-${serviceShort}'
-    databricksApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
+    azureDatabricksEnterpriseApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
       ? azureDatabricksEnterpriseApplicationObjectId!
       : azureDatabricksEnterpriseApplication!.id
     keyVaultDiskName: 'dep-${namePrefix}-kve-${serviceShort}-${substring(uniqueString(baseTime), 0, 3)}'

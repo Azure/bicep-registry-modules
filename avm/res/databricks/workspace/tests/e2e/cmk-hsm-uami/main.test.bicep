@@ -66,7 +66,7 @@ module nestedDependencies 'dependencies.bicep' = {
   scope: resourceGroup
   name: '${uniqueString(deployment().name, enforcedLocation)}-nestedDependencies'
   params: {
-    databricksApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
+    azureDatabricksEnterpriseApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
       ? azureDatabricksEnterpriseApplicationObjectId!
       : azureDatabricksEnterpriseApplication!.id
     primaryHSMKeyName: nestedHsmDependencies.outputs.primaryKeyName

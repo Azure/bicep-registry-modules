@@ -49,7 +49,7 @@ module nestedDependencies 'dependencies.bicep' = {
   name: '${uniqueString(deployment().name, resourceLocation)}-nestedDependencies'
   params: {
     location: resourceLocation
-    databricksApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
+    azureDatabricksEnterpriseApplicationObjectId: azureDatabricksEnterpriseApplicationObjectId != null
       ? azureDatabricksEnterpriseApplicationObjectId!
       : azureDatabricksEnterpriseApplication!.id
     // Adding base time to make the name unique as purge protection must be enabled (but may not be longer than 24 characters total)

@@ -32,7 +32,7 @@ param logAnalyticsWorkspaceName string
 param virtualNetworkName string
 
 @description('Required. The object ID of the Databricks Enterprise Application. Required for Customer-Managed-Keys.')
-param databricksApplicationObjectId string
+param azureDatabricksEnterpriseApplicationObjectId string
 
 var addressPrefix = '10.0.0.0/16'
 
@@ -97,7 +97,7 @@ resource keyPermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid('msi-${keyVault::key.id}-${location}-${managedIdentity.id}-Key-Key-Vault-Crypto-User-RoleAssignment')
   scope: keyVault::key
   properties: {
-    principalId: databricksApplicationObjectId
+    principalId: azureDatabricksEnterpriseApplicationObjectId
     roleDefinitionId: subscriptionResourceId(
       'Microsoft.Authorization/roleDefinitions',
       '12338af0-0e69-4776-bea7-57ae8d297424'
