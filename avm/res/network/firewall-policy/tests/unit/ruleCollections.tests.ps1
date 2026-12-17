@@ -17,33 +17,75 @@ BeforeAll {
     if ($LASTEXITCODE -ne 0) { throw "Bicep compilation failed for $childPath" }
     $child = $childCompiled | ConvertFrom-Json -AsHashtable
 
+    # Builds a local deployment snapshot of the given module with the given parameters
+    # (Bicep syntax). Returns the bicep output and whether the snapshot succeeded.
+    function Invoke-Snapshot {
+        param (
+            [Parameter(Mandatory)]
+            [string] $ModulePath,
+
+            [Parameter(Mandatory)]
+            [string[]] $Parameters
+        )
+
+        $workFolder = Join-Path $TestDrive ([guid]::NewGuid().Guid)
+        $null = New-Item -Path $workFolder -ItemType Directory
+        $relativeModulePath = [System.IO.Path]::GetRelativePath($workFolder, $ModulePath) -replace '\\', '/'
+        $parameterFilePath = Join-Path $workFolder 'test.bicepparam'
+        @("using '$relativeModulePath'") + $Parameters | Set-Content -Path $parameterFilePath
+
+        $output = & bicep snapshot $parameterFilePath --mode overwrite --subscription-id '00000000-0000-0000-0000-000000000000' --resource-group 'rg-test' --location 'westeurope' 2>&1
+        return @{
+            Succeeded    = $LASTEXITCODE -eq 0
+            Output       = $output -join [System.Environment]::NewLine
+            SnapshotPath = Join-Path $workFolder 'test.snapshot.json'
+        }
+    }
+
+    # Returns the rule collections of the rule collection group in a snapshot.
+    function Get-SnapshotRuleCollections {
+        param (
+            [Parameter(Mandatory)]
+            [hashtable] $Result
+        )
+
+        if (-not $Result.Succeeded) { throw "Bicep snapshot failed: $($Result.Output)" }
+        $snapshot = Get-Content -Path $Result.SnapshotPath -Raw | ConvertFrom-Json -AsHashtable
+        $ruleCollectionGroup = $snapshot.predictedResources | Where-Object type -EQ 'Microsoft.Network/firewallPolicies/ruleCollectionGroups'
+        $ruleCollectionGroup | Should -HaveCount 1
+        return , $ruleCollectionGroup.properties.ruleCollections
+    }
+
     # Renders the rule collection group the child module would deploy for the given
-    # rule collections (Bicep syntax), using a local deployment snapshot.
+    # rule collections (Bicep syntax).
     function Get-RenderedRuleCollections {
         param (
             [Parameter(Mandatory)]
             [string] $RuleCollections
         )
 
-        $workFolder = Join-Path $TestDrive ([guid]::NewGuid().Guid)
-        $null = New-Item -Path $workFolder -ItemType Directory
-        $relativeModulePath = [System.IO.Path]::GetRelativePath($workFolder, $childPath) -replace '\\', '/'
-        $parameterFilePath = Join-Path $workFolder 'test.bicepparam'
-        @(
-            "using '$relativeModulePath'"
+        $result = Invoke-Snapshot -ModulePath $childPath -Parameters @(
             "param firewallPolicyName = 'fwp-test'"
             "param name = 'rcg-test'"
             'param priority = 1000'
             'param enableTelemetry = false'
             "param ruleCollections = $RuleCollections"
-        ) | Set-Content -Path $parameterFilePath
+        )
+        return , (Get-SnapshotRuleCollections -Result $result)
+    }
 
-        $output = & bicep snapshot $parameterFilePath --mode overwrite --subscription-id '00000000-0000-0000-0000-000000000000' --resource-group 'rg-test' --location 'westeurope' 2>&1
-        if ($LASTEXITCODE -ne 0) { throw "Bicep snapshot failed: $output" }
+    # Snapshots the parent module with a single rule collection group (Bicep syntax).
+    function Invoke-ParentSnapshot {
+        param (
+            [Parameter(Mandatory)]
+            [string] $RuleCollectionGroup
+        )
 
-        $snapshot = Get-Content -Path (Join-Path $workFolder 'test.snapshot.json') -Raw | ConvertFrom-Json -AsHashtable
-        $ruleCollectionGroup = $snapshot.predictedResources | Where-Object type -EQ 'Microsoft.Network/firewallPolicies/ruleCollectionGroups'
-        return , $ruleCollectionGroup.properties.ruleCollections
+        return Invoke-Snapshot -ModulePath $parentPath -Parameters @(
+            "param name = 'fwp-test'"
+            'param enableTelemetry = false'
+            "param ruleCollectionGroups = [ $RuleCollectionGroup ]"
+        )
     }
 }
 
@@ -77,7 +119,7 @@ Describe 'Firewall policy rule collections' {
         It 'exports ruleCollectionGroupType from the parent module with typed rule collections' {
             $groupType = $parent.definitions.ruleCollectionGroupType
             $groupType.metadata.'__bicep_export!' | Should -BeTrue
-            foreach ($property in 'name', 'priority') {
+            foreach ($property in 'name', 'priority', 'ruleCollections') {
                 $groupType.properties[$property].nullable | Should -Not -BeTrue
             }
             $groupType.properties.ruleCollections.items.'$ref' | Should -BeExactly '#/definitions/ruleCollectionType'
@@ -126,6 +168,21 @@ Describe 'Firewall policy rule collections' {
 
         It 'deploys an empty group when no rule collections are given' {
             $ruleCollections = Get-RenderedRuleCollections -RuleCollections '[]'
+            $ruleCollections.Count | Should -Be 0
+        }
+    }
+
+    Context 'Rule collection groups of the parent' {
+
+        It 'rejects a group without ruleCollections, so an existing group is not cleared by accident' {
+            $result = Invoke-ParentSnapshot -RuleCollectionGroup "{ name: 'rcg-test', priority: 1000 }"
+            $result.Succeeded | Should -BeFalse
+            $result.Output | Should -Match 'ruleCollections'
+        }
+
+        It 'deploys an empty group when ruleCollections is an empty array' {
+            $result = Invoke-ParentSnapshot -RuleCollectionGroup "{ name: 'rcg-test', priority: 1000, ruleCollections: [] }"
+            $ruleCollections = Get-SnapshotRuleCollections -Result $result
             $ruleCollections.Count | Should -Be 0
         }
     }

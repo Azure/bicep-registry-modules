@@ -7,6 +7,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 ### Changes
 
 - `ruleCollectionGroups` is typed with the exported `ruleCollectionGroupType`. Its rule collections use `ruleCollectionType`, derived from the resource provider schema, so editors validate and autocomplete the rule collections and rules. Resolves #7715.
+- `ruleCollections` is required on each rule collection group, so leaving it out fails validation instead of deploying an empty group and clearing the rule collections of an existing group. Pass `[]` for a group without rule collections.
 - Added tests for rule collection groups with NAT, network and application rules, and for deploying the rule collection groups separately to an existing policy.
 
 ### Breaking Changes

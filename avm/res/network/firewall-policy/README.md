@@ -1946,12 +1946,7 @@ Rule collection groups, with their rule collections in the resource provider for
 | :-- | :-- | :-- |
 | [`name`](#parameter-rulecollectiongroupsname) | string | Name of the rule collection group. |
 | [`priority`](#parameter-rulecollectiongroupspriority) | int | Priority of the rule collection group, lower is processed earlier. |
-
-**Optional parameters**
-
-| Parameter | Type | Description |
-| :-- | :-- | :-- |
-| [`ruleCollections`](#parameter-rulecollectiongroupsrulecollections) | array | Rule collections of the group, in the resource provider format. |
+| [`ruleCollections`](#parameter-rulecollectiongroupsrulecollections) | array | Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections. |
 
 ### Parameter: `ruleCollectionGroups.name`
 
@@ -1971,9 +1966,9 @@ Priority of the rule collection group, lower is processed earlier.
 
 ### Parameter: `ruleCollectionGroups.ruleCollections`
 
-Rule collections of the group, in the resource provider format.
+Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections.
 
-- Required: No
+- Required: Yes
 - Type: array
 
 ### Parameter: `servers`

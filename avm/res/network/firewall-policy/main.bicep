@@ -218,7 +218,7 @@ module firewallPolicy_ruleCollectionGroups 'rule-collection-group/main.bicep' = 
       firewallPolicyName: firewallPolicy.name
       name: ruleCollectionGroup.name
       priority: ruleCollectionGroup.priority
-      ruleCollections: ruleCollectionGroup.?ruleCollections
+      ruleCollections: ruleCollectionGroup.ruleCollections
       enableTelemetry: enableReferencedModulesTelemetry
     }
   }
@@ -280,8 +280,8 @@ type ruleCollectionGroupType = {
   @maxValue(65000)
   priority: int
 
-  @description('Optional. Rule collections of the group, in the resource provider format.')
-  ruleCollections: ruleCollectionType[]?
+  @description('Required. Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections.')
+  ruleCollections: ruleCollectionType[]
 }
 
 @export()
