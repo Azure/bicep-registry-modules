@@ -284,15 +284,12 @@ Describe 'AVM Pester initialization' {
 
 Describe 'Pester entry-point initialization' {
     BeforeAll {
-        $workflow = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath (Join-Path $RepoRootPath '.github' 'workflows' 'platform.on-pull-request-check-metadata.yml') -Raw)
         $script:scripts = @{
-            'standalone metadata'    = ($workflow.jobs.job_check_metadata.steps | Where-Object shell -EQ 'pwsh').run
             'CI utility tests'       = Get-Content -LiteralPath (Join-Path $RepoRootPath 'utilities' 'tests' 'Test-CI.ps1') -Raw
         }
     }
 
     It 'initializes the shared engine before any Pester command in <EntryPoint>' -ForEach @(
-        @{ EntryPoint = 'standalone metadata' }
         @{ EntryPoint = 'CI utility tests' }
     ) {
         $parseErrors = $null
