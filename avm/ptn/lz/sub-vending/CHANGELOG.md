@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/lz/sub-vending/CHANGELOG.md).
 
+## 0.8.1
+
+### Changes
+
+- Updated `avm/res/network/virtual-network` references from `0.7.2` to `0.11.0`. Subnet and peering child deployment names now include the virtual network name, preventing deployment name collisions when multiple virtual networks deploy into the same resource group and location at the same time.
+
+### Breaking Changes
+
+- None
+
 ## 0.8.0
 
 ### Changes
