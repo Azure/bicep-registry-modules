@@ -188,11 +188,13 @@ var storageNetworksArray = [
 var translatedNetworkIntents = [
   for intent in networkIntents: {
     ...intent
-    qosPolicyOverrides: (intent.?qosPolicyOverrides == null) ? null : {
-      bandwidthPercentage_SMB: intent.qosPolicyOverrides.?bandwidthPercentageSMB ?? ''
-      priorityValue8021Action_Cluster: intent.qosPolicyOverrides.?priorityValue8021ActionCluster ?? ''
-      priorityValue8021Action_SMB: intent.qosPolicyOverrides.?priorityValue8021ActionSMB ?? ''
-    }
+    qosPolicyOverrides: (intent.?qosPolicyOverrides == null)
+      ? null
+      : {
+          bandwidthPercentage_SMB: intent.qosPolicyOverrides.?bandwidthPercentageSMB ?? ''
+          priorityValue8021Action_Cluster: intent.qosPolicyOverrides.?priorityValue8021ActionCluster ?? ''
+          priorityValue8021Action_SMB: intent.qosPolicyOverrides.?priorityValue8021ActionSMB ?? ''
+        }
   }
 ]
 
@@ -209,7 +211,6 @@ var sbeCredentialList = [
 var witnessTypeVar = witnessType == 'No Witness' ? '' : 'Cloud'
 var clusterWitnessStorageAccountNameVar = witnessType == 'No Witness' ? '' : clusterWitnessStorageAccountName
 var azureServiceEndpointVar = witnessType == 'No Witness' ? '' : environment().suffixes.storage
-
 
 resource cluster 'Microsoft.AzureStackHCI/clusters@2026-10-01' existing = {
   name: clusterName
@@ -292,7 +293,11 @@ resource deploymentSettings 'Microsoft.AzureStackHCI/clusters/deploymentSettings
                 ipv4Address: !empty(physicalNodesSettings)
                   ? physicalNodesSettings[index].ipv4Address
                   : (filter(
-                      reference('${hciNode}/providers/microsoft.azurestackhci/edgeDevices/default', '2026-10-01', 'Full').properties.deviceConfiguration.nicDetails,
+                      reference(
+                        '${hciNode}/providers/microsoft.azurestackhci/edgeDevices/default',
+                        '2026-10-01',
+                        'Full'
+                      ).properties.deviceConfiguration.nicDetails,
                       nic => nic.?defaultGateway != null
                     ))[0].ip4Address
               }

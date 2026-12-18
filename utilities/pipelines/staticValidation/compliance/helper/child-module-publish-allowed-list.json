@@ -61,6 +61,7 @@
     "avm/res/automation/automation-account/source-control",
     "avm/res/automation/automation-account/variable",
     "avm/res/automation/automation-account/webhook",
+    "avm/res/azure-stack-hci/cluster/arc-setting/extension",
     "avm/res/azure-stack-hci/cluster/deployment-setting",
     "avm/res/cache/redis-enterprise/database",
     "avm/res/cache/redis-enterprise/database/access-policy-assignment",
