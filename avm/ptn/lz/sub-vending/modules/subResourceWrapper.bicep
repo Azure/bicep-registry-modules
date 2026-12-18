@@ -922,6 +922,7 @@ module createLzRouteTable 'br/public:avm/res/network/route-table:0.5.0' = [
       name: routeTable.name
       location: routeTable.location
       routes: routeTable.?routes ?? []
+      disableBgpRoutePropagation: routeTable.?disableBgpRoutePropagation ?? false
       enableTelemetry: enableTelemetry
     }
   }
@@ -2431,6 +2432,9 @@ type routeTableType = {
 
   @description('Optional. The routes for the route table resource.')
   routes: routeType[]?
+
+  @description('Optional. Whether to disable BGP route propagation. Defaults to false.')
+  disableBgpRoutePropagation: bool?
 }
 
 @description('The type for a route.')

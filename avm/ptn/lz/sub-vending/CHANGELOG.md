@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/lz/sub-vending/CHANGELOG.md).
 
+## 0.8.1
+
+### Changes
+
+- Added support for configuring `disableBgpRoutePropagation` on individual route tables, preserving the existing default of `false` when the property is omitted.
+
+### Breaking Changes
+
+- None
+
 ## 0.8.0
 
 ### Changes

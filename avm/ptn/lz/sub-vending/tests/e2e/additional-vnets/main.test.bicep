@@ -65,6 +65,16 @@ module testDeployment '../../../main.bicep' = {
           }
         ]
       }
+      {
+        name: 'rt-${resourceLocation}-hs-${namePrefix}-${serviceShort}-2'
+        location: resourceLocation
+        disableBgpRoutePropagation: true
+      }
+      {
+        name: 'rt-${resourceLocation}-hs-${namePrefix}-${serviceShort}-3'
+        location: resourceLocation
+        disableBgpRoutePropagation: false
+      }
     ]
     additionalVirtualNetworks: [
       {
