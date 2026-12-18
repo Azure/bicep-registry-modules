@@ -827,6 +827,7 @@ type webhookType = {
   tags: resourceInput<'Microsoft.ContainerRegistry/registries/webhooks@2025-03-01-preview'>.tags?
 
   @description('Optional. Custom headers that will be added to the webhook notifications.')
+  @secure()
   customHeaders: resourceInput<'Microsoft.ContainerRegistry/registries/webhooks@2025-03-01-preview'>.properties.customHeaders?
 
   @description('Optional. The scope of repositories where the event can be triggered. For example, \'foo:*\' means events for all tags under repository \'foo\'. \'foo:bar\' means events for \'foo:bar\' only. \'foo\' is equivalent to \'foo:latest\'. Empty means all events.')

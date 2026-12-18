@@ -36,6 +36,7 @@ param location string = resourceGroup().location
 param tags resourceInput<'Microsoft.ContainerRegistry/registries/webhooks@2025-11-01'>.tags?
 
 @description('Optional. Custom headers that will be added to the webhook notifications.')
+@secure()
 param customHeaders object?
 
 @description('Optional. The scope of repositories where the event can be triggered. For example, \'foo:*\' means events for all tags under repository \'foo\'. \'foo:bar\' means events for \'foo:bar\' only. \'foo\' is equivalent to \'foo:latest\'. Empty means all events.')

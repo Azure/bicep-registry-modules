@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "6897779106791837335"
+      "version": "0.49.2.45890",
+      "templateHash": "14188068650252034513"
     },
     "name": "Azure Container Registry (ACR) Webhooks",
     "description": "This module deploys an Azure Container Registry (ACR) Webhook."
@@ -78,7 +78,7 @@
       "nullable": true
     },
     "customHeaders": {
-      "type": "object",
+      "type": "secureObject",
       "nullable": true,
       "metadata": {
         "description": "Optional. Custom headers that will be added to the webhook notifications."

@@ -2,6 +2,34 @@ param(
     [string] $repoRootPath = (Get-Item -LiteralPath "$PSScriptRoot\..\..\..\..\..\..").FullName
 )
 
+Describe 'Registry webhook secure headers' {
+    BeforeAll {
+        $registryRoot = Join-Path $repoRootPath 'avm\res\container-registry\registry'
+        $templates = @{}
+        foreach ($module in @('main.bicep', 'webhook\main.bicep')) {
+            $outputPath = Join-Path $TestDrive ($module.Replace('\', '-') + '.json')
+            $diagnostics = @(bicep build (Join-Path $registryRoot $module) --outfile $outputPath 2>&1)
+            if ($LASTEXITCODE -ne 0) {
+                throw "Module compilation failed for [$module]: $($diagnostics -join [Environment]::NewLine)"
+            }
+            $templates[$module] = Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100
+        }
+    }
+
+    It 'protects custom headers in the parent webhook input without securing non-sensitive settings' {
+        $webhookType = $templates['main.bicep'].definitions.webhookType
+        $webhookType.properties.customHeaders.type | Should -BeExactly 'secureObject'
+        $webhookType.properties.customHeaders.nullable | Should -BeTrue
+        $webhookType.properties.status.type | Should -BeExactly 'string'
+    }
+
+    It 'protects custom headers in standalone child deployments while keeping them optional' {
+        $headers = $templates['webhook\main.bicep'].parameters.customHeaders
+        $headers.type | Should -BeExactly 'secureObject'
+        $headers.nullable | Should -BeTrue
+    }
+}
+
 Describe 'Registry replication region selection' {
     BeforeAll {
         $selectionScript = Join-Path $repoRootPath 'utilities\e2e-template-assets\scripts\Get-ReplicationRegion.ps1'
@@ -225,7 +253,7 @@ Describe 'Registry replication fixture wiring' {
         $fixtures = @{}
         foreach ($scenario in @('max', 'waf-aligned')) {
             $outputPath = Join-Path $TestDrive "$scenario.json"
-            $diagnostics = @(bicep build (Join-Path $registryRoot "tests\e2e\$scenario\main.test.bicep") --outfile $outputPath --no-restore 2>&1)
+            $diagnostics = @(bicep build (Join-Path $registryRoot "tests\e2e\$scenario\main.test.bicep") --outfile $outputPath 2>&1)
             if ($LASTEXITCODE -ne 0) {
                 throw "Fixture compilation failed for [$scenario]: $($diagnostics -join [Environment]::NewLine)"
             }
