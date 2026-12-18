@@ -30,28 +30,29 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Compute/galleries/applications` | 2024-03-03 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.compute_galleries_applications.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Compute/2024-03-03/galleries/applications)</li></ul> |
 | `Microsoft.Compute/galleries/images` | 2024-03-03 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.compute_galleries_images.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Compute/2024-03-03/galleries/images)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
-| `Microsoft.KeyVault/vaults/secrets` | 2024-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.keyvault_vaults_secrets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KeyVault/2024-11-01/vaults/secrets)</li></ul> |
+| `Microsoft.KeyVault/vaults/secrets` | 2026-02-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.keyvault_vaults_secrets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KeyVault/2026-02-01/vaults/secrets)</li></ul> |
 | `Microsoft.ManagedIdentity/userAssignedIdentities` | 2024-11-30 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.managedidentity_userassignedidentities.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ManagedIdentity/2024-11-30/userAssignedIdentities)</li></ul> |
 | `Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials` | 2024-11-30 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.managedidentity_userassignedidentities_federatedidentitycredentials.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ManagedIdentity/2024-11-30/userAssignedIdentities/federatedIdentityCredentials)</li></ul> |
-| `Microsoft.Network/privateEndpoints` | 2024-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-05-01/privateEndpoints)</li></ul> |
-| `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2024-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-05-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
-| `Microsoft.Network/virtualNetworks` | 2024-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-05-01/virtualNetworks)</li></ul> |
-| `Microsoft.Network/virtualNetworks/subnets` | 2024-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-05-01/virtualNetworks/subnets)</li></ul> |
-| `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-01-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
+| `Microsoft.Network/privateEndpoints` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints)</li></ul> |
+| `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
+| `Microsoft.Network/virtualNetworks` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks)</li></ul> |
+| `Microsoft.Network/virtualNetworks/subnets` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/subnets)</li></ul> |
+| `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
 | `Microsoft.Resources/deploymentScripts` | 2023-08-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.resources_deploymentscripts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Resources/2023-08-01/deploymentScripts)</li></ul> |
 | `Microsoft.Resources/resourceGroups` | 2025-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.resources_resourcegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Resources/2025-04-01/resourceGroups)</li></ul> |
-| `Microsoft.Storage/storageAccounts` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts)</li></ul> |
-| `Microsoft.Storage/storageAccounts/blobServices` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/blobServices)</li></ul> |
-| `Microsoft.Storage/storageAccounts/blobServices/containers` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices_containers.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/blobServices/containers)</li></ul> |
-| `Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices_containers_immutabilitypolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/blobServices/containers/immutabilityPolicies)</li></ul> |
-| `Microsoft.Storage/storageAccounts/fileServices` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_fileservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/fileServices)</li></ul> |
-| `Microsoft.Storage/storageAccounts/fileServices/shares` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_fileservices_shares.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/fileServices/shares)</li></ul> |
-| `Microsoft.Storage/storageAccounts/localUsers` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_localusers.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/localUsers)</li></ul> |
-| `Microsoft.Storage/storageAccounts/managementPolicies` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_managementpolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/managementPolicies)</li></ul> |
-| `Microsoft.Storage/storageAccounts/queueServices` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_queueservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/queueServices)</li></ul> |
-| `Microsoft.Storage/storageAccounts/queueServices/queues` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_queueservices_queues.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/queueServices/queues)</li></ul> |
-| `Microsoft.Storage/storageAccounts/tableServices` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_tableservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/tableServices)</li></ul> |
-| `Microsoft.Storage/storageAccounts/tableServices/tables` | 2024-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_tableservices_tables.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2024-01-01/storageAccounts/tableServices/tables)</li></ul> |
+| `Microsoft.Storage/storageAccounts` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts)</li></ul> |
+| `Microsoft.Storage/storageAccounts/blobServices` | 2025-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-01-01/storageAccounts/blobServices)</li></ul> |
+| `Microsoft.Storage/storageAccounts/blobServices/containers` | 2025-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices_containers.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-01-01/storageAccounts/blobServices/containers)</li></ul> |
+| `Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies` | 2025-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_blobservices_containers_immutabilitypolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-01-01/storageAccounts/blobServices/containers/immutabilityPolicies)</li></ul> |
+| `Microsoft.Storage/storageAccounts/fileServices` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_fileservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/fileServices)</li></ul> |
+| `Microsoft.Storage/storageAccounts/fileServices/shares` | 2025-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_fileservices_shares.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-01-01/storageAccounts/fileServices/shares)</li></ul> |
+| `Microsoft.Storage/storageAccounts/localUsers` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_localusers.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/localUsers)</li></ul> |
+| `Microsoft.Storage/storageAccounts/managementPolicies` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_managementpolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/managementPolicies)</li></ul> |
+| `Microsoft.Storage/storageAccounts/objectReplicationPolicies` | 2025-01-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_objectreplicationpolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-01-01/storageAccounts/objectReplicationPolicies)</li></ul> |
+| `Microsoft.Storage/storageAccounts/queueServices` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_queueservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/queueServices)</li></ul> |
+| `Microsoft.Storage/storageAccounts/queueServices/queues` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_queueservices_queues.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/queueServices/queues)</li></ul> |
+| `Microsoft.Storage/storageAccounts/tableServices` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_tableservices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/tableServices)</li></ul> |
+| `Microsoft.Storage/storageAccounts/tableServices/tables` | 2025-06-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.storage_storageaccounts_tableservices_tables.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Storage/2025-06-01/storageAccounts/tableServices/tables)</li></ul> |
 | `Microsoft.VirtualMachineImages/imageTemplates` | 2024-02-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.virtualmachineimages_imagetemplates.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.VirtualMachineImages/2024-02-01/imageTemplates)</li></ul> |
 
 ## Usage examples
@@ -63,11 +64,12 @@ The following section provides usage examples for the module, which were used to
 >**Note**: To reference the module, please use the following syntax `br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>`.
 
 - [Using small parameter set](#example-1-using-small-parameter-set)
-- [Deploying full solution for Linux](#example-2-deploying-full-solution-for-linux)
-- [Deploying full solution for Windows](#example-3-deploying-full-solution-for-windows)
-- [Deploying only the assets & image](#example-4-deploying-only-the-assets-image)
-- [Deploying only the base services](#example-5-deploying-only-the-base-services)
-- [Deploying only the image](#example-6-deploying-only-the-image)
+- [Deploying with existing resources](#example-2-deploying-with-existing-resources)
+- [Deploying full solution for Linux](#example-3-deploying-full-solution-for-linux)
+- [Deploying full solution for Windows](#example-4-deploying-full-solution-for-windows)
+- [Deploying only the assets & image](#example-5-deploying-only-the-assets-image)
+- [Deploying only the base services](#example-6-deploying-only-the-base-services)
+- [Deploying only the image](#example-7-deploying-only-the-image)
 
 ### Example 1: _Using small parameter set_
 
@@ -85,6 +87,15 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
+    imageTemplateImageSource: {
+      offer: 'ubuntu-24_04-lts'
+      publisher: 'canonical'
+      sku: 'server'
+      type: 'PlatformImage'
+      version: 'latest'
+    }
+    // Non-required parameters
+    assetsStorageAccountName: 'stapvmiaibmin'
     computeGalleryImageDefinitions: [
       {
         hyperVGeneration: 'V2'
@@ -99,15 +110,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       }
     ]
     computeGalleryName: 'galapvmiaibmin'
-    imageTemplateImageSource: {
-      offer: 'ubuntu-24_04-lts'
-      publisher: 'canonical'
-      sku: 'server'
-      type: 'PlatformImage'
-      version: 'latest'
-    }
-    // Non-required parameters
-    assetsStorageAccountName: 'stapvmiaibmin'
     deploymentsToPerform: '<deploymentsToPerform>'
     location: '<location>'
     resourceGroupName: '<resourceGroupName>'
@@ -131,6 +133,19 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
+    "imageTemplateImageSource": {
+      "value": {
+        "offer": "ubuntu-24_04-lts",
+        "publisher": "canonical",
+        "sku": "server",
+        "type": "PlatformImage",
+        "version": "latest"
+      }
+    },
+    // Non-required parameters
+    "assetsStorageAccountName": {
+      "value": "stapvmiaibmin"
+    },
     "computeGalleryImageDefinitions": {
       "value": [
         {
@@ -148,19 +163,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     },
     "computeGalleryName": {
       "value": "galapvmiaibmin"
-    },
-    "imageTemplateImageSource": {
-      "value": {
-        "offer": "ubuntu-24_04-lts",
-        "publisher": "canonical",
-        "sku": "server",
-        "type": "PlatformImage",
-        "version": "latest"
-      }
-    },
-    // Non-required parameters
-    "assetsStorageAccountName": {
-      "value": "stapvmiaibmin"
     },
     "deploymentsToPerform": {
       "value": "<deploymentsToPerform>"
@@ -187,6 +189,15 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
+param imageTemplateImageSource = {
+  offer: 'ubuntu-24_04-lts'
+  publisher: 'canonical'
+  sku: 'server'
+  type: 'PlatformImage'
+  version: 'latest'
+}
+// Non-required parameters
+param assetsStorageAccountName = 'stapvmiaibmin'
 param computeGalleryImageDefinitions = [
   {
     hyperVGeneration: 'V2'
@@ -201,15 +212,6 @@ param computeGalleryImageDefinitions = [
   }
 ]
 param computeGalleryName = 'galapvmiaibmin'
-param imageTemplateImageSource = {
-  offer: 'ubuntu-24_04-lts'
-  publisher: 'canonical'
-  sku: 'server'
-  type: 'PlatformImage'
-  version: 'latest'
-}
-// Non-required parameters
-param assetsStorageAccountName = 'stapvmiaibmin'
 param deploymentsToPerform = '<deploymentsToPerform>'
 param location = '<location>'
 param resourceGroupName = '<resourceGroupName>'
@@ -218,7 +220,229 @@ param resourceGroupName = '<resourceGroupName>'
 </details>
 <p>
 
-### Example 2: _Deploying full solution for Linux_
+### Example 2: _Deploying with existing resources_
+
+This instance reuses all base resources by resource ID with the All deployment mode, updating only the assets and building the image with an image template role assignment override.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/deployAll.existing]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>' = {
+  params: {
+    // Required parameters
+    computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
+    imageTemplateImageSource: {
+      offer: 'ubuntu-24_04-lts'
+      publisher: 'canonical'
+      sku: 'server'
+      type: 'PlatformImage'
+      version: 'latest'
+    }
+    // Non-required parameters
+    assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
+    deploymentScriptSubnetName: '<deploymentScriptSubnetName>'
+    deploymentsToPerform: 'All'
+    existingAssetsStorageAccountResourceId: '<existingAssetsStorageAccountResourceId>'
+    existingComputeGalleryResourceId: '<existingComputeGalleryResourceId>'
+    existingDeploymentScriptManagedIdentityResourceId: '<existingDeploymentScriptManagedIdentityResourceId>'
+    existingDeploymentScriptStorageAccountResourceId: '<existingDeploymentScriptStorageAccountResourceId>'
+    existingImageManagedIdentityResourceId: '<existingImageManagedIdentityResourceId>'
+    existingImageTemplateResourceGroupResourceId: '<existingImageTemplateResourceGroupResourceId>'
+    existingResourceGroupResourceId: '<existingResourceGroupResourceId>'
+    existingVirtualNetworkResourceId: '<existingVirtualNetworkResourceId>'
+    imageContainerInstanceSubnetName: '<imageContainerInstanceSubnetName>'
+    imageSubnetName: '<imageSubnetName>'
+    imageTemplateCustomizationSteps: [
+      {
+        name: 'Example script'
+        scriptUri: '<scriptUri>'
+        type: 'Shell'
+      }
+    ]
+    imageTemplateRoleAssignmentsOverride: [
+      {
+        description: 'Custom image template role assignment for the deployment script identity.'
+        principalId: '<principalId>'
+        principalType: 'ServicePrincipal'
+        roleDefinitionIdOrName: 'Contributor'
+      }
+    ]
+    location: '<location>'
+    storageAccountFilesToUpload: [
+      {
+        name: '<name>'
+        value: '<value>'
+      }
+    ]
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "computeGalleryImageDefinitionName": {
+      "value": "<computeGalleryImageDefinitionName>"
+    },
+    "imageTemplateImageSource": {
+      "value": {
+        "offer": "ubuntu-24_04-lts",
+        "publisher": "canonical",
+        "sku": "server",
+        "type": "PlatformImage",
+        "version": "latest"
+      }
+    },
+    // Non-required parameters
+    "assetsStorageAccountContainerName": {
+      "value": "<assetsStorageAccountContainerName>"
+    },
+    "deploymentScriptSubnetName": {
+      "value": "<deploymentScriptSubnetName>"
+    },
+    "deploymentsToPerform": {
+      "value": "All"
+    },
+    "existingAssetsStorageAccountResourceId": {
+      "value": "<existingAssetsStorageAccountResourceId>"
+    },
+    "existingComputeGalleryResourceId": {
+      "value": "<existingComputeGalleryResourceId>"
+    },
+    "existingDeploymentScriptManagedIdentityResourceId": {
+      "value": "<existingDeploymentScriptManagedIdentityResourceId>"
+    },
+    "existingDeploymentScriptStorageAccountResourceId": {
+      "value": "<existingDeploymentScriptStorageAccountResourceId>"
+    },
+    "existingImageManagedIdentityResourceId": {
+      "value": "<existingImageManagedIdentityResourceId>"
+    },
+    "existingImageTemplateResourceGroupResourceId": {
+      "value": "<existingImageTemplateResourceGroupResourceId>"
+    },
+    "existingResourceGroupResourceId": {
+      "value": "<existingResourceGroupResourceId>"
+    },
+    "existingVirtualNetworkResourceId": {
+      "value": "<existingVirtualNetworkResourceId>"
+    },
+    "imageContainerInstanceSubnetName": {
+      "value": "<imageContainerInstanceSubnetName>"
+    },
+    "imageSubnetName": {
+      "value": "<imageSubnetName>"
+    },
+    "imageTemplateCustomizationSteps": {
+      "value": [
+        {
+          "name": "Example script",
+          "scriptUri": "<scriptUri>",
+          "type": "Shell"
+        }
+      ]
+    },
+    "imageTemplateRoleAssignmentsOverride": {
+      "value": [
+        {
+          "description": "Custom image template role assignment for the deployment script identity.",
+          "principalId": "<principalId>",
+          "principalType": "ServicePrincipal",
+          "roleDefinitionIdOrName": "Contributor"
+        }
+      ]
+    },
+    "location": {
+      "value": "<location>"
+    },
+    "storageAccountFilesToUpload": {
+      "value": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
+
+// Required parameters
+param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
+param imageTemplateImageSource = {
+  offer: 'ubuntu-24_04-lts'
+  publisher: 'canonical'
+  sku: 'server'
+  type: 'PlatformImage'
+  version: 'latest'
+}
+// Non-required parameters
+param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
+param deploymentScriptSubnetName = '<deploymentScriptSubnetName>'
+param deploymentsToPerform = 'All'
+param existingAssetsStorageAccountResourceId = '<existingAssetsStorageAccountResourceId>'
+param existingComputeGalleryResourceId = '<existingComputeGalleryResourceId>'
+param existingDeploymentScriptManagedIdentityResourceId = '<existingDeploymentScriptManagedIdentityResourceId>'
+param existingDeploymentScriptStorageAccountResourceId = '<existingDeploymentScriptStorageAccountResourceId>'
+param existingImageManagedIdentityResourceId = '<existingImageManagedIdentityResourceId>'
+param existingImageTemplateResourceGroupResourceId = '<existingImageTemplateResourceGroupResourceId>'
+param existingResourceGroupResourceId = '<existingResourceGroupResourceId>'
+param existingVirtualNetworkResourceId = '<existingVirtualNetworkResourceId>'
+param imageContainerInstanceSubnetName = '<imageContainerInstanceSubnetName>'
+param imageSubnetName = '<imageSubnetName>'
+param imageTemplateCustomizationSteps = [
+  {
+    name: 'Example script'
+    scriptUri: '<scriptUri>'
+    type: 'Shell'
+  }
+]
+param imageTemplateRoleAssignmentsOverride = [
+  {
+    description: 'Custom image template role assignment for the deployment script identity.'
+    principalId: '<principalId>'
+    principalType: 'ServicePrincipal'
+    roleDefinitionIdOrName: 'Contributor'
+  }
+]
+param location = '<location>'
+param storageAccountFilesToUpload = [
+  {
+    name: '<name>'
+    value: '<value>'
+  }
+]
+```
+
+</details>
+<p>
+
+### Example 3: _Deploying full solution for Linux_
 
 This instance deploys the module with the conditions set up to deploy all resource and build a Linux image.
 
@@ -234,6 +458,16 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
+    imageTemplateImageSource: {
+      offer: '0001-com-ubuntu-server-jammy'
+      publisher: 'canonical'
+      sku: '22_04-lts-gen2'
+      type: 'PlatformImage'
+      version: 'latest'
+    }
+    // Non-required parameters
+    assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
+    assetsStorageAccountName: '<assetsStorageAccountName>'
     computeGalleryImageDefinitions: [
       {
         hyperVGeneration: 'V2'
@@ -248,16 +482,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       }
     ]
     computeGalleryName: 'galapvmiaibal'
-    imageTemplateImageSource: {
-      offer: '0001-com-ubuntu-server-jammy'
-      publisher: 'canonical'
-      sku: '22_04-lts-gen2'
-      type: 'PlatformImage'
-      version: 'latest'
-    }
-    // Non-required parameters
-    assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
-    assetsStorageAccountName: '<assetsStorageAccountName>'
     deploymentsToPerform: '<deploymentsToPerform>'
     imageTemplateCustomizationSteps: [
       {
@@ -311,6 +535,22 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
+    "imageTemplateImageSource": {
+      "value": {
+        "offer": "0001-com-ubuntu-server-jammy",
+        "publisher": "canonical",
+        "sku": "22_04-lts-gen2",
+        "type": "PlatformImage",
+        "version": "latest"
+      }
+    },
+    // Non-required parameters
+    "assetsStorageAccountContainerName": {
+      "value": "<assetsStorageAccountContainerName>"
+    },
+    "assetsStorageAccountName": {
+      "value": "<assetsStorageAccountName>"
+    },
     "computeGalleryImageDefinitions": {
       "value": [
         {
@@ -328,22 +568,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     },
     "computeGalleryName": {
       "value": "galapvmiaibal"
-    },
-    "imageTemplateImageSource": {
-      "value": {
-        "offer": "0001-com-ubuntu-server-jammy",
-        "publisher": "canonical",
-        "sku": "22_04-lts-gen2",
-        "type": "PlatformImage",
-        "version": "latest"
-      }
-    },
-    // Non-required parameters
-    "assetsStorageAccountContainerName": {
-      "value": "<assetsStorageAccountContainerName>"
-    },
-    "assetsStorageAccountName": {
-      "value": "<assetsStorageAccountName>"
     },
     "deploymentsToPerform": {
       "value": "<deploymentsToPerform>"
@@ -404,6 +628,16 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
+param imageTemplateImageSource = {
+  offer: '0001-com-ubuntu-server-jammy'
+  publisher: 'canonical'
+  sku: '22_04-lts-gen2'
+  type: 'PlatformImage'
+  version: 'latest'
+}
+// Non-required parameters
+param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
+param assetsStorageAccountName = '<assetsStorageAccountName>'
 param computeGalleryImageDefinitions = [
   {
     hyperVGeneration: 'V2'
@@ -418,16 +652,6 @@ param computeGalleryImageDefinitions = [
   }
 ]
 param computeGalleryName = 'galapvmiaibal'
-param imageTemplateImageSource = {
-  offer: '0001-com-ubuntu-server-jammy'
-  publisher: 'canonical'
-  sku: '22_04-lts-gen2'
-  type: 'PlatformImage'
-  version: 'latest'
-}
-// Non-required parameters
-param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
-param assetsStorageAccountName = '<assetsStorageAccountName>'
 param deploymentsToPerform = '<deploymentsToPerform>'
 param imageTemplateCustomizationSteps = [
   {
@@ -466,7 +690,7 @@ param storageAccountFilesToUpload = [
 </details>
 <p>
 
-### Example 3: _Deploying full solution for Windows_
+### Example 4: _Deploying full solution for Windows_
 
 This instance deploys the module with the conditions set up to deploy all resource and build a Windows image.
 
@@ -482,6 +706,16 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
+    imageTemplateImageSource: {
+      offer: 'Windows-11'
+      publisher: 'MicrosoftWindowsDesktop'
+      sku: 'win11-24h2-avd'
+      type: 'PlatformImage'
+      version: 'latest'
+    }
+    // Non-required parameters
+    assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
+    assetsStorageAccountName: '<assetsStorageAccountName>'
     computeGalleryImageDefinitions: [
       {
         hyperVGeneration: 'V2'
@@ -496,16 +730,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       }
     ]
     computeGalleryName: 'galapvmiaibaw'
-    imageTemplateImageSource: {
-      offer: 'Windows-11'
-      publisher: 'MicrosoftWindowsDesktop'
-      sku: 'win11-24h2-avd'
-      type: 'PlatformImage'
-      version: 'latest'
-    }
-    // Non-required parameters
-    assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
-    assetsStorageAccountName: '<assetsStorageAccountName>'
     deploymentsToPerform: '<deploymentsToPerform>'
     imageTemplateCustomizationSteps: [
       {
@@ -560,6 +784,22 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
+    "imageTemplateImageSource": {
+      "value": {
+        "offer": "Windows-11",
+        "publisher": "MicrosoftWindowsDesktop",
+        "sku": "win11-24h2-avd",
+        "type": "PlatformImage",
+        "version": "latest"
+      }
+    },
+    // Non-required parameters
+    "assetsStorageAccountContainerName": {
+      "value": "<assetsStorageAccountContainerName>"
+    },
+    "assetsStorageAccountName": {
+      "value": "<assetsStorageAccountName>"
+    },
     "computeGalleryImageDefinitions": {
       "value": [
         {
@@ -577,22 +817,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     },
     "computeGalleryName": {
       "value": "galapvmiaibaw"
-    },
-    "imageTemplateImageSource": {
-      "value": {
-        "offer": "Windows-11",
-        "publisher": "MicrosoftWindowsDesktop",
-        "sku": "win11-24h2-avd",
-        "type": "PlatformImage",
-        "version": "latest"
-      }
-    },
-    // Non-required parameters
-    "assetsStorageAccountContainerName": {
-      "value": "<assetsStorageAccountContainerName>"
-    },
-    "assetsStorageAccountName": {
-      "value": "<assetsStorageAccountName>"
     },
     "deploymentsToPerform": {
       "value": "<deploymentsToPerform>"
@@ -656,6 +880,16 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
+param imageTemplateImageSource = {
+  offer: 'Windows-11'
+  publisher: 'MicrosoftWindowsDesktop'
+  sku: 'win11-24h2-avd'
+  type: 'PlatformImage'
+  version: 'latest'
+}
+// Non-required parameters
+param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
+param assetsStorageAccountName = '<assetsStorageAccountName>'
 param computeGalleryImageDefinitions = [
   {
     hyperVGeneration: 'V2'
@@ -670,16 +904,6 @@ param computeGalleryImageDefinitions = [
   }
 ]
 param computeGalleryName = 'galapvmiaibaw'
-param imageTemplateImageSource = {
-  offer: 'Windows-11'
-  publisher: 'MicrosoftWindowsDesktop'
-  sku: 'win11-24h2-avd'
-  type: 'PlatformImage'
-  version: 'latest'
-}
-// Non-required parameters
-param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
-param assetsStorageAccountName = '<assetsStorageAccountName>'
 param deploymentsToPerform = '<deploymentsToPerform>'
 param imageTemplateCustomizationSteps = [
   {
@@ -719,7 +943,7 @@ param storageAccountFilesToUpload = [
 </details>
 <p>
 
-### Example 4: _Deploying only the assets & image_
+### Example 5: _Deploying only the assets & image_
 
 This instance deploys the module with the conditions set up to only update the assets on the assets storage account and build the image, assuming all dependencies are setup.
 
@@ -735,8 +959,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
-    computeGalleryImageDefinitions: '<computeGalleryImageDefinitions>'
-    computeGalleryName: '<computeGalleryName>'
     imageTemplateImageSource: {
       offer: 'ubuntu-24_04-lts'
       publisher: 'canonical'
@@ -747,6 +969,8 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     // Non-required parameters
     assetsStorageAccountContainerName: '<assetsStorageAccountContainerName>'
     assetsStorageAccountName: '<assetsStorageAccountName>'
+    computeGalleryImageDefinitions: '<computeGalleryImageDefinitions>'
+    computeGalleryName: '<computeGalleryName>'
     deploymentScriptManagedIdentityName: '<deploymentScriptManagedIdentityName>'
     deploymentScriptStorageAccountName: '<deploymentScriptStorageAccountName>'
     deploymentScriptSubnetName: '<deploymentScriptSubnetName>'
@@ -791,12 +1015,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
-    "computeGalleryImageDefinitions": {
-      "value": "<computeGalleryImageDefinitions>"
-    },
-    "computeGalleryName": {
-      "value": "<computeGalleryName>"
-    },
     "imageTemplateImageSource": {
       "value": {
         "offer": "ubuntu-24_04-lts",
@@ -812,6 +1030,12 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     },
     "assetsStorageAccountName": {
       "value": "<assetsStorageAccountName>"
+    },
+    "computeGalleryImageDefinitions": {
+      "value": "<computeGalleryImageDefinitions>"
+    },
+    "computeGalleryName": {
+      "value": "<computeGalleryName>"
     },
     "deploymentScriptManagedIdentityName": {
       "value": "<deploymentScriptManagedIdentityName>"
@@ -879,8 +1103,6 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
-param computeGalleryImageDefinitions = '<computeGalleryImageDefinitions>'
-param computeGalleryName = '<computeGalleryName>'
 param imageTemplateImageSource = {
   offer: 'ubuntu-24_04-lts'
   publisher: 'canonical'
@@ -891,6 +1113,8 @@ param imageTemplateImageSource = {
 // Non-required parameters
 param assetsStorageAccountContainerName = '<assetsStorageAccountContainerName>'
 param assetsStorageAccountName = '<assetsStorageAccountName>'
+param computeGalleryImageDefinitions = '<computeGalleryImageDefinitions>'
+param computeGalleryName = '<computeGalleryName>'
 param deploymentScriptManagedIdentityName = '<deploymentScriptManagedIdentityName>'
 param deploymentScriptStorageAccountName = '<deploymentScriptStorageAccountName>'
 param deploymentScriptSubnetName = '<deploymentScriptSubnetName>'
@@ -920,7 +1144,7 @@ param virtualNetworkName = '<virtualNetworkName>'
 </details>
 <p>
 
-### Example 5: _Deploying only the base services_
+### Example 6: _Deploying only the base services_
 
 This instance deploys the module with the conditions set up to only deploy the base resources, that is everything but the image.
 
@@ -936,6 +1160,15 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
+    imageTemplateImageSource: {
+      offer: 'ubuntu-24_04-lts'
+      publisher: 'canonical'
+      sku: 'server'
+      type: 'PlatformImage'
+      version: 'latest'
+    }
+    // Non-required parameters
+    assetsStorageAccountName: 'stapvmiaibob'
     computeGalleryImageDefinitions: [
       {
         hyperVGeneration: 'V2'
@@ -950,15 +1183,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       }
     ]
     computeGalleryName: 'galapvmiaibob'
-    imageTemplateImageSource: {
-      offer: 'ubuntu-24_04-lts'
-      publisher: 'canonical'
-      sku: 'server'
-      type: 'PlatformImage'
-      version: 'latest'
-    }
-    // Non-required parameters
-    assetsStorageAccountName: 'stapvmiaibob'
     deploymentsToPerform: 'Only base'
     imageManagedIdentityName: 'msi-it-apvmiaibob'
     location: '<location>'
@@ -983,6 +1207,19 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
+    "imageTemplateImageSource": {
+      "value": {
+        "offer": "ubuntu-24_04-lts",
+        "publisher": "canonical",
+        "sku": "server",
+        "type": "PlatformImage",
+        "version": "latest"
+      }
+    },
+    // Non-required parameters
+    "assetsStorageAccountName": {
+      "value": "stapvmiaibob"
+    },
     "computeGalleryImageDefinitions": {
       "value": [
         {
@@ -1000,19 +1237,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     },
     "computeGalleryName": {
       "value": "galapvmiaibob"
-    },
-    "imageTemplateImageSource": {
-      "value": {
-        "offer": "ubuntu-24_04-lts",
-        "publisher": "canonical",
-        "sku": "server",
-        "type": "PlatformImage",
-        "version": "latest"
-      }
-    },
-    // Non-required parameters
-    "assetsStorageAccountName": {
-      "value": "stapvmiaibob"
     },
     "deploymentsToPerform": {
       "value": "Only base"
@@ -1042,6 +1266,15 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
+param imageTemplateImageSource = {
+  offer: 'ubuntu-24_04-lts'
+  publisher: 'canonical'
+  sku: 'server'
+  type: 'PlatformImage'
+  version: 'latest'
+}
+// Non-required parameters
+param assetsStorageAccountName = 'stapvmiaibob'
 param computeGalleryImageDefinitions = [
   {
     hyperVGeneration: 'V2'
@@ -1056,15 +1289,6 @@ param computeGalleryImageDefinitions = [
   }
 ]
 param computeGalleryName = 'galapvmiaibob'
-param imageTemplateImageSource = {
-  offer: 'ubuntu-24_04-lts'
-  publisher: 'canonical'
-  sku: 'server'
-  type: 'PlatformImage'
-  version: 'latest'
-}
-// Non-required parameters
-param assetsStorageAccountName = 'stapvmiaibob'
 param deploymentsToPerform = 'Only base'
 param imageManagedIdentityName = 'msi-it-apvmiaibob'
 param location = '<location>'
@@ -1074,7 +1298,7 @@ param resourceGroupName = '<resourceGroupName>'
 </details>
 <p>
 
-### Example 6: _Deploying only the image_
+### Example 7: _Deploying only the image_
 
 This instance deploys the module with the conditions set up to only deploy and bake the image, assuming all dependencies are setup.
 
@@ -1090,8 +1314,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
   params: {
     // Required parameters
     computeGalleryImageDefinitionName: '<computeGalleryImageDefinitionName>'
-    computeGalleryImageDefinitions: '<computeGalleryImageDefinitions>'
-    computeGalleryName: '<computeGalleryName>'
     imageTemplateImageSource: {
       offer: 'ubuntu-24_04-lts'
       publisher: 'canonical'
@@ -1100,6 +1322,8 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       version: 'latest'
     }
     // Non-required parameters
+    computeGalleryImageDefinitions: '<computeGalleryImageDefinitions>'
+    computeGalleryName: '<computeGalleryName>'
     deploymentScriptManagedIdentityName: '<deploymentScriptManagedIdentityName>'
     deploymentScriptStorageAccountName: '<deploymentScriptStorageAccountName>'
     deploymentScriptSubnetName: '<deploymentScriptSubnetName>'
@@ -1138,12 +1362,6 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
     "computeGalleryImageDefinitionName": {
       "value": "<computeGalleryImageDefinitionName>"
     },
-    "computeGalleryImageDefinitions": {
-      "value": "<computeGalleryImageDefinitions>"
-    },
-    "computeGalleryName": {
-      "value": "<computeGalleryName>"
-    },
     "imageTemplateImageSource": {
       "value": {
         "offer": "ubuntu-24_04-lts",
@@ -1154,6 +1372,12 @@ module azureImageBuilder 'br/public:avm/ptn/virtual-machine-images/azure-image-b
       }
     },
     // Non-required parameters
+    "computeGalleryImageDefinitions": {
+      "value": "<computeGalleryImageDefinitions>"
+    },
+    "computeGalleryName": {
+      "value": "<computeGalleryName>"
+    },
     "deploymentScriptManagedIdentityName": {
       "value": "<deploymentScriptManagedIdentityName>"
     },
@@ -1212,8 +1436,6 @@ using 'br/public:avm/ptn/virtual-machine-images/azure-image-builder:<version>'
 
 // Required parameters
 param computeGalleryImageDefinitionName = '<computeGalleryImageDefinitionName>'
-param computeGalleryImageDefinitions = '<computeGalleryImageDefinitions>'
-param computeGalleryName = '<computeGalleryName>'
 param imageTemplateImageSource = {
   offer: 'ubuntu-24_04-lts'
   publisher: 'canonical'
@@ -1222,6 +1444,8 @@ param imageTemplateImageSource = {
   version: 'latest'
 }
 // Non-required parameters
+param computeGalleryImageDefinitions = '<computeGalleryImageDefinitions>'
+param computeGalleryName = '<computeGalleryName>'
 param deploymentScriptManagedIdentityName = '<deploymentScriptManagedIdentityName>'
 param deploymentScriptStorageAccountName = '<deploymentScriptStorageAccountName>'
 param deploymentScriptSubnetName = '<deploymentScriptSubnetName>'
@@ -1252,21 +1476,39 @@ param virtualNetworkName = '<virtualNetworkName>'
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`computeGalleryImageDefinitionName`](#parameter-computegalleryimagedefinitionname) | string | The name of Image Definition of the Azure Compute Gallery to host the new image version. |
-| [`computeGalleryImageDefinitions`](#parameter-computegalleryimagedefinitions) | array | The Image Definitions in the Azure Compute Gallery. |
-| [`computeGalleryName`](#parameter-computegalleryname) | string | The name of the Azure Compute Gallery. |
 | [`imageTemplateImageSource`](#parameter-imagetemplateimagesource) | object | The image source to use for the Image Template. |
+
+**Conditional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`computeGalleryImageDefinitions`](#parameter-computegalleryimagedefinitions) | array | The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided. |
+| [`computeGalleryName`](#parameter-computegalleryname) | string | The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided. |
 
 **Optional parameters**
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`assetsStorageAccountContainerName`](#parameter-assetsstorageaccountcontainername) | string | The name of container in the Storage Account. |
+| [`assetsStorageAccountContainerRoleAssignmentsOverride`](#parameter-assetsstorageaccountcontainerroleassignmentsoverride) | array | An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`assetsStorageAccountName`](#parameter-assetsstorageaccountname) | string | The name of the storage account. Only needed if you want to upload scripts to be used during image baking. |
+| [`assetsStorageAccountSkuName`](#parameter-assetsstorageaccountskuname) | string | The SKU of the assets storage account. Ignored when an existing assets storage account is provided. |
+| [`computeGalleryRoleAssignmentsOverride`](#parameter-computegalleryroleassignmentsoverride) | array | An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptManagedIdentityName`](#parameter-deploymentscriptmanagedidentityname) | string | The name of the Managed Identity used by deployment scripts. |
 | [`deploymentScriptStorageAccountName`](#parameter-deploymentscriptstorageaccountname) | string | The name of the storage account. |
+| [`deploymentScriptStorageAccountRoleAssignmentsOverride`](#parameter-deploymentscriptstorageaccountroleassignmentsoverride) | array | An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely. |
+| [`deploymentScriptStorageAccountSkuName`](#parameter-deploymentscriptstorageaccountskuname) | string | The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided. |
 | [`deploymentScriptSubnetName`](#parameter-deploymentscriptsubnetname) | string | The name of the Image Template Virtual Network Subnet to create. |
 | [`deploymentsToPerform`](#parameter-deploymentstoperform) | string | A parameter to control which deployments should be executed. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
+| [`existingAssetsStorageAccountResourceId`](#parameter-existingassetsstorageaccountresourceid) | string | The resource ID of an existing assets storage account. Takes precedence over assetsStorageAccountName. The container, networking, and role assignments must already be configured. |
+| [`existingComputeGalleryResourceId`](#parameter-existingcomputegalleryresourceid) | string | The resource ID of an existing Azure Compute Gallery. Takes precedence over computeGalleryName. Image definitions and role assignments must already be configured. |
+| [`existingDeploymentScriptManagedIdentityResourceId`](#parameter-existingdeploymentscriptmanagedidentityresourceid) | string | The resource ID of an existing managed identity for deployment scripts. Takes precedence over deploymentScriptManagedIdentityName. |
+| [`existingDeploymentScriptStorageAccountResourceId`](#parameter-existingdeploymentscriptstorageaccountresourceid) | string | The resource ID of an existing deployment script storage account. Takes precedence over deploymentScriptStorageAccountName. Networking, shared key access, and role assignments must already be configured. |
+| [`existingImageManagedIdentityResourceId`](#parameter-existingimagemanagedidentityresourceid) | string | The resource ID of an existing managed identity for Azure Image Builder. Takes precedence over imageManagedIdentityName. |
+| [`existingImageTemplateResourceGroupResourceId`](#parameter-existingimagetemplateresourcegroupresourceid) | string | The resource ID of an existing image build resource group. Takes precedence over imageTemplateResourceGroupName. The resource group and its role assignments are not modified. |
+| [`existingResourceGroupResourceId`](#parameter-existingresourcegroupresourceid) | string | The resource ID of an existing resource group to host the module resources. Takes precedence over resourceGroupName. The resource group is not modified. |
+| [`existingVirtualNetworkResourceId`](#parameter-existingvirtualnetworkresourceid) | string | The resource ID of an existing virtual network. Takes precedence over virtualNetworkName. Subnets, delegations, service endpoints, and role assignments must already be configured. |
 | [`imagecontainerInstanceSubnetAddressPrefix`](#parameter-imagecontainerinstancesubnetaddressprefix) | string | The address space of the Virtual Network Subnet used by the Azure Container Instances for isolated builds. Only relevant if `imageContainerInstanceSubnetName` is not empty. |
 | [`imageContainerInstanceSubnetName`](#parameter-imagecontainerinstancesubnetname) | string | The name of the Virtual Network Subnet to create and use for Azure Container Instances for isolated builds. For more information please refer to [docs](https://learn.microsoft.com/en-us/azure/virtual-machines/security-isolated-image-builds-image-builder#bring-your-own-build-vm-subnet-and-bring-your-own-aci-subnet). |
 | [`imageManagedIdentityName`](#parameter-imagemanagedidentityname) | string | The name of the Managed Identity used by the Azure Image Builder. |
@@ -1275,6 +1517,9 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`imageTemplateDeploymentScriptName`](#parameter-imagetemplatedeploymentscriptname) | string | The name of the Deployment Script to trigger the image template baking. |
 | [`imageTemplateName`](#parameter-imagetemplatename) | string | The name of the Image Template. |
 | [`imageTemplateResourceGroupName`](#parameter-imagetemplateresourcegroupname) | string | The name of the Resource Group to deploy the Image Template resources into. |
+| [`imageTemplateResourceGroupRoleAssignmentsOverride`](#parameter-imagetemplateresourcegrouproleassignmentsoverride) | array | An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
+| [`imageTemplateRoleAssignmentsOverride`](#parameter-imagetemplateroleassignmentsoverride) | array | An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely. |
+| [`imageTemplateVmSize`](#parameter-imagetemplatevmsize) | string | The VM size to use for the Image Template during its build process. |
 | [`location`](#parameter-location) | string | The location to deploy into. |
 | [`resourceGroupName`](#parameter-resourcegroupname) | string | The name of the Resource Group. |
 | [`storageAccountFilesToUpload`](#parameter-storageaccountfilestoupload) | array | The files to upload to the Assets Storage Account. Note, the file you're uploading should not contain emojis as they may cause problems when loaded into the environment of the uploading deployment script. |
@@ -1282,6 +1527,7 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`virtualNetworkAddressPrefix`](#parameter-virtualnetworkaddressprefix) | string | The address space of the Virtual Network. |
 | [`virtualNetworkDeploymentScriptSubnetAddressPrefix`](#parameter-virtualnetworkdeploymentscriptsubnetaddressprefix) | string | The address space of the Virtual Network Subnet used by the deployment script. |
 | [`virtualNetworkName`](#parameter-virtualnetworkname) | string | The name of the Virtual Network. |
+| [`virtualNetworkRoleAssignmentsOverride`](#parameter-virtualnetworkroleassignmentsoverride) | array | An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`virtualNetworkSubnetAddressPrefix`](#parameter-virtualnetworksubnetaddressprefix) | string | The address space of the Virtual Network Subnet. |
 | [`waitDeploymentScriptName`](#parameter-waitdeploymentscriptname) | string | The name of the Deployment Script to wait for for the image baking to conclude. |
 | [`waitForImageBuild`](#parameter-waitforimagebuild) | bool | A parameter to control if the deployment should wait for the image build to complete. |
@@ -1300,11 +1546,18 @@ The name of Image Definition of the Azure Compute Gallery to host the new image 
 - Required: Yes
 - Type: string
 
-### Parameter: `computeGalleryImageDefinitions`
+### Parameter: `imageTemplateImageSource`
 
-The Image Definitions in the Azure Compute Gallery.
+The image source to use for the Image Template.
 
 - Required: Yes
+- Type: object
+
+### Parameter: `computeGalleryImageDefinitions`
+
+The Image Definitions to create in the Azure Compute Gallery. Required when creating a gallery. Required if existingComputeGalleryResourceId is not provided.
+
+- Required: No
 - Type: array
 
 **Required parameters**
@@ -1636,17 +1889,10 @@ The minimum number of the resource.
 
 ### Parameter: `computeGalleryName`
 
-The name of the Azure Compute Gallery.
+The name of the Azure Compute Gallery. Required if existingComputeGalleryResourceId is not provided.
 
-- Required: Yes
+- Required: No
 - Type: string
-
-### Parameter: `imageTemplateImageSource`
-
-The image source to use for the Image Template.
-
-- Required: Yes
-- Type: object
 
 ### Parameter: `assetsStorageAccountContainerName`
 
@@ -1656,12 +1902,214 @@ The name of container in the Storage Account.
 - Type: string
 - Default: `'aibscripts'`
 
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride`
+
+An override for the role assignments applied to the assets storage account container. By default, the module assigns "Storage Blob Data Contributor" to the deployment script managed identity and "Storage Blob Data Reader" to the image managed identity. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-assetsstorageaccountcontainerroleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-assetsstorageaccountcontainerroleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-assetsstorageaccountcontainerroleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-assetsstorageaccountcontainerroleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-assetsstorageaccountcontainerroleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-assetsstorageaccountcontainerroleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-assetsstorageaccountcontainerroleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-assetsstorageaccountcontainerroleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `assetsStorageAccountContainerRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
+
 ### Parameter: `assetsStorageAccountName`
 
 The name of the storage account. Only needed if you want to upload scripts to be used during image baking.
 
 - Required: No
 - Type: string
+
+### Parameter: `assetsStorageAccountSkuName`
+
+The SKU of the assets storage account. Ignored when an existing assets storage account is provided.
+
+- Required: No
+- Type: string
+- Default: `'Standard_LRS'`
+
+### Parameter: `computeGalleryRoleAssignmentsOverride`
+
+An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-computegalleryroleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-computegalleryroleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-computegalleryroleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-computegalleryroleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-computegalleryroleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-computegalleryroleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-computegalleryroleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-computegalleryroleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `computeGalleryRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
 
 ### Parameter: `deploymentScriptManagedIdentityName`
 
@@ -1677,7 +2125,112 @@ The name of the storage account.
 
 - Required: No
 - Type: string
-- Default: `[format('{0}ds', parameters('assetsStorageAccountName'))]`
+- Default: `[format('{0}ds', last(split(coalesce(coalesce(parameters('existingAssetsStorageAccountResourceId'), parameters('assetsStorageAccountName')), ''), '/')))]`
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride`
+
+An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-deploymentscriptstorageaccountroleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-deploymentscriptstorageaccountroleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-deploymentscriptstorageaccountroleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-deploymentscriptstorageaccountroleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-deploymentscriptstorageaccountroleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-deploymentscriptstorageaccountroleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-deploymentscriptstorageaccountroleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-deploymentscriptstorageaccountroleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
+
+### Parameter: `deploymentScriptStorageAccountSkuName`
+
+The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided.
+
+- Required: No
+- Type: string
+- Default: `'Standard_LRS'`
 
 ### Parameter: `deploymentScriptSubnetName`
 
@@ -1711,6 +2264,62 @@ Enable/Disable usage telemetry for module.
 - Required: No
 - Type: bool
 - Default: `True`
+
+### Parameter: `existingAssetsStorageAccountResourceId`
+
+The resource ID of an existing assets storage account. Takes precedence over assetsStorageAccountName. The container, networking, and role assignments must already be configured.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingComputeGalleryResourceId`
+
+The resource ID of an existing Azure Compute Gallery. Takes precedence over computeGalleryName. Image definitions and role assignments must already be configured.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingDeploymentScriptManagedIdentityResourceId`
+
+The resource ID of an existing managed identity for deployment scripts. Takes precedence over deploymentScriptManagedIdentityName.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingDeploymentScriptStorageAccountResourceId`
+
+The resource ID of an existing deployment script storage account. Takes precedence over deploymentScriptStorageAccountName. Networking, shared key access, and role assignments must already be configured.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingImageManagedIdentityResourceId`
+
+The resource ID of an existing managed identity for Azure Image Builder. Takes precedence over imageManagedIdentityName.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingImageTemplateResourceGroupResourceId`
+
+The resource ID of an existing image build resource group. Takes precedence over imageTemplateResourceGroupName. The resource group and its role assignments are not modified.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingResourceGroupResourceId`
+
+The resource ID of an existing resource group to host the module resources. Takes precedence over resourceGroupName. The resource group is not modified.
+
+- Required: No
+- Type: string
+
+### Parameter: `existingVirtualNetworkResourceId`
+
+The resource ID of an existing virtual network. Takes precedence over virtualNetworkName. Subnets, delegations, service endpoints, and role assignments must already be configured.
+
+- Required: No
+- Type: string
 
 ### Parameter: `imagecontainerInstanceSubnetAddressPrefix`
 
@@ -1773,7 +2382,209 @@ The name of the Resource Group to deploy the Image Template resources into.
 
 - Required: No
 - Type: string
-- Default: `[format('{0}-image-build', parameters('resourceGroupName'))]`
+- Default: `[format('{0}-image-build', last(split(coalesce(parameters('existingResourceGroupResourceId'), parameters('resourceGroupName')), '/')))]`
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride`
+
+An override for the role assignments applied to the image template build resource group. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-imagetemplateresourcegrouproleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-imagetemplateresourcegrouproleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-imagetemplateresourcegrouproleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-imagetemplateresourcegrouproleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-imagetemplateresourcegrouproleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-imagetemplateresourcegrouproleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-imagetemplateresourcegrouproleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-imagetemplateresourcegrouproleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateResourceGroupRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
+
+### Parameter: `imageTemplateRoleAssignmentsOverride`
+
+An override for the role assignments applied to the image template resource. By default, the module assigns the "Contributor" role to the deployment script managed identity. Use this parameter if you need to apply custom role assignments. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-imagetemplateroleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-imagetemplateroleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-imagetemplateroleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-imagetemplateroleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-imagetemplateroleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-imagetemplateroleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-imagetemplateroleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-imagetemplateroleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `imageTemplateRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
+
+### Parameter: `imageTemplateVmSize`
+
+The VM size to use for the Image Template during its build process.
+
+- Required: No
+- Type: string
+- Default: `'Standard_D2s_v5'`
 
 ### Parameter: `location`
 
@@ -1864,6 +2675,103 @@ The name of the Virtual Network.
 - Type: string
 - Default: `'vnet-it'`
 
+### Parameter: `virtualNetworkRoleAssignmentsOverride`
+
+An override for the role assignments applied to the Virtual Network. By default, the module assigns the "Network Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`principalId`](#parameter-virtualnetworkroleassignmentsoverrideprincipalid) | string | The principal ID of the principal (user/group/identity) to assign the role to. |
+| [`roleDefinitionIdOrName`](#parameter-virtualnetworkroleassignmentsoverrideroledefinitionidorname) | string | The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`condition`](#parameter-virtualnetworkroleassignmentsoverridecondition) | string | The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container". |
+| [`conditionVersion`](#parameter-virtualnetworkroleassignmentsoverrideconditionversion) | string | Version of the condition. |
+| [`delegatedManagedIdentityResourceId`](#parameter-virtualnetworkroleassignmentsoverridedelegatedmanagedidentityresourceid) | string | The Resource Id of the delegated managed identity resource. |
+| [`description`](#parameter-virtualnetworkroleassignmentsoverridedescription) | string | The description of the role assignment. |
+| [`name`](#parameter-virtualnetworkroleassignmentsoverridename) | string | The name (as GUID) of the role assignment. If not provided, a GUID will be generated. |
+| [`principalType`](#parameter-virtualnetworkroleassignmentsoverrideprincipaltype) | string | The principal type of the assigned principal ID. |
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.principalId`
+
+The principal ID of the principal (user/group/identity) to assign the role to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.roleDefinitionIdOrName`
+
+The role to assign. You can provide either the display name of the role definition, the role definition GUID, or its fully qualified ID in the following format: '/providers/Microsoft.Authorization/roleDefinitions/c2f4ef07-c644-48eb-af81-4b1b4947fb11'.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.condition`
+
+The conditions on the role assignment. This limits the resources it can be assigned to. e.g.: @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:ContainerName] StringEqualsIgnoreCase "foo_storage_container".
+
+- Required: No
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.conditionVersion`
+
+Version of the condition.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    '2.0'
+  ]
+  ```
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.delegatedManagedIdentityResourceId`
+
+The Resource Id of the delegated managed identity resource.
+
+- Required: No
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.description`
+
+The description of the role assignment.
+
+- Required: No
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.name`
+
+The name (as GUID) of the role assignment. If not provided, a GUID will be generated.
+
+- Required: No
+- Type: string
+
+### Parameter: `virtualNetworkRoleAssignmentsOverride.principalType`
+
+The principal type of the assigned principal ID.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Device'
+    'ForeignGroup'
+    'Group'
+    'ServicePrincipal'
+    'User'
+  ]
+  ```
+
 ### Parameter: `virtualNetworkSubnetAddressPrefix`
 
 The address space of the Virtual Network Subnet.
@@ -1914,13 +2822,15 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/authorization/role-assignment/rg-scope:0.1.0` | Remote reference |
+| `br/public:avm/res/authorization/role-assignment/rg-scope:0.1.1` | Remote reference |
 | `br/public:avm/res/compute/gallery:0.9.3` | Remote reference |
-| `br/public:avm/res/managed-identity/user-assigned-identity:0.4.1` | Remote reference |
-| `br/public:avm/res/network/virtual-network:0.7.0` | Remote reference |
-| `br/public:avm/res/resources/deployment-script:0.5.1` | Remote reference |
-| `br/public:avm/res/storage/storage-account:0.25.1` | Remote reference |
-| `br/public:avm/res/virtual-machine-images/image-template:0.6.0` | Remote reference |
+| `br/public:avm/res/compute/gallery:0.9.5` | Remote reference |
+| `br/public:avm/res/managed-identity/user-assigned-identity:0.6.0` | Remote reference |
+| `br/public:avm/res/network/virtual-network:0.10.2` | Remote reference |
+| `br/public:avm/res/resources/deployment-script:0.5.2` | Remote reference |
+| `br/public:avm/res/storage/storage-account:0.33.3` | Remote reference |
+| `br/public:avm/res/virtual-machine-images/image-template:0.6.1` | Remote reference |
+| `br/public:avm/utl/types/avm-common-types:0.7.0` | Remote reference |
 
 ## Notes
 
@@ -1958,6 +2868,28 @@ The image creation uses several components:
 When triggering the deployment for the first time, make sure you either select `All` or `Only base` for the `deploymentsToPerform` parameter. In either case the template will deploy all resources and scripts you will subsequently need to create the images. For any subsequent run, you can go with any option you need.
 
 The steps the _Azure Image Builder_ performs on the image are defined by elements configured in the `customizationSteps` parameter of the image template parameter file. In our setup we [Usage Examples](#usage-examples) we use one or multiple custom scripts that are uploaded by the template to a storage account ahead of the image deployment.
+
+Supporting storage accounts created by this module default to `Standard_LRS`, allowing deployment in regions without geo-replication support. Use `assetsStorageAccountSkuName` and `deploymentScriptStorageAccountSkuName` to configure their SKUs independently, choosing SKUs supported in the deployment region. Reused storage accounts retain their existing redundancy configuration.
+
+### Reusing existing resources
+
+Each parent resource has an optional `existing<Resource>ResourceId` parameter: the primary and image build resource groups, deployment script and image managed identities, Azure Compute Gallery, virtual network, and assets and deployment script storage accounts. Provide the full resource ID to reuse a resource, including resources in another resource group or subscription where supported by Azure Image Builder and deployment scripts. The ID takes precedence over the corresponding name parameter. Omit the ID to retain the selected `deploymentsToPerform` behavior.
+
+Existing resources are caller-managed. The module does not redeploy them or configure their children, networking, or role assignments. Use the existing name parameters to select the gallery image definition, storage container, and subnets within reused parents. `computeGalleryName` and `computeGalleryImageDefinitions` do not need to be supplied when reusing a gallery.
+
+Resource selection is explicit, rather than automatically detecting whether resources exist. Typed `existing` declarations resolve the selected resources and their children without deploying them. A missing caller-managed dependency is not silently replaced or created.
+
+Before deploying, ensure the reused resources meet the same prerequisites as module-created resources:
+
+- The image managed identity has permission to build resources in the image build resource group, publish to the gallery, use the virtual network, and read the assets container.
+- The deployment script managed identity can upload to the assets container and access the deployment script storage account.
+- The gallery image definition and assets container already exist.
+- The virtual network contains the named image, optional container instance, and deployment script subnets, with the required delegations, private link policies, and storage service endpoints.
+- The deployment script storage account permits shared key access and allows the deployment script subnet through its firewall.
+
+Role assignment overrides apply only to resources created by this module. The image template is always module-managed, so its role assignments can still grant the deployment script identity access, including when that identity is reused.
+
+You can mix existing and newly created resources with `deploymentsToPerform: 'All'` or `'Only base'`. Providing all eight IDs with `'All'` deploys only the upload/build/wait deployment scripts and image template. As before, `'Only assets & image'` and `'Only image'` do not create base resources; they can now resolve those resources from either IDs or the existing name parameters.
 
 ### Mermaid Graphs
 

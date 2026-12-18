@@ -2,6 +2,21 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/virtual-machine-images/azure-image-builder/CHANGELOG.md).
 
+## 0.2.3
+
+### Changes
+
+- Added optional role assignment overrides for the image template, build resource group, Azure Compute Gallery, virtual network, assets storage account container, and deployment script storage account. Omitted overrides retain the default assignments. The parameters follow the pattern `<ImpactedResource>RoleAssignmentsOverride`.
+- Added optional resource IDs to reuse either resource group, either managed identity, the gallery, virtual network, and either storage account without modifying reused resources or their configuration.
+- Resolved resource IDs and child resources through typed `existing` declarations and symbolic references.
+- Removed resource group alias self-dependencies while preserving deployment ordering, and corrected image identity selection for partial deployment modes.
+- Added independent `assetsStorageAccountSkuName` and `deploymentScriptStorageAccountSkuName` parameters defaulting to `Standard_LRS` instead of the inherited `Standard_GRS`.
+- Added `imageTemplateVmSize` to configure the image build VM size, defaulting to `Standard_D2s_v5`.
+
+### Breaking Changes
+
+- None
+
 ## 0.2.2
 
 ### Changes
