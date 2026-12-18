@@ -29,7 +29,7 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $sub.State | Should -Be 'Enabled'
         }
 
-        It "Should have a Subscription that is a child of the Management Group with the ID of '$managementGroupId'" {
+        It "Should have a Subscription that is a child of the Management Group with the ID of '<managementGroupId>'" {
             $mgAssociation = Get-AzManagementGroupSubscription -SubscriptionId $subscriptionId -GroupId $managementGroupId -ErrorAction SilentlyContinue
             $mgAssociation.Id | Should -Be "/providers/Microsoft.Management/managementGroups/$managementGroupId/subscriptions/$subscriptionId"
         }
@@ -57,11 +57,11 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $natGw = Get-AzNatGateway -ResourceGroupName "rsg-$location-net-hs-$namePrefix-$serviceShort-2" -ErrorAction SilentlyContinue
         }
 
-        It "Should have a Virtual Network in the correct Resource Group (rsg-$location-net-hs-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network in the correct Resource Group (rsg-<location>-net-hs-<namePrefix>-<serviceShort>)' {
             $vnetHs.ResourceGroupName | Should -Be "rsg-$location-net-hs-$namePrefix-$serviceShort"
         }
 
-        It "Should have a Virtual Network with the correct name (vnet-$location-hs-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network with the correct name (vnet-<location>-hs-<namePrefix>-<serviceShort>)' {
             $vnetHs.Name | Should -Be "vnet-$location-hs-$namePrefix-$serviceShort"
             $additionalVnet1.Name | Should -Be "vnet-$location-hs-$namePrefix-$serviceShort-1"
             $additionalVnet2.Name | Should -Be "vnet-$location-hs-$namePrefix-$serviceShort-2"

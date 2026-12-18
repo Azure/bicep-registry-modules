@@ -29,7 +29,7 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $sub.State | Should -Be 'Enabled'
         }
 
-        It "Should have a Subscription that is a child of the Management Group with the ID of '$managementGroupId'" {
+        It "Should have a Subscription that is a child of the Management Group with the ID of '<managementGroupId>'" {
             $mgAssociation = Get-AzManagementGroupSubscription -SubscriptionId $subscriptionId -GroupId $managementGroupId -ErrorAction SilentlyContinue
             $mgAssociation.Id | Should -Be "/providers/Microsoft.Management/managementGroups/$managementGroupId/subscriptions/$subscriptionId"
         }
