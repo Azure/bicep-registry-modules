@@ -5,13 +5,45 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "529678919955865443"
+      "version": "0.50.24.23643",
+      "templateHash": "9552637592503340887"
     },
     "name": "Firewall Policies",
     "description": "This module deploys a Firewall Policy."
   },
   "definitions": {
+    "ruleCollectionGroupType": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. Name of the rule collection group."
+          }
+        },
+        "priority": {
+          "type": "int",
+          "minValue": 100,
+          "maxValue": 65000,
+          "metadata": {
+            "description": "Required. Priority of the rule collection group, lower is processed earlier."
+          }
+        },
+        "ruleCollections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleCollectionType"
+          },
+          "metadata": {
+            "description": "Required. Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "A rule collection group. Import it to type a variable that you pass to `ruleCollectionGroups`."
+      }
+    },
     "explicitProxyType": {
       "type": "object",
       "properties": {
@@ -400,6 +432,18 @@
           "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.5.1"
         }
       }
+    },
+    "ruleCollectionType": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-10-01#properties/properties/properties/ruleCollections/items"
+        },
+        "description": "A rule collection of a Firewall Policy Rule Collection Group, in the resource provider format. Import it to type a variable that you pass to `ruleCollections`.",
+        "__bicep_imported_from!": {
+          "sourceTemplate": "rule-collection-group/main.bicep"
+        }
+      }
     }
   },
   "parameters": {
@@ -571,9 +615,12 @@
     },
     "ruleCollectionGroups": {
       "type": "array",
+      "items": {
+        "$ref": "#/definitions/ruleCollectionGroupType"
+      },
       "nullable": true,
       "metadata": {
-        "description": "Optional. Rule collection groups."
+        "description": "Optional. Rule collection groups, with their rule collections in the resource provider format."
       }
     },
     "lock": {
@@ -739,11 +786,23 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "12050404253844057860"
+              "version": "0.50.24.23643",
+              "templateHash": "14177303187537355169"
             },
             "name": "Firewall Policy Rule Collection Groups",
             "description": "This module deploys a Firewall Policy Rule Collection Group."
+          },
+          "definitions": {
+            "ruleCollectionType": {
+              "type": "object",
+              "metadata": {
+                "__bicep_resource_derived_type!": {
+                  "source": "Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-10-01#properties/properties/properties/ruleCollections/items"
+                },
+                "__bicep_export!": true,
+                "description": "A rule collection of a Firewall Policy Rule Collection Group, in the resource provider format. Import it to type a variable that you pass to `ruleCollections`."
+              }
+            }
           },
           "parameters": {
             "firewallPolicyName": {
@@ -766,6 +825,9 @@
             },
             "ruleCollections": {
               "type": "array",
+              "items": {
+                "$ref": "#/definitions/ruleCollectionType"
+              },
               "nullable": true,
               "metadata": {
                 "description": "Optional. Group of Firewall Policy rule collections."

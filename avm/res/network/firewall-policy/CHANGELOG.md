@@ -2,6 +2,18 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/firewall-policy/CHANGELOG.md).
 
+## 0.5.0
+
+### Changes
+
+- `ruleCollectionGroups` is typed with the exported `ruleCollectionGroupType`. Its rule collections use `ruleCollectionType`, derived from the resource provider schema, so editors validate and autocomplete the rule collections and rules. Resolves #7715.
+- `ruleCollections` is required on each rule collection group, so a group is never emptied by accident. Pass `[]` for a group without rule collections.
+- Added tests for rule collection groups with NAT, network and application rules, and for deploying the rule collection groups separately to an existing policy.
+
+### Breaking Changes
+
+- `ruleCollections` of a rule collection group in `ruleCollectionGroups` no longer accepts `null`. In 0.4.0, `ruleCollections: null` deployed an empty group; pass `ruleCollections: []` instead. Omitting `ruleCollections` already failed in 0.4.0 and still does. The rule collections keep the resource provider format, and the standalone `rule-collection-group` child module still accepts `null`.
+
 ## 0.4.0
 
 ### Changes

@@ -11,7 +11,7 @@ param name string
 param priority int
 
 @description('Optional. Group of Firewall Policy rule collections.')
-param ruleCollections array?
+param ruleCollections ruleCollectionType[]?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -58,3 +58,11 @@ output resourceId string = ruleCollectionGroup.id
 
 @description('The resource group of the deployed rule collection group.')
 output resourceGroupName string = resourceGroup().name
+
+// =============== //
+//   Definitions   //
+// =============== //
+
+@export()
+@description('A rule collection of a Firewall Policy Rule Collection Group, in the resource provider format. Import it to type a variable that you pass to `ruleCollections`.')
+type ruleCollectionType = resourceInput<'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-10-01'>.properties.ruleCollections[*]
