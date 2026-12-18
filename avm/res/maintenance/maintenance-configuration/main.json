@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "13186583793599473480"
+      "version": "0.49.2.45890",
+      "templateHash": "8857304603570089899"
     },
     "name": "Maintenance Configurations",
     "description": "This module deploys a Maintenance Configuration."
@@ -226,7 +226,7 @@
         "__bicep_resource_derived_type!": {
           "source": "Microsoft.Maintenance/maintenanceConfigurations@2023-04-01#properties/properties/properties/installPatches"
         },
-        "description": "Optional. Configuration settings for VM guest patching with Azure Update Manager."
+        "description": "Optional. Configuration settings for VM guest patching with Azure Update Manager. Only applied if `maintenanceScope` is `InGuestPatch` and `extensionProperties.InGuestPatchMode` is not `Platform`."
       },
       "defaultValue": {}
     }
@@ -283,7 +283,7 @@
         "maintenanceWindow": "[parameters('maintenanceWindow')]",
         "namespace": "[parameters('namespace')]",
         "visibility": "[parameters('visibility')]",
-        "installPatches": "[if(equals(parameters('maintenanceScope'), 'InGuestPatch'), parameters('installPatches'), null())]"
+        "installPatches": "[if(and(equals(parameters('maintenanceScope'), 'InGuestPatch'), not(equals(toLower(coalesce(tryGet(parameters('extensionProperties'), 'InGuestPatchMode'), '')), toLower('Platform')))), parameters('installPatches'), null())]"
       }
     },
     "maintenanceConfiguration_lock": {
