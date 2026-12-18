@@ -3,6 +3,7 @@ param ([string] $RepoRootPath = (Get-Item -LiteralPath $PSScriptRoot).Parent.Par
 Describe 'Shared Azure Local Kubernetes node-image readiness' {
     BeforeAll {
         $scriptPath = Join-Path $RepoRootPath 'utilities' 'e2e-template-assets' 'module-specific' 'azure-stack-hci' 'Initialize-KubernetesVersionReadiness.ps1'
+        . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'HciTestEnvironment.ps1')
         function Get-AzAccessToken { param ([switch] $AsSecureString) }
         function New-Catalog([object] $Ready = $true, [string] $State = 'Succeeded') {
             @{
@@ -34,6 +35,78 @@ Describe 'Shared Azure Local Kubernetes node-image readiness' {
             if ($script:responses.Count -eq 0) { throw 'Unexpected readiness request.' }
             $script:responses.Dequeue()
         }
+    }
+
+    It 'Inspects a terminal <state> snapshot without refreshing or returning normal readiness outputs' -ForEach @(
+        @{ state = 'Succeeded' }
+        @{ state = 'Failed' }
+    ) {
+        $script:responses.Enqueue((New-Response (New-Catalog -State $state)))
+        . $scriptPath -CustomLocationResourceId $customLocationId -InspectOnly
+        $DeploymentScriptOutputs.catalogState | Should -Be $state
+        $DeploymentScriptOutputs.reportedVersion | Should -Be '1.32.6'
+        $DeploymentScriptOutputs.reportedReady | Should -BeTrue
+        $DeploymentScriptOutputs.ContainsKey('kubernetesVersion') | Should -BeFalse
+        $script:requests.Count | Should -Be 1
+        $script:requests[0] | Should -BeLike 'GET *'
+    }
+
+    It 'Rejects nonterminal or unknown snapshot <state> without a PUT' -ForEach @(
+        @{ state = 'Pending' }
+        @{ state = 'Updating' }
+        @{ state = 'Unknown' }
+    ) {
+        $script:responses.Enqueue((New-Response (New-Catalog -State $state)))
+        { . $scriptPath -CustomLocationResourceId $customLocationId -InspectOnly } | Should -Throw '*requires a terminal*'
+        $script:requests.Count | Should -Be 1
+    }
+
+    It 'Reports false readiness without manufacturing success in inspection mode' {
+        $script:responses.Enqueue((New-Response (New-Catalog -State Failed -Ready $false)))
+        . $scriptPath -CustomLocationResourceId $customLocationId -InspectOnly
+        $DeploymentScriptOutputs.reportedReady | Should -BeFalse
+        $DeploymentScriptOutputs.ContainsKey('kubernetesVersion') | Should -BeFalse
+        $script:requests.Count | Should -Be 1
+    }
+
+    It 'Reuses a Failed snapshot only under the explicit policy without any writes' {
+        $script:responses.Enqueue((New-Response (New-Catalog -State Failed)))
+        $result = & {
+            Set-StrictMode -Version 3.0
+            Get-HciKubernetesVersionReadiness -Context @{ AssetRoot = Split-Path $scriptPath } `
+                -CustomLocationResourceId $customLocationId -CatalogMode UseExistingReadyVersion -KubernetesVersion '1.32.5'
+        }
+        $result.Version | Should -Be '1.32.5'
+        $result.CatalogState | Should -Be 'Failed'
+        $script:requests.Count | Should -Be 1
+        $script:requests[0] | Should -BeLike 'GET *'
+
+        $script:responses.Enqueue((New-Response (New-Catalog -State Failed)))
+        { Get-HciKubernetesVersionReadiness -Context @{ AssetRoot = Split-Path $scriptPath } `
+                -CustomLocationResourceId $customLocationId } | Should -Throw '*explicitly selected*'
+        @($script:requests | Where-Object { $_ -notlike 'GET *' }).Count | Should -Be 0
+    }
+
+    It 'Rejects <case> for an explicitly reused pinned version' -ForEach @(
+        @{ case = 'unready Linux image' }
+        @{ case = 'wrong OS SKU' }
+        @{ case = 'preview version' }
+        @{ case = 'unsupported version' }
+    ) {
+        $catalog = New-Catalog -State Failed
+        $version = '1.32.6'
+        switch ($case) {
+            'unready Linux image' { $catalog.properties.values[0].patchVersions[$version].readiness[0].ready = $false }
+            'wrong OS SKU' { $catalog.properties.values[0].patchVersions[$version].readiness[0].osSku = 'Ubuntu' }
+            'preview version' { $catalog.properties.values[0].isPreview = $true }
+            'unsupported version' { $version = '1.29.4' }
+        }
+        $script:responses.Enqueue((New-Response $catalog))
+        { Get-HciKubernetesVersionReadiness -Context @{ AssetRoot = Split-Path $scriptPath } `
+                -CustomLocationResourceId $customLocationId -CatalogMode UseExistingReadyVersion -KubernetesVersion $version } |
+            Should -Throw
+        $script:requests.Count | Should -Be 1
+        $script:requests[0] | Should -BeLike 'GET *'
     }
 
     It 'Refreshes cached readiness non-destructively and returns the highest stable Linux/CBLMariner version' {

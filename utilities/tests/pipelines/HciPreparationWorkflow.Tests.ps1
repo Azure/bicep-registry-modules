@@ -41,7 +41,9 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         foreach ($name in @(
                 'job_bootstrap', 'job_begin', 'job_image_wait_1', 'job_image_wait_2', 'job_image_wait_3',
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
-                'job_foundation_wait_3', 'job_ready', 'job_status', 'job_recover_lease', 'job_teardown'
+                'job_foundation_wait_3', 'job_ready', 'job_catalog_refresh', 'job_status',
+                'job_node_diagnostic', 'job_catalog_receipt', 'job_recover_lease', 'job_teardown',
+                'job_complete_preparation'
             )) {
             $manual.jobs[$name].concurrency.group | Should -Be '${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}'
             $manual.jobs[$name].concurrency.queue | Should -Be 'max'
@@ -53,12 +55,28 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @(
-            'status', 'diagnose', 'prepare', 'teardown', 'recreate', 'recover-lease'
+            'status', 'diagnose', 'diagnose-node', 'diagnose-catalog', 'prepare', 'complete-preparation', 'teardown', 'recreate',
+            'refresh-catalog', 'recover-catalog-receipt', 'recover-lease'
         )
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('catalogMode', 'operation', 'receiptETag', 'resumeRunId')
         $invoke = $prepareSteps | Where-Object name -EQ 'Advance the recorded lifecycle operation'
         $invoke.env.HCI_RECREATE | Should -Be '${{ inputs.operation == ''recreate'' && (env.HCI_STAGE == ''Bootstrap'' || env.HCI_STAGE == ''Begin'') }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-Maintenance:$true'))
+    }
+
+    It 'Resumes readiness only with the original identity and unchanged lease generation' {
+        $job = $manual.jobs.job_complete_preparation
+        $job.if | Should -Be '${{ inputs.operation == ''complete-preparation'' }}'
+        $job.env.HCI_RESUME_RUN_ID | Should -Be '${{ inputs.resumeRunId }}'
+        $job.env.HCI_STAGE | Should -Be 'Ready'
+        $job.needs | Should -Be 'job_select_subscription'
+        ($job.steps | Where-Object id -EQ subscription).run |
+            Should -Match "HCI_OPERATION -ceq 'complete-preparation'.*-and -not.*HCI_RESUME_RUN_ID"
+        ($job.steps | Where-Object name -EQ 'Acquire the shared environment lease').with.refreshGeneration |
+            Should -Match "HCI_STAGE != 'Ready'"
+        $invoke = $job.steps | Where-Object id -EQ lifecycle
+        $invoke.with.inlineScript | Should -Match '-CatalogMode.*-ResumePreparation'
+        $manual.on.workflow_dispatch.inputs.catalogMode.default | Should -Be 'Refresh'
     }
 
     It 'Pins public provider registration and lease actions to the same Tools revision' {
@@ -128,6 +146,21 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_foundation_start.env.HCI_STAGE | Should -Be 'FoundationStart'
         $manual.jobs.job_ready.needs | Should -Contain 'job_foundation_wait_3'
         $manual.jobs.job_ready.env.HCI_STAGE | Should -Be 'Ready'
+        $manual.jobs.job_catalog_refresh.needs | Should -Be 'job_select_subscription'
+        $manual.jobs.job_catalog_refresh.if | Should -Be '${{ inputs.operation == ''refresh-catalog'' }}'
+        $manual.jobs.job_catalog_refresh.env.HCI_STAGE | Should -Be 'RefreshCatalog'
+        $manual.jobs.job_catalog_refresh.env.HCI_RESUME_RUN_ID | Should -Be '${{ inputs.resumeRunId }}'
+        $manual.jobs.job_catalog_receipt.if | Should -Be '${{ inputs.operation == ''diagnose-catalog'' || inputs.operation == ''recover-catalog-receipt'' }}'
+        $manual.jobs.job_catalog_receipt.env.HCI_STAGE | Should -Be '${{ inputs.operation == ''diagnose-catalog'' && ''DiagnoseCatalog'' || ''RecoverCatalogReceipt'' }}'
+        $manual.jobs.job_catalog_receipt.env.HCI_RESUME_RUN_ID | Should -Be '${{ inputs.resumeRunId }}'
+        $manual.jobs.job_catalog_receipt.'timeout-minutes' | Should -Be 30
+        ($manual.jobs.job_catalog_refresh.steps | ConvertTo-Json -Depth 20 -Compress) |
+            Should -Be ($prepareSteps | ConvertTo-Json -Depth 20 -Compress)
+        $manual.jobs.job_node_diagnostic.if | Should -Be '${{ inputs.operation == ''diagnose-node'' }}'
+        $manual.jobs.job_node_diagnostic.env.HCI_STAGE | Should -Be 'DiagnoseNode'
+        $manual.jobs.job_node_diagnostic.'timeout-minutes' | Should -Be 30
+        ($manual.jobs.job_node_diagnostic.steps | ConvertTo-Json -Depth 20 -Compress) |
+            Should -Be ($prepareSteps | ConvertTo-Json -Depth 20 -Compress)
         foreach ($index in 1..3) {
             $manual.jobs["job_image_wait_$index"].env.HCI_STAGE | Should -Be 'ImageObserve'
             $manual.jobs["job_foundation_wait_$index"].env.HCI_STAGE | Should -Be 'FoundationObserve'
@@ -144,7 +177,10 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $manual.jobs.job_status.'timeout-minutes' | Should -Be 30
         $manual.jobs.job_teardown.env.HCI_STAGE | Should -Be 'Teardown'
         $manual.jobs.job_teardown.'timeout-minutes' | Should -Be 180
-        foreach ($name in $preparationJobs + @('job_bootstrap', 'job_status', 'job_recover_lease', 'job_teardown')) {
+        foreach ($name in $preparationJobs + @(
+                'job_bootstrap', 'job_catalog_refresh', 'job_status', 'job_node_diagnostic',
+                'job_catalog_receipt', 'job_recover_lease', 'job_teardown'
+            )) {
             $manual.jobs[$name].outputs.environmentGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
             $manual.jobs[$name].outputs.environmentState | Should -Be '${{ steps.lifecycle.outputs.environmentState }}'
         }
@@ -158,10 +194,15 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('Invoke-HciPreparationStep -Stage $env:HCI_STAGE'))
         $invoke.with.inlineScript | Should -Match ([regex]::Escape("-ModulePath 'avm/res/azure-stack-hci/logical-network'"))
         $invoke.with.inlineScript | Should -Match 'git rev-parse HEAD'
-        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ github.repository }}|${{ github.run_id }}'
+        $selector.run | Should -Match 'Catalog refresh, diagnostics, and receipt recovery require the numeric original lifecycle run ID'
+        $selector.run | Should -Match 'runIdentity=\$runIdentity'
+        $invoke.env.HCI_RUN_IDENTITY | Should -Be '${{ steps.subscription.outputs.runIdentity }}'
         $invoke.env.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT | Should -Be '${{ vars.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT || secrets.HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT }}'
         $invoke.env.CI_KEY_VAULT_NAME | Should -Be '${{ vars.CI_KEY_VAULT_NAME }}'
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-ReceiptStorageAccountName $env:HCI_IMAGE_RECEIPT_STORAGE_ACCOUNT'))
+        $invoke.env.HCI_CATALOG_RECEIPT_ETAG | Should -Be '${{ inputs.receiptETag }}'
+        $invoke.with.inlineScript | Should -Match ([regex]::Escape('-ExpectedCatalogReceiptETag $env:HCI_CATALOG_RECEIPT_ETAG'))
+        $invoke.with.inlineScript | Should -Match ([regex]::Escape('-RecoveryRunIdentity "$env:GITHUB_REPOSITORY|$env:GITHUB_RUN_ID|$env:GITHUB_RUN_ATTEMPT"'))
         $invoke.with.inlineScript | Should -Match ([regex]::Escape('-KeyVaultName $env:CI_KEY_VAULT_NAME'))
         $invoke.id | Should -Be 'lifecycle'
         $invoke.with.inlineScript | Should -Match '-ClientId \$env:VALIDATE_CLIENT_ID'
@@ -197,21 +238,33 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Bootstrap'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Not -Match "HCI_STAGE != 'Status'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'Diagnose'"
+        ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'DiagnoseNode'"
+        ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'DiagnoseCatalog'"
         ($lifecycleLeaseSteps | Where-Object id -EQ hci-lease-status).if | Should -Match "HCI_STAGE != 'RecoverLease'"
         $postBootstrap = $lifecycleLeaseSteps | Where-Object { $_.if -Match "HCI_STAGE == 'Bootstrap'" }
         $postBootstrap.with.mode | Should -Be 'lifecycle'
         $postBootstrap.with.expectedGeneration | Should -Be '${{ steps.lifecycle.outputs.environmentGeneration }}'
         $postBootstrap.with.refreshGeneration | Should -Be 'true'
         $lifecycleRefresh = $lifecycleLeaseSteps | Where-Object { $_.with.refreshGeneration -ceq 'true' }
-        $lifecycleRefresh.Count | Should -Be 3
+        $lifecycleRefresh.Count | Should -Be 2
         $lifecycleRefresh | ForEach-Object {
             $_.with.ownerHash | Should -Be '${{ steps.subscription.outputs.ownerHash }}'
             $_.with.mode | Should -Be 'lifecycle'
         }
         @($lifecycleRefresh | Where-Object { $_.if -Match "HCI_STAGE == 'Begin'" }).Count | Should -Be 1
+        $acquire = @($lifecycleLeaseSteps | Where-Object {
+                $_.with.operation -ceq 'acquire' -and $_.id -ne 'hci-lease-bootstrap'
+            })
+        $acquire.Count | Should -Be 2
+        $acquire.with.refreshGeneration | Should -Be @(
+            '${{ env.HCI_STAGE != ''RefreshCatalog'' && env.HCI_STAGE != ''RecoverCatalogReceipt'' && env.HCI_STAGE != ''Ready'' }}',
+            'true'
+        )
+        ($acquire | Where-Object name -EQ 'Acquire the shared environment lease').if | Should -Match "HCI_STAGE != 'DiagnoseCatalog'"
         $lifecycleRelease = $lifecycleLeaseSteps | Where-Object { $_.with.operation -ceq 'release' }
         $lifecycleRelease.with.cleanupConfirmed | Should -Be 'true'
         $lifecycleRelease.with.mode | Should -Be 'lifecycle'
+        $lifecycleRelease.if | Should -Not -Match 'RefreshCatalog'
 
         $history = Get-Content (Join-Path $workflowRoot 'platform.deployment.history.cleanup.yml') -Raw | ConvertFrom-Yaml
         $historySteps = @($history.jobs.job_cleanup_reserved_deployments.steps)
@@ -241,7 +294,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
 
     It 'Keeps private receipt storage out of HCI consumers' {
         $consumerScript | Should -Not -Match 'HciImageReceipt|ReceiptStorageAccountName'
-        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('operation')
+        @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('catalogMode', 'operation', 'receiptETag', 'resumeRunId')
         ($manual | ConvertTo-Json -Depth 30) | Should -Not -Match 'upload-artifact|storageAccountKey|storageSasToken'
     }
 
@@ -296,7 +349,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $environment.location | Should -BeExactly 'australiaeast'
         foreach ($path in @($compiled.Keys | Where-Object { $_ -like '*/main.test.bicep' })) {
             $source = Get-Content (Join-Path $RepoRootPath $path) -Raw
-            $source | Should -Match ([regex]::Escape("loadJsonContent('../../../../../../../utilities/e2e-template-assets/module-specific/azure-stack-hci/environment.json', 'location')"))
+            $source | Should -Match ("loadJsonContent\(\s*" + [regex]::Escape("'../../../../../../../utilities/e2e-template-assets/module-specific/azure-stack-hci/environment.json'") + "\s*,\s*'location'\s*\)")
             $template = $compiled[$path]
             if ($template.parameters.Contains('enforcedLocation')) {
                 $location = $template.parameters.enforcedLocation.defaultValue
@@ -329,6 +382,10 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
             $template.resources.azLocalInit.condition | Should -Be "[equals(parameters('preparedHciEnvironment'), null())]"
             Get-ParameterExpression $template.resources.testDeployment.properties.parameters.keyVaultName | Should -Match 'testKeyVault'
             Get-ParameterExpression $template.resources.logicalNetwork.properties.parameters.addressPrefix | Should -Match '172.20.0.0/24'
+            $version = Get-ParameterExpression $template.resources.testDeployment.properties.parameters.kubernetesVersion
+            $version | Should -Match "parameters\('preparedHciEnvironment'\)\.kubernetesVersion"
+            $version | Should -Match 'azLocalInit'
+            $template.parameters.Contains('arbDeploymentServicePrincipalSecret') | Should -BeFalse
         }
         $vault = @($compiled['test-key-vault.bicep'].resources | Where-Object type -EQ 'Microsoft.KeyVault/vaults')
         $vault.Count | Should -Be 1
@@ -340,6 +397,15 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         $max = $compiled['avm/res/hybrid-container-service/provisioned-cluster-instance/tests/e2e/max/main.test.bicep']
         Get-ParameterExpression $max.resources.testDeployment.properties.parameters.kubernetesVersion | Should -Match 'kubernetesVersion'
         Get-ParameterExpression $max.resources.testDeployment.properties.parameters.kubernetesVersion | Should -Not -Match '1\.29\.4'
+    }
+
+    It 'Does not evaluate the omitted SSH-secret deployment when linuxProfile is supplied' {
+        $template = $compiled['avm/res/hybrid-container-service/provisioned-cluster-instance/tests/e2e/defaults/main.test.bicep']
+        $module = $template.resources.testDeployment.properties.template
+        $profile = $module.resources.provisionedCluster.properties.linuxProfile
+        $profile | Should -Match "^\[if\(not\(equals\(parameters\('linuxProfile'\), null\(\)\)\), parameters\('linuxProfile'\),"
+        $profile | Should -Match 'sshPublicKeyPemValue'
+        $module.resources.secrets.condition | Should -Match "empty\(parameters\('linuxProfile'\)\)"
     }
 
     It 'Uses one strict readiness implementation for prepared and cold AKS paths' {

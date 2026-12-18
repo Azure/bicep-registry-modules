@@ -6,6 +6,9 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
+- Fixed deployment with a supplied `linuxProfile` so it does not evaluate the omitted SSH-secret deployment.
+- Clarified the Key Vault template-deployment requirement and aligned the E2E fixtures with the shared Azure Local environment.
+
 - Added `authorizedIPRanges` to cluster VM access profile
 - Updated the referenced `avm/res/kubernetes/connected-cluster` module from `0.1.1` to `0.3.0`, which deploys `Microsoft.Kubernetes/connectedClusters` with the stable API version `2026-05-01`
 - Updated the `Microsoft.Kubernetes/connectedClusters` reference from `2024-07-15-preview` to `2026-05-01`
