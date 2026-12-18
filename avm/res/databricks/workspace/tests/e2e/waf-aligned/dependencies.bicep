@@ -32,7 +32,7 @@ param logAnalyticsWorkspaceName string
 param virtualNetworkName string
 
 @description('Required. The object ID of the Databricks Enterprise Application. Required for Customer-Managed-Keys.')
-param databricksApplicationObjectId string
+param azureDatabricksEnterpriseApplicationObjectId string
 
 @description('Required. The name of the Access Connector to create.')
 param accessConnectorName string
@@ -100,7 +100,7 @@ resource keyPermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid('msi-${keyVault::key.id}-${location}-${managedIdentity.id}-Key-Key-Vault-Crypto-User-RoleAssignment')
   scope: keyVault::key
   properties: {
-    principalId: databricksApplicationObjectId
+    principalId: azureDatabricksEnterpriseApplicationObjectId
     roleDefinitionId: subscriptionResourceId(
       'Microsoft.Authorization/roleDefinitions',
       '12338af0-0e69-4776-bea7-57ae8d297424'
@@ -177,7 +177,7 @@ resource machineLearningWorkspace 'Microsoft.MachineLearningServices/workspaces@
   }
 }
 
-resource loadBalancer 'Microsoft.Network/loadBalancers@2024-10-01' = {
+resource loadBalancer 'Microsoft.Network/loadBalancers@2026-03-01' = {
   name: loadBalancerName
   location: location
   properties: {
@@ -199,7 +199,7 @@ resource loadBalancer 'Microsoft.Network/loadBalancers@2024-10-01' = {
   }
 }
 
-resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2024-10-01' = {
+resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2026-03-01' = {
   name: networkSecurityGroupName
   location: location
   properties: {
@@ -292,7 +292,7 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2024-10-0
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-10-01' = {
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2026-03-01' = {
   name: virtualNetworkName
   location: location
   properties: {
@@ -378,7 +378,7 @@ resource blobStoragePrivateDNSZone 'Microsoft.Network/privateDnsZones@2024-06-01
   }
 }
 
-resource accessConnector 'Microsoft.Databricks/accessConnectors@2024-05-01' = {
+resource accessConnector 'Microsoft.Databricks/accessConnectors@2026-01-01' = {
   name: accessConnectorName
   location: location
   identity: {
