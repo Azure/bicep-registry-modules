@@ -48,6 +48,30 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $rsg.Location | Should -Be $location
         }
     }
+    Context 'Networking - Route Table Tests' {
+        BeforeAll {
+            $routeTableResourceGroupName = "rsg-$location-net-rt-$namePrefix-$serviceShort"
+            $routeTable1 = Get-AzRouteTable -ResourceGroupName $routeTableResourceGroupName -Name "rt-$location-hs-$namePrefix-$serviceShort-1" -ErrorAction Stop
+            $routeTable2 = Get-AzRouteTable -ResourceGroupName $routeTableResourceGroupName -Name "rt-$location-hs-$namePrefix-$serviceShort-2" -ErrorAction Stop
+            $routeTable3 = Get-AzRouteTable -ResourceGroupName $routeTableResourceGroupName -Name "rt-$location-hs-$namePrefix-$serviceShort-3" -ErrorAction Stop
+        }
+
+        It 'Should enable BGP route propagation by default' {
+            $routeTable1 | Should -Not -BeNullOrEmpty
+            $routeTable1.DisableBgpRoutePropagation | Should -BeFalse
+        }
+
+        It 'Should disable BGP route propagation when explicitly configured' {
+            $routeTable2 | Should -Not -BeNullOrEmpty
+            $routeTable2.DisableBgpRoutePropagation | Should -BeTrue
+        }
+
+        It 'Should enable BGP route propagation when explicitly configured' {
+            $routeTable3 | Should -Not -BeNullOrEmpty
+            $routeTable3.DisableBgpRoutePropagation | Should -BeFalse
+        }
+    }
+
     Context 'Networking - Hub Spoke Tests' {
         BeforeAll {
             $vnetHs = Get-AzVirtualNetwork -ResourceGroupName "rsg-$location-net-hs-$namePrefix-$serviceShort" -Name "vnet-$location-hs-$namePrefix-$serviceShort" -ErrorAction SilentlyContinue

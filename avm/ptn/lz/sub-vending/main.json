@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "334485105493132303"
+      "version": "0.48.1.52935",
+      "templateHash": "9063703371596166673"
     },
     "name": "Sub-vending",
     "description": "This module deploys a subscription to accelerate deployment of landing zones. For more information on how to use it, please visit this [Wiki](https://github.com/Azure/bicep-lz-vending/wiki).",
@@ -998,6 +998,13 @@
           "nullable": true,
           "metadata": {
             "description": "Optional. The routes for the route table resource."
+          }
+        },
+        "disableBgpRoutePropagation": {
+          "type": "bool",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Whether to disable BGP route propagation. Defaults to false."
           }
         }
       },
@@ -2066,8 +2073,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "5296538825439239395"
+              "version": "0.48.1.52935",
+              "templateHash": "949341252491490097"
             }
           },
           "parameters": {
@@ -2352,8 +2359,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "16068210783144211214"
+              "version": "0.48.1.52935",
+              "templateHash": "2515278359901989134"
             },
             "name": "`/subResourcesWrapper/deploy.bicep` Parameters",
             "description": "This module is used by the [`bicep-lz-vending`](https://aka.ms/sub-vending/bicep) module to help orchestrate the deployment",
@@ -3565,6 +3572,13 @@
                   "metadata": {
                     "description": "Optional. The routes for the route table resource."
                   }
+                },
+                "disableBgpRoutePropagation": {
+                  "type": "bool",
+                  "nullable": true,
+                  "metadata": {
+                    "description": "Optional. Whether to disable BGP route propagation. Defaults to false."
+                  }
                 }
               },
               "metadata": {
@@ -4357,8 +4371,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "826923470238331340"
+                      "version": "0.48.1.52935",
+                      "templateHash": "17640362941704972330"
                     }
                   },
                   "parameters": {
@@ -4419,8 +4433,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3682391425701967179"
+                      "version": "0.48.1.52935",
+                      "templateHash": "7872902295468575913"
                     }
                   },
                   "parameters": {
@@ -4479,8 +4493,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "5454902985288312635"
+                              "version": "0.48.1.52935",
+                              "templateHash": "9020385509992203099"
                             }
                           },
                           "parameters": {
@@ -4535,8 +4549,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "16099497981678785255"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "4550719007801763012"
                                     }
                                   },
                                   "parameters": {
@@ -4613,8 +4627,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "15549776534045026589"
+                              "version": "0.48.1.52935",
+                              "templateHash": "6092215846361876312"
                             }
                           },
                           "parameters": {
@@ -4668,8 +4682,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "5378445359390458523"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "15825364166468003524"
                                     }
                                   },
                                   "parameters": {
@@ -6086,8 +6100,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3682391425701967179"
+                      "version": "0.48.1.52935",
+                      "templateHash": "7872902295468575913"
                     }
                   },
                   "parameters": {
@@ -6146,8 +6160,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "5454902985288312635"
+                              "version": "0.48.1.52935",
+                              "templateHash": "9020385509992203099"
                             }
                           },
                           "parameters": {
@@ -6202,8 +6216,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "16099497981678785255"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "4550719007801763012"
                                     }
                                   },
                                   "parameters": {
@@ -6280,8 +6294,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "15549776534045026589"
+                              "version": "0.48.1.52935",
+                              "templateHash": "6092215846361876312"
                             }
                           },
                           "parameters": {
@@ -6335,8 +6349,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "5378445359390458523"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "15825364166468003524"
                                     }
                                   },
                                   "parameters": {
@@ -10280,6 +10294,9 @@
                   "routes": {
                     "value": "[coalesce(tryGet(parameters('routeTables')[copyIndex()], 'routes'), createArray())]"
                   },
+                  "disableBgpRoutePropagation": {
+                    "value": "[coalesce(tryGet(parameters('routeTables')[copyIndex()], 'disableBgpRoutePropagation'), false())]"
+                  },
                   "enableTelemetry": {
                     "value": "[parameters('enableTelemetry')]"
                   }
@@ -11304,8 +11321,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "12987994804281520677"
+                      "version": "0.48.1.52935",
+                      "templateHash": "16027352311226773776"
                     }
                   },
                   "parameters": {
@@ -46057,8 +46074,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "12987994804281520677"
+                      "version": "0.48.1.52935",
+                      "templateHash": "16027352311226773776"
                     }
                   },
                   "parameters": {
@@ -46172,8 +46189,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3901476242874171013"
+                      "version": "0.48.1.52935",
+                      "templateHash": "4633496142231907465"
                     }
                   },
                   "parameters": {
@@ -46242,8 +46259,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3901476242874171013"
+                      "version": "0.48.1.52935",
+                      "templateHash": "4633496142231907465"
                     }
                   },
                   "parameters": {

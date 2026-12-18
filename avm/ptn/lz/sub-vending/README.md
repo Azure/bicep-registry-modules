@@ -186,6 +186,16 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
           }
         ]
       }
+      {
+        disableBgpRoutePropagation: true
+        location: '<location>'
+        name: '<name>'
+      }
+      {
+        disableBgpRoutePropagation: false
+        location: '<location>'
+        name: '<name>'
+      }
     ]
     routeTablesResourceGroupName: '<routeTablesResourceGroupName>'
     subscriptionAliasEnabled: true
@@ -311,6 +321,16 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
               }
             }
           ]
+        },
+        {
+          "disableBgpRoutePropagation": true,
+          "location": "<location>",
+          "name": "<name>"
+        },
+        {
+          "disableBgpRoutePropagation": false,
+          "location": "<location>",
+          "name": "<name>"
         }
       ]
     },
@@ -461,6 +481,16 @@ param routeTables = [
         }
       }
     ]
+  }
+  {
+    disableBgpRoutePropagation: true
+    location: '<location>'
+    name: '<name>'
+  }
+  {
+    disableBgpRoutePropagation: false
+    location: '<location>'
+    name: '<name>'
   }
 ]
 param routeTablesResourceGroupName = '<routeTablesResourceGroupName>'
@@ -4897,6 +4927,7 @@ The list of route tables to create.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
+| [`disableBgpRoutePropagation`](#parameter-routetablesdisablebgproutepropagation) | bool | Whether to disable BGP route propagation. Defaults to false. |
 | [`routes`](#parameter-routetablesroutes) | array | The routes for the route table resource. |
 | [`tags`](#parameter-routetablestags) | object | The tags for the route table resource. |
 
@@ -4913,6 +4944,13 @@ The name of the route table resource.
 
 - Required: Yes
 - Type: string
+
+### Parameter: `routeTables.disableBgpRoutePropagation`
+
+Whether to disable BGP route propagation. Defaults to false.
+
+- Required: No
+- Type: bool
 
 ### Parameter: `routeTables.routes`
 
