@@ -3,10 +3,12 @@
   "moduleDisplayName": "SA - Bring your own Customer Chatbot",
   "moduleDescription": "AVM Pattern Module for SA - Bring your own Customer Chatbot",
   "telemetryIdPrefix": "46d3xbcp.ptn.816ed11",
-  "alternativeTelemetryIdPrefixes": ["46d3xbcp.ptn.sa-customerchatbot"],
+  "alternativeTelemetryIdPrefixes": [
+    "46d3xbcp.ptn.sa-customerchatbot"
+  ],
   "alternativeNames": [
     "Solution Accelerator - Bring your own Customer Chatbot (BYOCC)"
   ],
   "canonicalType": "sa/customer-chatbot",
-  "owners": ["aniaroramsft", "alguadam"]
+  "owners": []
 }
