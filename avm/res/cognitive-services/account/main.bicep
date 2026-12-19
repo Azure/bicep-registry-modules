@@ -130,7 +130,7 @@ param managedIdentities managedIdentityAllType?
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
-@description('Optional. Array of deployments about cognitive service accounts to create.')
+@description('Optional. Array of model deployments to create. Specify unique names when providing them explicitly.')
 param deployments deploymentType[]?
 
 @description('Optional. Key vault reference and secret settings for the module\'s secrets export.')
@@ -406,7 +406,9 @@ module cognitiveService_deployments 'deployment/main.bicep' = [
     name: '${uniqueString(deployment().name, location)}-cognitiveservice-deployment-${index}'
     params: {
       accountName: cognitiveService.name
-      name: deploymentConfiguration.?name ?? '${name}-deployments'
+      name: deploymentConfiguration.?name ?? (index == 0
+        ? '${take(name, 52)}-deployments'
+        : '${take(name, 51 - length(string(index)))}-deployments-${index}')
       model: deploymentConfiguration.model
       sku: deploymentConfiguration.?sku
       raiPolicyName: deploymentConfiguration.?raiPolicyName
@@ -620,6 +622,11 @@ output systemAssignedMIPrincipalId string? = cognitiveService.?identity.?princip
 @description('The location the resource was deployed into.')
 output location string = cognitiveService.location
 
+@description('The model deployment names in input order, including generated names for deployments without an explicit name.')
+output deploymentNames string[] = [
+  for index in range(0, length(deployments ?? [])): cognitiveService_deployments[index].outputs.name
+]
+
 import { secretsOutputType } from 'br/public:avm/utl/types/avm-common-types:0.6.0'
 @description('A hashtable of references to the secrets exported to the provided Key Vault. The key of each reference is each secret\'s name.')
 output exportedSecrets secretsOutputType = (secretsExportConfiguration != null)
@@ -656,7 +663,7 @@ import { modelProviderDataType } from 'deployment/main.bicep'
 @export()
 @description('The type for a Cognitive Services account deployment.')
 type deploymentType = {
-  @description('Optional. The name of the Cognitive Services account deployment.')
+  @description('Optional. The name of the Cognitive Services account deployment. Must be unique within the account. If omitted, the first deployment uses `<account-name>-deployments` and subsequent deployments use `<account-name>-deployments-<index>` (the account name is truncated if needed to stay within 64 characters).')
   name: string?
 
   @description('Required. Properties of the deployment model.')

@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/cognitive-services/account/CHANGELOG.md).
 
+## 0.19.4
+
+### Changes
+
+- Fixed duplicate model deployment names when multiple deployments omit `name` and added a `deploymentNames` output for their effective names (fixes [#4794](https://github.com/Azure/bicep-registry-modules/issues/4794)).
+
+### Breaking Changes
+
+- None
+
 ## 0.19.3
 
 ### Changes

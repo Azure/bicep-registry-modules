@@ -565,9 +565,19 @@ module account 'br/public:avm/res/cognitive-services/account:<version>' = {
           name: 'text-embedding-3-large'
           version: '1'
         }
-        name: 'text-embedding-3-large'
         sku: {
-          capacity: 10
+          capacity: 1
+          name: 'GlobalStandard'
+        }
+      }
+      {
+        model: {
+          format: 'OpenAI'
+          name: 'text-embedding-3-large'
+          version: '1'
+        }
+        sku: {
+          capacity: 1
           name: 'GlobalStandard'
         }
       }
@@ -608,9 +618,19 @@ module account 'br/public:avm/res/cognitive-services/account:<version>' = {
             "name": "text-embedding-3-large",
             "version": "1"
           },
-          "name": "text-embedding-3-large",
           "sku": {
-            "capacity": 10,
+            "capacity": 1,
+            "name": "GlobalStandard"
+          }
+        },
+        {
+          "model": {
+            "format": "OpenAI",
+            "name": "text-embedding-3-large",
+            "version": "1"
+          },
+          "sku": {
+            "capacity": 1,
             "name": "GlobalStandard"
           }
         }
@@ -645,9 +665,19 @@ param deployments = [
       name: 'text-embedding-3-large'
       version: '1'
     }
-    name: 'text-embedding-3-large'
     sku: {
-      capacity: 10
+      capacity: 1
+      name: 'GlobalStandard'
+    }
+  }
+  {
+    model: {
+      format: 'OpenAI'
+      name: 'text-embedding-3-large'
+      version: '1'
+    }
+    sku: {
+      capacity: 1
       name: 'GlobalStandard'
     }
   }
@@ -2167,7 +2197,7 @@ param tags = {
 | [`apiProperties`](#parameter-apiproperties) | object | The API properties for special APIs. |
 | [`commitmentPlans`](#parameter-commitmentplans) | array | Commitment plans to deploy for the cognitive services account. |
 | [`customerManagedKey`](#parameter-customermanagedkey) | object | The customer managed key definition. |
-| [`deployments`](#parameter-deployments) | array | Array of deployments about cognitive service accounts to create. |
+| [`deployments`](#parameter-deployments) | array | Array of model deployments to create. Specify unique names when providing them explicitly. |
 | [`diagnosticSettings`](#parameter-diagnosticsettings) | array | The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured. |
 | [`disableLocalAuth`](#parameter-disablelocalauth) | bool | Allow only Azure AD authentication. Should be enabled for security reasons. |
 | [`dynamicThrottlingEnabled`](#parameter-dynamicthrottlingenabled) | bool | The flag to enable dynamic throttling. |
@@ -2418,7 +2448,7 @@ User assigned identity to use when fetching the customer managed key. Required i
 
 ### Parameter: `deployments`
 
-Array of deployments about cognitive service accounts to create.
+Array of model deployments to create. Specify unique names when providing them explicitly.
 
 - Required: No
 - Type: array
@@ -2434,7 +2464,7 @@ Array of deployments about cognitive service accounts to create.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`modelProviderData`](#parameter-deploymentsmodelproviderdata) | object | Model-provider attestation required by the Cognitive Services resource provider for partner models such as Anthropic Claude. Documented in [Deploy and use Claude on Microsoft Foundry](https://learn.microsoft.com/en-us/azure/developer/ai/how-to/deploy-claude-foundry#terms-of-use). This property is not yet reflected in the published OpenAPI spec (tracked in [Azure/azure-rest-api-specs#43610](https://github.com/Azure/azure-rest-api-specs/issues/43610)), so its exact shape may still change once the spec is updated. |
-| [`name`](#parameter-deploymentsname) | string | The name of the Cognitive Services account deployment. |
+| [`name`](#parameter-deploymentsname) | string | The name of the Cognitive Services account deployment. Must be unique within the account. If omitted, the first deployment uses `<account-name>-deployments` and subsequent deployments use `<account-name>-deployments-<index>` (the account name is truncated if needed to stay within 64 characters). |
 | [`raiPolicyName`](#parameter-deploymentsraipolicyname) | string | The name of the RAI policy. |
 | [`sku`](#parameter-deploymentssku) | object | The resource model definition representing the SKU. |
 | [`versionUpgradeOption`](#parameter-deploymentsversionupgradeoption) | string | The version upgrade option. |
@@ -2498,7 +2528,7 @@ Legal entity name of the organization deploying the model.
 
 ### Parameter: `deployments.name`
 
-The name of the Cognitive Services account deployment.
+The name of the Cognitive Services account deployment. Must be unique within the account. If omitted, the first deployment uses `<account-name>-deployments` and subsequent deployments use `<account-name>-deployments-<index>` (the account name is truncated if needed to stay within 64 characters).
 
 - Required: No
 - Type: string
@@ -3600,6 +3630,7 @@ The storage accounts for this resource.
 
 | Output | Type | Description |
 | :-- | :-- | :-- |
+| `deploymentNames` | array | The model deployment names in input order, including generated names for deployments without an explicit name. |
 | `endpoint` | string | The service endpoint of the cognitive services account. |
 | `endpoints` |  | All endpoints available for the cognitive services account, types depends on the cognitive service kind. |
 | `exportedSecrets` |  | A hashtable of references to the secrets exported to the provided Key Vault. The key of each reference is each secret's name. |

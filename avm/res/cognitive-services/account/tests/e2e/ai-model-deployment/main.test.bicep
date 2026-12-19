@@ -51,7 +51,6 @@ module testDeployment '../../../main.bicep' = [
       disableLocalAuth: false
       deployments: [
         {
-          name: 'text-embedding-3-large'
           model: {
             format: 'OpenAI'
             name: 'text-embedding-3-large'
@@ -59,7 +58,18 @@ module testDeployment '../../../main.bicep' = [
           }
           sku: {
             name: 'GlobalStandard'
-            capacity: 10
+            capacity: 1
+          }
+        }
+        {
+          model: {
+            format: 'OpenAI'
+            name: 'text-embedding-3-large'
+            version: '1'
+          }
+          sku: {
+            name: 'GlobalStandard'
+            capacity: 1
           }
         }
       ]

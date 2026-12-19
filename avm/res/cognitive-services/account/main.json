@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "12463583264805979597"
+      "templateHash": "15094742012536630356"
     },
     "name": "Cognitive Services",
     "description": "This module deploys a Cognitive Service."
@@ -19,7 +19,7 @@
           "type": "string",
           "nullable": true,
           "metadata": {
-            "description": "Optional. The name of the Cognitive Services account deployment."
+            "description": "Optional. The name of the Cognitive Services account deployment. Must be unique within the account. If omitted, the first deployment uses `<account-name>-deployments` and subsequent deployments use `<account-name>-deployments-<index>` (the account name is truncated if needed to stay within 64 characters)."
           }
         },
         "model": {
@@ -1352,7 +1352,7 @@
       },
       "nullable": true,
       "metadata": {
-        "description": "Optional. Array of deployments about cognitive service accounts to create."
+        "description": "Optional. Array of model deployments to create. Specify unique names when providing them explicitly."
       }
     },
     "secretsExportConfiguration": {
@@ -1637,7 +1637,7 @@
             "value": "[parameters('name')]"
           },
           "name": {
-            "value": "[coalesce(tryGet(coalesce(parameters('deployments'), createArray())[copyIndex()], 'name'), format('{0}-deployments', parameters('name')))]"
+            "value": "[coalesce(tryGet(coalesce(parameters('deployments'), createArray())[copyIndex()], 'name'), if(equals(copyIndex(), 0), format('{0}-deployments', take(parameters('name'), 52)), format('{0}-deployments-{1}', take(parameters('name'), sub(51, length(string(copyIndex())))), copyIndex())))]"
           },
           "model": {
             "value": "[coalesce(parameters('deployments'), createArray())[copyIndex()].model]"
@@ -2740,6 +2740,19 @@
         "description": "The location the resource was deployed into."
       },
       "value": "[reference('cognitiveService', '2025-06-01', 'full').location]"
+    },
+    "deploymentNames": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "metadata": {
+        "description": "The model deployment names in input order, including generated names for deployments without an explicit name."
+      },
+      "copy": {
+        "count": "[length(range(0, length(coalesce(parameters('deployments'), createArray()))))]",
+        "input": "[reference(format('cognitiveService_deployments[{0}]', range(0, length(coalesce(parameters('deployments'), createArray())))[copyIndex()])).outputs.name.value]"
+      }
     },
     "exportedSecrets": {
       "$ref": "#/definitions/secretsOutputType",

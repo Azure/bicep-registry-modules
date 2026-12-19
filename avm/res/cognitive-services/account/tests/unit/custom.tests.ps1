@@ -112,7 +112,10 @@ Describe 'Cognitive Services account key read ordering' {
         $inputs = $fixture.resources.testDeployment.properties.parameters
 
         $inputs.Keys | Should -Not -Contain 'secretsExportConfiguration'
-        $inputs.deployments.value | Should -HaveCount 1
+        $inputs.deployments.value | Should -HaveCount 2
+        foreach ($deployment in $inputs.deployments.value) {
+            $deployment.Keys | Should -Not -Contain 'name'
+        }
         $inputs.disableLocalAuth.value | Should -BeFalse
 
         # The key read must be selected for these inputs, and it must wait for the model deployments.
@@ -139,5 +142,64 @@ Describe 'Cognitive Services account key read ordering' {
         foreach ($dependency in @('cognitiveService_deployments', 'cognitiveService_commitmentPlans')) {
             $template.resources.cognitiveService_privateEndpoints.dependsOn | Should -Contain $dependency
         }
+    }
+}
+
+Describe 'Cognitive Services account model deployment names' {
+    BeforeAll {
+        $bicep = (Get-AvmTool -Name bicep -Path $PSScriptRoot -ErrorAction Stop).Path
+        if (-not $bicep) { throw 'The managed Bicep compiler is not installed.' }
+        $modulePath = Join-Path $PSScriptRoot '..' '..' 'main.bicep'
+        $compiledPath = Join-Path $TestDrive 'account.json'
+        $diagnostics = & $bicep build $modulePath --outfile $compiledPath 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
+        $template = Get-Content -LiteralPath $compiledPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100
+
+        $source = Get-Content -LiteralPath $modulePath -Raw
+        $match = [regex]::Match($source, '(?ms)^\s*name: (?<expression>deploymentConfiguration\.\?name.*?)\r?\n\s*model:')
+        if (-not $match.Success) { throw 'Missing model deployment naming expression.' }
+        $expression = $match.Groups['expression'].Value
+        $cases = @(
+            @{ name = 'first'; account = 'account'; index = 0; deploymentName = 'null'; expected = 'account-deployments' }
+            @{ name = 'second'; account = 'account'; index = 1; deploymentName = 'null'; expected = 'account-deployments-1' }
+            @{ name = 'third'; account = 'account'; index = 2; deploymentName = 'null'; expected = 'account-deployments-2' }
+            @{ name = 'explicit'; account = 'account'; index = 1; deploymentName = "'custom-name'"; expected = 'custom-name' }
+            @{ name = 'explicitFirst'; account = 'account'; index = 0; deploymentName = "'custom-first'"; expected = 'custom-first' }
+            @{ name = 'longFirst'; account = 'a' * 64; index = 0; deploymentName = 'null'; expected = ('a' * 52) + '-deployments' }
+            @{ name = 'longSecond'; account = 'a' * 64; index = 1; deploymentName = 'null'; expected = ('a' * 50) + '-deployments-1' }
+            @{ name = 'longTenth'; account = 'a' * 64; index = 10; deploymentName = 'null'; expected = ('a' * 49) + '-deployments-10' }
+        )
+        $parameters = @('using none')
+        foreach ($case in $cases) {
+            $caseExpression = $expression.Replace('deploymentConfiguration.?name', $case.deploymentName)
+            $caseExpression = $caseExpression.Replace('take(name,', "take('$($case.account)',")
+            $caseExpression = [regex]::Replace($caseExpression, '\bindex\b', $case.index)
+            $parameters += "param $($case.name) = $caseExpression"
+        }
+        $parameterPath = Join-Path $TestDrive 'model-deployment-names.bicepparam'
+        $parameterOutput = Join-Path $TestDrive 'model-deployment-names.json'
+        $parameters -join "`n" | Set-Content -LiteralPath $parameterPath
+        $diagnostics = & $bicep build-params $parameterPath --outfile $parameterOutput 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
+        $names = (Get-Content -LiteralPath $parameterOutput -Raw | ConvertFrom-Json -AsHashtable).parameters
+    }
+
+    It 'Keeps the legacy first name and gives subsequent unnamed deployments distinct names' {
+        foreach ($case in $cases) {
+            $names[$case.name].value | Should -BeExactly $case.expected
+            $names[$case.name].value.Length | Should -BeLessOrEqual 64
+        }
+        @($names.first.value, $names.second.value, $names.third.value) | Select-Object -Unique |
+            Should -HaveCount 3
+    }
+
+    It 'Keeps names optional and returns effective names in input order, including an empty list' {
+        $template.definitions.deploymentType.properties.name.nullable | Should -BeTrue
+        $template.outputs.deploymentNames.type | Should -BeExactly 'array'
+        $template.outputs.deploymentNames.copy.count |
+            Should -BeExactly "[length(range(0, length(coalesce(parameters('deployments'), createArray()))))]"
+        $template.outputs.deploymentNames.copy.input | Should -Match 'cognitiveService_deployments'
+        $template.outputs.deploymentNames.copy.input | Should -Match 'outputs\.name'
+        $template.outputs.deploymentNames.copy.input | Should -Match 'copyIndex\(\)'
     }
 }
