@@ -42,6 +42,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | [`monthlySchedule`](#parameter-monthlyschedule) | object | Schedule for monthly snapshots. |
 | [`name`](#parameter-name) | string | The name of the snapshot policy. |
 | [`snapEnabled`](#parameter-snapenabled) | bool | Indicates whether the snapshot policy is enabled. |
+| [`tags`](#parameter-tags) | object | Tags of the resource. |
 | [`weeklySchedule`](#parameter-weeklyschedule) | object | Schedule for weekly snapshots. |
 
 ### Parameter: `netAppAccountName`
@@ -246,6 +247,13 @@ Indicates whether the snapshot policy is enabled.
 - Type: bool
 - Default: `False`
 
+### Parameter: `tags`
+
+Tags of the resource.
+
+- Required: No
+- Type: object
+
 ### Parameter: `weeklySchedule`
 
 Schedule for weekly snapshots.
@@ -325,6 +333,7 @@ Resource size in bytes, current storage usage for the volume in bytes.
 
 | Output | Type | Description |
 | :-- | :-- | :-- |
+| `location` | string | The location of the snapshot policy. |
 | `name` | string | The name of the Backup Policy. |
 | `resourceGroupName` | string | The name of the Resource Group the Snapshot was created in. |
 | `resourceId` | string | The resource IDs of the snapshot Policy created within volume. |

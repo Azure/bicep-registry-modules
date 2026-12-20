@@ -4,6 +4,7 @@ import {
   managedIdentityAllType
   roleAssignmentType
 } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
+import { sslCertificateType } from 'br/public:avm/res/network/application-gateway:0.11.0'
 
 // NOTE: The resourceId() calls in this file are necessary for Application Gateway sub-resource
 // self-references during creation, where symbolic names cannot be used.
@@ -55,7 +56,7 @@ param availabilityZones int[] = [1, 2, 3]
 param managedIdentities managedIdentityAllType?
 
 @description('Optional. SSL certificates for the Application Gateway. Required for HTTPS termination.')
-param sslCertificates array?
+param sslCertificates sslCertificateType[]?
 
 @description('Optional. Trusted root certificates for end-to-end SSL with internal CA backends.')
 param trustedRootCertificates array?
@@ -201,7 +202,7 @@ module wafPolicy 'br/public:avm/res/network/application-gateway-web-application-
   }
 }
 
-module applicationGateway 'br/public:avm/res/network/application-gateway:0.9.0' = {
+module applicationGateway 'br/public:avm/res/network/application-gateway:0.11.0' = {
   name: '${uniqueString(deployment().name, location)}-appgw'
   params: {
     name: appGwName
@@ -297,11 +298,7 @@ module applicationGateway 'br/public:avm/res/network/application-gateway:0.9.0' 
           pickHostNameFromBackendAddress: true
           requestTimeout: 120
           probe: {
-            id: resourceId(
-              'Microsoft.Network/applicationGateways/probes',
-              appGwName,
-              healthProbeName
-            )
+            id: resourceId('Microsoft.Network/applicationGateways/probes', appGwName, healthProbeName)
           }
         }
       }
@@ -337,11 +334,7 @@ module applicationGateway 'br/public:avm/res/network/application-gateway:0.9.0' 
             )
           }
           frontendPort: {
-            id: resourceId(
-              'Microsoft.Network/applicationGateways/frontendPorts',
-              appGwName,
-              frontendPortHttpName
-            )
+            id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', appGwName, frontendPortHttpName)
           }
           protocol: 'Http'
         }
@@ -354,18 +347,10 @@ module applicationGateway 'br/public:avm/res/network/application-gateway:0.9.0' 
           ruleType: 'Basic'
           priority: 100
           httpListener: {
-            id: resourceId(
-              'Microsoft.Network/applicationGateways/httpListeners',
-              appGwName,
-              httpListenerName
-            )
+            id: resourceId('Microsoft.Network/applicationGateways/httpListeners', appGwName, httpListenerName)
           }
           backendAddressPool: {
-            id: resourceId(
-              'Microsoft.Network/applicationGateways/backendAddressPools',
-              appGwName,
-              backendPoolName
-            )
+            id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', appGwName, backendPoolName)
           }
           backendHttpSettings: {
             id: resourceId(

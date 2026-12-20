@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.45.6.27763",
-      "templateHash": "7601733008905202799"
+      "version": "0.49.2.45890",
+      "templateHash": "12598436762067249113"
     },
     "name": "App ManagedEnvironments",
     "description": "This module deploys an App Managed Environment (also known as a Container App Environment)."
@@ -22,19 +22,8 @@
             "description": "Optional. The name of the certificate."
           }
         },
-        "certificateType": {
-          "type": "string",
-          "allowedValues": [
-            "ImagePullTrustedCA",
-            "ServerSSLCertificate"
-          ],
-          "nullable": true,
-          "metadata": {
-            "description": "Optional. The type of the certificate."
-          }
-        },
         "certificateValue": {
-          "type": "string",
+          "type": "securestring",
           "nullable": true,
           "metadata": {
             "description": "Optional. The value of the certificate. PFX or PEM blob."
@@ -65,7 +54,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.App/managedEnvironments/certificates@2025-10-02-preview#properties/tags"
+              "source": "Microsoft.App/managedEnvironments/certificates@2026-01-01#properties/tags"
             },
             "description": "Optional. Tags of the resource."
           },
@@ -734,7 +723,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/tags"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -791,18 +780,11 @@
         "description": "Optional. Enable/Disable usage telemetry for module."
       }
     },
-    "appInsightsConnectionString": {
-      "type": "securestring",
-      "defaultValue": "",
-      "metadata": {
-        "description": "Optional. Application Insights connection string."
-      }
-    },
     "daprConfiguration": {
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/properties/properties/daprConfiguration"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/properties/properties/daprConfiguration"
         },
         "description": "Optional. The configuration of Dapr component."
       },
@@ -812,7 +794,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/properties/properties/ingressConfiguration"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/properties/properties/ingressConfiguration"
         },
         "description": "Optional. Ingress configuration for the Managed Environment."
       },
@@ -822,7 +804,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/properties/properties/kedaConfiguration"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/properties/properties/kedaConfiguration"
         },
         "description": "Optional. The configuration of Keda component."
       },
@@ -832,7 +814,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/properties/properties/peerAuthentication"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/properties/properties/peerAuthentication"
         },
         "description": "Optional. Peer authentication settings for the Managed Environment."
       },
@@ -856,7 +838,7 @@
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "Conditional. CIDR notation IP range assigned to the Docker bridge, network. It must not overlap with any other provided IP ranges and can only be used when the environment is deployed into a virtual network. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true to make the resource WAF compliant."
+        "description": "Conditional. CIDR notation IP range assigned to the Docker bridge, network. It must not overlap with any other provided IP ranges and can only be used when the environment is deployed into a virtual network. E.g. `172.16.0.1/28`. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true to make the resource WAF compliant."
       }
     },
     "infrastructureSubnetResourceId": {
@@ -877,14 +859,14 @@
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "Conditional. IP range in CIDR notation that can be reserved for environment infrastructure IP addresses. It must not overlap with any other provided IP ranges and can only be used when the environment is deployed into a virtual network. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true  to make the resource WAF compliant."
+        "description": "Conditional. IP range in CIDR notation that can be reserved for environment infrastructure IP addresses. It must not overlap with any other provided IP ranges and can only be used when the environment is deployed into a virtual network. E.g. `172.17.17.0/24`. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true  to make the resource WAF compliant."
       }
     },
     "platformReservedDnsIP": {
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "Conditional. An IP address from the IP range defined by \"platformReservedCidr\" that will be reserved for the internal DNS server. It must not be the first address in the range and can only be used when the environment is deployed into a virtual network. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true to make the resource WAF compliant."
+        "description": "Conditional. An IP address from the IP range defined by \"platformReservedCidr\" that will be reserved for the internal DNS server. It must not be the first address in the range and can only be used when the environment is deployed into a virtual network. E.g. `172.17.17.17`. If not provided, it will be set with a default value by the platform. Required if zoneRedundant is set to true to make the resource WAF compliant."
       }
     },
     "peerTrafficEncryption": {
@@ -933,21 +915,11 @@
         "description": "Optional. DNS suffix for the environment domain."
       }
     },
-    "openTelemetryConfiguration": {
-      "type": "object",
-      "metadata": {
-        "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-02-02-preview#properties/properties/properties/openTelemetryConfiguration"
-        },
-        "description": "Optional. Open Telemetry configuration."
-      },
-      "nullable": true
-    },
     "workloadProfiles": {
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.App/managedEnvironments@2025-10-02-preview#properties/properties/properties/workloadProfiles"
+          "source": "Microsoft.App/managedEnvironments@2026-01-01#properties/properties/properties/workloadProfiles"
         },
         "description": "Conditional. Workload profiles configured for the Managed Environment. Required if zoneRedundant is set to true to make the resource WAF compliant."
       },
@@ -993,6 +965,7 @@
         "input": "[union(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')], createObject('roleDefinitionId', coalesce(tryGet(variables('builtInRoleNames'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName), if(contains(coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, '/providers/Microsoft.Authorization/roleDefinitions/'), coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName, subscriptionResourceId('Microsoft.Authorization/roleDefinitions', coalesce(parameters('roleAssignments'), createArray())[copyIndex('formattedRoleAssignments')].roleDefinitionIdOrName)))))]"
       }
     ],
+    "$fxv#0": "46d3xbcp.res.237a91e",
     "formattedUserAssignedIdentities": "[reduce(map(coalesce(tryGet(parameters('managedIdentities'), 'userAssignedResourceIds'), createArray()), lambda('id', createObject(format('{0}', lambdaVariables('id')), createObject()))), createObject(), lambda('cur', 'next', union(lambdaVariables('cur'), lambdaVariables('next'))))]",
     "identity": "[if(not(empty(parameters('managedIdentities'))), createObject('type', if(coalesce(tryGet(parameters('managedIdentities'), 'systemAssigned'), false()), if(not(empty(variables('formattedUserAssignedIdentities'))), 'SystemAssigned,UserAssigned', 'SystemAssigned'), if(not(empty(variables('formattedUserAssignedIdentities'))), 'UserAssigned', 'None')), 'userAssignedIdentities', if(not(empty(variables('formattedUserAssignedIdentities'))), variables('formattedUserAssignedIdentities'), null())), null())]",
     "builtInRoleNames": {
@@ -1002,14 +975,15 @@
       "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
       "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
     },
-    "enableReferencedModulesTelemetry": false
+    "enableReferencedModulesTelemetry": false,
+    "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
   "resources": {
     "avmTelemetry": {
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2024-11-01",
-      "name": "[format('46d3xbcp.res.app-managedenvironment.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
       "properties": {
         "mode": "Incremental",
         "template": {
@@ -1036,15 +1010,12 @@
     },
     "managedEnvironment": {
       "type": "Microsoft.App/managedEnvironments",
-      "apiVersion": "2025-10-02-preview",
+      "apiVersion": "2026-01-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
       "identity": "[variables('identity')]",
       "properties": {
-        "appInsightsConfiguration": {
-          "connectionString": "[parameters('appInsightsConnectionString')]"
-        },
         "daprConfiguration": "[parameters('daprConfiguration')]",
         "ingressConfiguration": "[parameters('ingressConfiguration')]",
         "kedaConfiguration": "[parameters('kedaConfiguration')]",
@@ -1058,7 +1029,6 @@
           "dnsSuffix": "[parameters('dnsSuffix')]",
           "certificateKeyVaultProperties": "[if(not(empty(tryGet(parameters('certificate'), 'certificateKeyVaultProperties'))), createObject('identity', tryGet(parameters('certificate'), 'certificateKeyVaultProperties', 'identityResourceId'), 'keyVaultUrl', tryGet(parameters('certificate'), 'certificateKeyVaultProperties', 'keyVaultUrl')), null())]"
         },
-        "openTelemetryConfiguration": "[parameters('openTelemetryConfiguration')]",
         "peerTrafficConfiguration": {
           "encryption": {
             "enabled": "[parameters('peerTrafficEncryption')]"
@@ -1197,8 +1167,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.45.6.27763",
-              "templateHash": "16840471117835457397"
+              "version": "0.49.2.45890",
+              "templateHash": "16321341039932547195"
             },
             "name": "App ManagedEnvironments Certificates",
             "description": "This module deploys a App Managed Environment Certificate."
@@ -1246,12 +1216,16 @@
               }
             }
           },
+          "variables": {
+            "$fxv#0": "46d3xbcp.res.fd1e2c8",
+            "telemetryIdPrefix": "[variables('$fxv#0')]"
+          },
           "resources": {
             "avmTelemetry": {
               "condition": "[parameters('enableTelemetry')]",
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
-              "name": "[format('46d3xbcp.res.app-managedenvironment-storage.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+              "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
               "properties": {
                 "mode": "Incremental",
                 "template": {
@@ -1270,12 +1244,12 @@
             "managedEnvironment": {
               "existing": true,
               "type": "Microsoft.App/managedEnvironments",
-              "apiVersion": "2025-10-02-preview",
+              "apiVersion": "2026-01-01",
               "name": "[parameters('managedEnvironmentName')]"
             },
             "storage": {
               "type": "Microsoft.App/managedEnvironments/storages",
-              "apiVersion": "2025-10-02-preview",
+              "apiVersion": "2026-01-01",
               "name": "[format('{0}/{1}', parameters('managedEnvironmentName'), parameters('name'))]",
               "properties": {
                 "nfsAzureFile": "[if(equals(parameters('kind'), 'NFS'), createObject('accessMode', parameters('accessMode'), 'server', format('{0}.file.{1}', parameters('storageAccountName'), environment().suffixes.storage), 'shareName', format('/{0}/{1}', parameters('storageAccountName'), parameters('name'))), null())]",
@@ -1332,9 +1306,6 @@
           "certificateKeyVaultProperties": {
             "value": "[tryGet(parameters('certificate'), 'certificateKeyVaultProperties')]"
           },
-          "certificateType": {
-            "value": "[tryGet(parameters('certificate'), 'certificateType')]"
-          },
           "certificateValue": {
             "value": "[tryGet(parameters('certificate'), 'certificateValue')]"
           },
@@ -1358,8 +1329,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.45.6.27763",
-              "templateHash": "10666842197311488093"
+              "version": "0.49.2.45890",
+              "templateHash": "11604894851917700445"
             },
             "name": "App ManagedEnvironments Certificates",
             "description": "This module deploys a App Managed Environment Certificate."
@@ -1414,19 +1385,8 @@
                 "description": "Optional. A key vault reference to the certificate to use for the custom domain."
               }
             },
-            "certificateType": {
-              "type": "string",
-              "nullable": true,
-              "allowedValues": [
-                "ServerSSLCertificate",
-                "ImagePullTrustedCA"
-              ],
-              "metadata": {
-                "description": "Optional. The type of the certificate."
-              }
-            },
             "certificateValue": {
-              "type": "string",
+              "type": "securestring",
               "nullable": true,
               "metadata": {
                 "description": "Optional. The value of the certificate. PFX or PEM blob."
@@ -1443,7 +1403,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.App/managedEnvironments/certificates@2025-10-02-preview#properties/tags"
+                  "source": "Microsoft.App/managedEnvironments/certificates@2026-01-01#properties/tags"
                 },
                 "description": "Optional. Tags of the resource."
               },
@@ -1457,12 +1417,16 @@
               }
             }
           },
+          "variables": {
+            "$fxv#0": "46d3xbcp.res.46ffa7a",
+            "telemetryIdPrefix": "[variables('$fxv#0')]"
+          },
           "resources": {
             "avmTelemetry": {
               "condition": "[parameters('enableTelemetry')]",
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
-              "name": "[format('46d3xbcp.res.app-managedenvironment-certificate.{0}.{1}', replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+              "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
               "properties": {
                 "mode": "Incremental",
                 "template": {
@@ -1481,17 +1445,16 @@
             "managedEnvironment": {
               "existing": true,
               "type": "Microsoft.App/managedEnvironments",
-              "apiVersion": "2025-10-02-preview",
+              "apiVersion": "2026-01-01",
               "name": "[parameters('managedEnvironmentName')]"
             },
             "managedEnvironmentCertificate": {
               "type": "Microsoft.App/managedEnvironments/certificates",
-              "apiVersion": "2025-10-02-preview",
+              "apiVersion": "2026-01-01",
               "name": "[format('{0}/{1}', parameters('managedEnvironmentName'), parameters('name'))]",
               "location": "[parameters('location')]",
               "properties": {
                 "certificateKeyVaultProperties": "[if(not(empty(parameters('certificateKeyVaultProperties'))), createObject('identity', parameters('certificateKeyVaultProperties').identityResourceId, 'keyVaultUrl', parameters('certificateKeyVaultProperties').keyVaultUrl), null())]",
-                "certificateType": "[parameters('certificateType')]",
                 "password": "[parameters('certificatePassword')]",
                 "value": "[parameters('certificateValue')]"
               },
@@ -1519,6 +1482,13 @@
                 "description": "The resource group the certificate was deployed into."
               },
               "value": "[resourceGroup().name]"
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "The location of the certificate."
+              },
+              "value": "[reference('managedEnvironmentCertificate', '2026-01-01', 'full').location]"
             }
           }
         }
@@ -2243,7 +2213,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('managedEnvironment', '2025-10-02-preview', 'full').location]"
+      "value": "[reference('managedEnvironment', '2026-01-01', 'full').location]"
     },
     "name": {
       "type": "string",
@@ -2265,7 +2235,7 @@
       "metadata": {
         "description": "The principal ID of the system assigned identity."
       },
-      "value": "[tryGet(tryGet(reference('managedEnvironment', '2025-10-02-preview', 'full'), 'identity'), 'principalId')]"
+      "value": "[tryGet(tryGet(reference('managedEnvironment', '2026-01-01', 'full'), 'identity'), 'principalId')]"
     },
     "defaultDomain": {
       "type": "string",

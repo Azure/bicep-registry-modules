@@ -13,7 +13,7 @@ param apiManagementServiceName string
 param name string
 
 @description('Required. Portal setting properties.')
-param properties resourceInput<'Microsoft.ApiManagement/service/portalsettings@2024-05-01'>.properties
+param properties portalSettingPropertiesType
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -22,9 +22,11 @@ resource service 'Microsoft.ApiManagement/service@2024-05-01' existing = {
   name: apiManagementServiceName
 }
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.apimgmt-portalsetting.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -55,3 +57,20 @@ output name string = portalSetting.name
 
 @description('The resource group the API Management service portal setting was deployed into.')
 output resourceGroupName string = resourceGroup().name
+
+@export()
+@description('Portal setting properties. Only the delegation validation keys are constrained; other properties are forwarded unchanged.')
+type portalSettingPropertiesType = {
+  @secure()
+  @description('Optional. A base64-encoded validation key to validate that a request comes from Azure API Management.')
+  validationKey: string?
+
+  @secure()
+  @description('Optional. Defensive secure pass-through for a secondary validation key if supplied. This property is not documented by the Microsoft.ApiManagement/service/portalsettings@2024-05-01 API; marking it secure does not establish API support.')
+  validationSecondaryKey: string?
+
+  @description('Optional. Other portal setting properties, including sign-in and sign-up settings.')
+  // The native properties type is an open object; Bicep cannot add a secure leaf to it.
+  #disable-next-line no-explicit-any
+  *: any
+}

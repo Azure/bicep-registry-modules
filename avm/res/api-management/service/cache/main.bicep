@@ -8,6 +8,7 @@ param apiManagementServiceName string
 param name string
 
 @sys.description('Required. Runtime connection string to cache. Can be referenced by a named value like so, {{<named-value>}}.')
+@sys.secure()
 param connectionString string
 
 @sys.description('Optional. Cache description.')
@@ -26,9 +27,11 @@ resource service 'Microsoft.ApiManagement/service@2024-05-01' existing = {
   name: apiManagementServiceName
 }
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.apimgmt-cache.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {

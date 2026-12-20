@@ -148,15 +148,23 @@ param enableDefenderForAI bool?
 var enableReferencedModulesTelemetry = false
 
 var formattedUserAssignedIdentities = reduce(
-  map((managedIdentities.?userAssignedResourceIds ?? []), (id) => { '${id}': {} }),
+  map(
+    union(
+      (managedIdentities.?userAssignedResourceIds ?? []),
+      (!empty(customerManagedKey.?userAssignedIdentityResourceId)
+        ? [customerManagedKey.?userAssignedIdentityResourceId]
+        : [])
+    ),
+    (id) => { '${id}': {} }
+  ),
   {},
   (cur, next) => union(cur, next)
 ) // Converts the flat array to an object like { '${id1}': {}, '${id2}': {} }
-var identity = !empty(managedIdentities)
+var identity = !empty(managedIdentities) || !empty(formattedUserAssignedIdentities)
   ? {
       type: (managedIdentities.?systemAssigned ?? false)
-        ? (!empty(managedIdentities.?userAssignedResourceIds ?? {}) ? 'SystemAssigned, UserAssigned' : 'SystemAssigned')
-        : (!empty(managedIdentities.?userAssignedResourceIds ?? {}) ? 'UserAssigned' : null)
+        ? (!empty(formattedUserAssignedIdentities) ? 'SystemAssigned, UserAssigned' : 'SystemAssigned')
+        : (!empty(formattedUserAssignedIdentities) ? 'UserAssigned' : null)
       userAssignedIdentities: !empty(formattedUserAssignedIdentities) ? formattedUserAssignedIdentities : null
     }
   : null
@@ -286,9 +294,11 @@ var formattedRoleAssignments = [
   })
 ]
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.cognitiveservices-account.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -307,23 +317,23 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
 
 var isHSMManagedCMK = split(customerManagedKey.?keyVaultResourceId ?? '', '/')[?7] == 'managedHSMs'
 
-resource cMKKeyVault 'Microsoft.KeyVault/vaults@2025-05-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
-  name: last(split(customerManagedKey.?keyVaultResourceId!, '/'))
+resource cMKKeyVault 'Microsoft.KeyVault/vaults@2026-02-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
+  name: last(split(customerManagedKey!.?keyVaultResourceId!, '/'))
   scope: resourceGroup(
-    split(customerManagedKey.?keyVaultResourceId!, '/')[2],
-    split(customerManagedKey.?keyVaultResourceId!, '/')[4]
+    split(customerManagedKey!.?keyVaultResourceId!, '/')[2],
+    split(customerManagedKey!.?keyVaultResourceId!, '/')[4]
   )
 
-  resource cMKKey 'keys@2025-05-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
-    name: customerManagedKey.?keyName!
+  resource cMKKey 'keys@2026-02-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
+    name: customerManagedKey!.?keyName!
   }
 }
 
-resource cMKUserAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2025-01-31-preview' existing = if (!empty(customerManagedKey.?userAssignedIdentityResourceId)) {
-  name: last(split(customerManagedKey.?userAssignedIdentityResourceId!, '/'))
+resource cMKUserAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = if (!empty(customerManagedKey.?userAssignedIdentityResourceId)) {
+  name: last(split(customerManagedKey!.?userAssignedIdentityResourceId!, '/'))
   scope: resourceGroup(
-    split(customerManagedKey.?userAssignedIdentityResourceId!, '/')[2],
-    split(customerManagedKey.?userAssignedIdentityResourceId!, '/')[4]
+    split(customerManagedKey!.?userAssignedIdentityResourceId!, '/')[2],
+    split(customerManagedKey!.?userAssignedIdentityResourceId!, '/')[4]
   )
 }
 
@@ -391,18 +401,17 @@ resource cognitiveService 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
 }
 
 @batchSize(1)
-resource cognitiveService_deployments 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = [
-  for (deployment, index) in (deployments ?? []): {
-    parent: cognitiveService
-    name: deployment.?name ?? '${name}-deployments'
-    properties: {
-      model: deployment.model
-      raiPolicyName: deployment.?raiPolicyName
-      versionUpgradeOption: deployment.?versionUpgradeOption
-    }
-    sku: deployment.?sku ?? {
-      name: 'Standard'
-      capacity: 1
+module cognitiveService_deployments 'deployment/main.bicep' = [
+  for (deploymentConfiguration, index) in (deployments ?? []): {
+    name: '${uniqueString(deployment().name, location)}-cognitiveservice-deployment-${index}'
+    params: {
+      accountName: cognitiveService.name
+      name: deploymentConfiguration.?name ?? '${name}-deployments'
+      model: deploymentConfiguration.model
+      sku: deploymentConfiguration.?sku
+      raiPolicyName: deploymentConfiguration.?raiPolicyName
+      versionUpgradeOption: deploymentConfiguration.?versionUpgradeOption
+      modelProviderData: deploymentConfiguration.?modelProviderData
     }
   }
 ]
@@ -543,6 +552,21 @@ resource cognitiveService_roleAssignments 'Microsoft.Authorization/roleAssignmen
   }
 ]
 
+module cognitiveService_keys 'modules/keys.bicep' = if (!disableLocalAuth || contains(
+  secretsExportConfiguration ?? {},
+  'accessKey1Name'
+) || contains(secretsExportConfiguration ?? {}, 'accessKey2Name')) {
+  name: '${uniqueString(deployment().name, location)}-cognitiveService-keys'
+  params: {
+    accountName: cognitiveService.name
+  }
+  // Child writes can leave the account in a non-terminal state while listKeys runs.
+  dependsOn: [
+    cognitiveService_deployments
+    cognitiveService_commitmentPlans
+  ]
+}
+
 module secretsExport 'modules/keyVaultExport.bicep' = if (secretsExportConfiguration != null) {
   name: '${uniqueString(deployment().name, location)}-secrets-kv'
   scope: resourceGroup(
@@ -557,7 +581,8 @@ module secretsExport 'modules/keyVaultExport.bicep' = if (secretsExportConfigura
         ? [
             {
               name: secretsExportConfiguration!.?accessKey1Name
-              value: cognitiveService.listKeys().key1
+              #disable-next-line BCP318 // This export enables the key module; secure outputs require a direct module reference.
+              value: cognitiveService_keys.outputs.primaryKey
             }
           ]
         : [],
@@ -565,7 +590,8 @@ module secretsExport 'modules/keyVaultExport.bicep' = if (secretsExportConfigura
         ? [
             {
               name: secretsExportConfiguration!.?accessKey2Name
-              value: cognitiveService.listKeys().key2
+              #disable-next-line BCP318 // This export enables the key module; secure outputs require a direct module reference.
+              value: cognitiveService_keys.outputs.secondaryKey
             }
           ]
         : []
@@ -613,15 +639,41 @@ output privateEndpoints privateEndpointOutputType[] = [
 
 @secure()
 @description('The primary access key.')
-output primaryKey string? = !disableLocalAuth ? cognitiveService.listKeys().key1 : null
+#disable-next-line BCP318 // Local auth enables the key module; secure outputs require a direct module reference.
+output primaryKey string? = !disableLocalAuth ? cognitiveService_keys.outputs.primaryKey : null
 
 @secure()
 @description('The secondary access key.')
-output secondaryKey string? = !disableLocalAuth ? cognitiveService.listKeys().key2 : null
+#disable-next-line BCP318 // Local auth enables the key module; secure outputs require a direct module reference.
+output secondaryKey string? = !disableLocalAuth ? cognitiveService_keys.outputs.secondaryKey : null
 
 // ================ //
 // Definitions      //
 // ================ //
+
+import { modelProviderDataType } from 'deployment/main.bicep'
+
+@export()
+@description('The type for a Cognitive Services account deployment.')
+type deploymentType = {
+  @description('Optional. The name of the Cognitive Services account deployment.')
+  name: string?
+
+  @description('Required. Properties of the deployment model.')
+  model: resourceInput<'Microsoft.CognitiveServices/accounts/deployments@2025-06-01'>.properties.model
+
+  @description('Optional. The resource model definition representing the SKU.')
+  sku: resourceInput<'Microsoft.CognitiveServices/accounts/deployments@2025-06-01'>.sku?
+
+  @description('Optional. The name of the RAI policy.')
+  raiPolicyName: string?
+
+  @description('Optional. The version upgrade option.')
+  versionUpgradeOption: string?
+
+  @description('Optional. Model-provider attestation required by the Cognitive Services resource provider for partner models such as Anthropic Claude. Documented in [Deploy and use Claude on Microsoft Foundry](https://learn.microsoft.com/en-us/azure/developer/ai/how-to/deploy-claude-foundry#terms-of-use). This property is not yet reflected in the published OpenAPI spec (tracked in [Azure/azure-rest-api-specs#43610](https://github.com/Azure/azure-rest-api-specs/issues/43610)), so its exact shape may still change once the spec is updated.')
+  modelProviderData: modelProviderDataType?
+}
 
 @export()
 @description('The type for the private endpoint output.')
@@ -646,49 +698,6 @@ type privateEndpointOutputType = {
 
   @description('The IDs of the network interfaces associated with the private endpoint.')
   networkInterfaceResourceIds: string[]
-}
-
-@export()
-@description('The type for a cognitive services account deployment.')
-type deploymentType = {
-  @description('Optional. Specify the name of cognitive service account deployment.')
-  name: string?
-
-  @description('Required. Properties of Cognitive Services account deployment model.')
-  model: {
-    @description('Required. The name of Cognitive Services account deployment model.')
-    name: string
-
-    @description('Required. The format of Cognitive Services account deployment model.')
-    format: string
-
-    @description('Conditional. The version of Cognitive Services account deployment model. Required if the model does not have a default version.')
-    version: string?
-  }
-
-  @description('Optional. The resource model definition representing SKU.')
-  sku: {
-    @description('Required. The name of the resource model definition representing SKU.')
-    name: string
-
-    @description('Optional. The capacity of the resource model definition representing SKU.')
-    capacity: int?
-
-    @description('Optional. The tier of the resource model definition representing SKU.')
-    tier: string?
-
-    @description('Optional. The size of the resource model definition representing SKU.')
-    size: string?
-
-    @description('Optional. The family of the resource model definition representing SKU.')
-    family: string?
-  }?
-
-  @description('Optional. The name of RAI policy.')
-  raiPolicyName: string?
-
-  @description('Optional. The version upgrade option.')
-  versionUpgradeOption: string?
 }
 
 @export()

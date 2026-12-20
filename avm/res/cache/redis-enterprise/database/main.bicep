@@ -58,6 +58,9 @@ param geoReplication geoReplicationType?
 @description('Optional. Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules).')
 param modules moduleType[] = []
 
+@description('Optional. Keyspace events that trigger notifications, e.g. \'KEA\'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/).')
+param notifyKeyspaceEvents string?
+
 @description('Optional. TCP port of the database endpoint.')
 @minValue(10000)
 @maxValue(10000)
@@ -71,7 +74,7 @@ param persistence persistenceType = {
 @description('Optional. Access policy assignments for Microsoft Entra authentication. Only supported on Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized.')
 param accessPolicyAssignments accessPolicyAssignmentType[]?
 
-import { diagnosticSettingLogsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
+import { diagnosticSettingLogsOnlyType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. The database-level diagnostic settings of the service.')
 param diagnosticSettings diagnosticSettingLogsOnlyType[]?
 
@@ -79,7 +82,7 @@ param diagnosticSettings diagnosticSettingLogsOnlyType[]?
 // Resources      //
 // ============== //
 
-resource redisCluster 'Microsoft.Cache/redisEnterprise@2025-07-01' existing = {
+resource redisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
   name: redisClusterName
 }
 
@@ -89,7 +92,7 @@ var isAmr = startsWith(clusterSku, 'Balanced') || startsWith(clusterSku, 'Comput
   'FlashOptimized'
 ) || startsWith(clusterSku, 'MemoryOptimized')
 
-resource redisDatabase 'Microsoft.Cache/redisEnterprise/databases@2025-07-01' = {
+resource redisDatabase 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
   parent: redisCluster
   name: name
   properties: {
@@ -100,6 +103,7 @@ resource redisDatabase 'Microsoft.Cache/redisEnterprise/databases@2025-07-01' = 
     evictionPolicy: evictionPolicy
     geoReplication: !empty(geoReplication) ? geoReplication : null
     modules: modules
+    notifyKeyspaceEvents: notifyKeyspaceEvents
     port: port
     persistence: persistence.type != 'disabled'
       ? {
@@ -112,11 +116,12 @@ resource redisDatabase 'Microsoft.Cache/redisEnterprise/databases@2025-07-01' = 
   }
 }
 
+@batchSize(1)
 module database_accessPolicyAssignments 'access-policy-assignment/main.bicep' = [
   for (assignment, index) in (accessPolicyAssignments ?? []): {
     name: '${uniqueString(deployment().name)}-redis-apa-${index}'
     params: {
-      name: assignment.name
+      name: assignment.?name
       clusterName: redisCluster.name
       databaseName: redisDatabase.name
       accessPolicyName: assignment.?accessPolicyName
@@ -171,9 +176,7 @@ output endpoint string = '${redisCluster.properties.hostName}:${redisDatabase.pr
 
 @secure()
 @description('The primary access key.')
-output primaryAccessKey string? = accessKeysAuthentication == 'Enabled'
-  ? redisDatabase.listKeys().primaryKey
-  : null
+output primaryAccessKey string? = accessKeysAuthentication == 'Enabled' ? redisDatabase.listKeys().primaryKey : null
 
 @secure()
 @description('The primary connection string.')
@@ -189,9 +192,7 @@ output primaryStackExchangeRedisConnectionString string? = accessKeysAuthenticat
 
 @secure()
 @description('The secondary access key.')
-output secondaryAccessKey string? = accessKeysAuthentication == 'Enabled'
-  ? redisDatabase.listKeys().secondaryKey
-  : null
+output secondaryAccessKey string? = accessKeysAuthentication == 'Enabled' ? redisDatabase.listKeys().secondaryKey : null
 
 @secure()
 @description('The secondary connection string.')
@@ -263,7 +264,7 @@ type linkedDatabaseType = {
 
 @export()
 type accessPolicyAssignmentType = {
-  @description('Optional. Name of the access policy assignment.')
+  @description('Optional. Name of the access policy assignment. Defaults to the user object ID without hyphens.')
   name: string?
 
   @description('Required. Object ID to which the access policy will be assigned.')
