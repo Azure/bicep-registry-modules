@@ -10,6 +10,9 @@ param name string = 'backupPolicy'
 @description('Optional. The location of the backup policy.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-01'>.tags?
+
 @description('Optional. The daily backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter\'s max).')
 @minValue(2)
 @maxValue(1019)
@@ -60,6 +63,7 @@ resource backupPolicies 'Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {
     enabled: enabled
     dailyBackupsToKeep: dailyBackupsToKeep

@@ -66,6 +66,11 @@ module testDeployment '../../../main.bicep' = {
           minute: 0
           hour: 0
         }
+        tags: {
+          'hidden-title': 'This is visible in the resource name'
+          Environment: 'Non-Prod'
+          Role: 'DeploymentValidation'
+        }
       }
     ]
     capacityPools: [

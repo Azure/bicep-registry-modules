@@ -27,7 +27,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
-| `Microsoft.Network/virtualNetworks` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks)</li></ul> |
+| `Microsoft.Network/virtualNetworks` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-07-01/virtualNetworks)</li></ul> |
 | `Microsoft.Network/virtualNetworks/subnets` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/subnets)</li></ul> |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
 
@@ -542,6 +542,11 @@ module virtualNetwork 'br/public:avm/res/network/virtual-network:<version>' = {
         name: 'AzureFirewallSubnet'
       }
     ]
+    summarizedGatewayPrefixes: {
+      addressPrefixes: [
+        '<addressPrefix>'
+      ]
+    }
     tags: {
       Environment: 'Non-Prod'
       'hidden-title': 'This is visible in the resource name'
@@ -696,6 +701,13 @@ module virtualNetwork 'br/public:avm/res/network/virtual-network:<version>' = {
         }
       ]
     },
+    "summarizedGatewayPrefixes": {
+      "value": {
+        "addressPrefixes": [
+          "<addressPrefix>"
+        ]
+      }
+    },
     "tags": {
       "value": {
         "Environment": "Non-Prod",
@@ -832,6 +844,11 @@ param subnets = [
     name: 'AzureFirewallSubnet'
   }
 ]
+param summarizedGatewayPrefixes = {
+  addressPrefixes: [
+    '<addressPrefix>'
+  ]
+}
 param tags = {
   Environment: 'Non-Prod'
   'hidden-title': 'This is visible in the resource name'
@@ -1348,6 +1365,7 @@ param tags = {
 | [`peerings`](#parameter-peerings) | array | Virtual Network Peering configurations. |
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
 | [`subnets`](#parameter-subnets) | array | An Array of subnets to deploy to the Virtual Network. |
+| [`summarizedGatewayPrefixes`](#parameter-summarizedgatewayprefixes) | object | The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other. |
 | [`tags`](#parameter-tags) | object | Tags of the resource. |
 | [`virtualNetworkBgpCommunity`](#parameter-virtualnetworkbgpcommunity) | string | The BGP community associated with the virtual network. |
 | [`vnetEncryption`](#parameter-vnetencryption) | bool | Indicates if encryption is enabled on virtual network and if VM without encryption is allowed in encrypted VNet. Requires the EnableVNetEncryption feature to be registered for the subscription and a supported region to use this property. |
@@ -2165,6 +2183,13 @@ Set this property to Tenant to allow sharing subnet with other subscriptions in 
     'Tenant'
   ]
   ```
+
+### Parameter: `summarizedGatewayPrefixes`
+
+The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other.
+
+- Required: No
+- Type: object
 
 ### Parameter: `tags`
 
