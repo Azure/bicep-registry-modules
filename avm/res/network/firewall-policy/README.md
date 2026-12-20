@@ -17,6 +17,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 - [Parameters](#Parameters)
 - [Outputs](#Outputs)
 - [Cross-referenced modules](#Cross-referenced-modules)
+- [Notes](#Notes)
 - [Data Collection](#Data-Collection)
 
 ## Resource Types
@@ -39,7 +40,9 @@ The following section provides usage examples for the module, which were used to
 - [Using only defaults](#example-1-using-only-defaults)
 - [Using explicit proxy](#example-2-using-explicit-proxy)
 - [Using large parameter set](#example-3-using-large-parameter-set)
-- [WAF-aligned](#example-4-waf-aligned)
+- [Using rule collection groups](#example-4-using-rule-collection-groups)
+- [Deploying the rule collection groups separately](#example-5-deploying-the-rule-collection-groups-separately)
+- [WAF-aligned](#example-6-waf-aligned)
 
 ### Example 1: _Using only defaults_
 
@@ -521,7 +524,641 @@ param tier = 'Premium'
 </details>
 <p>
 
-### Example 4: _WAF-aligned_
+### Example 4: _Using rule collection groups_
+
+This instance deploys the module with a NAT rule collection and filter rule collections with network and application rules, typed with the exported `ruleCollectionGroupType`.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/rule-collections]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
+  params: {
+    // Required parameters
+    name: 'nfprc001'
+    // Non-required parameters
+    location: '<location>'
+    ruleCollectionGroups: [
+      {
+        name: 'port-forwarding'
+        priority: 100
+        ruleCollections: [
+          {
+            action: {
+              type: 'DNAT'
+            }
+            name: 'dnat-inbound'
+            priority: 100
+            ruleCollectionType: 'FirewallPolicyNatRuleCollection'
+            rules: [
+              {
+                description: 'RDP from the management network to the jump host.'
+                destinationAddresses: [
+                  '198.51.100.10'
+                ]
+                destinationPorts: [
+                  '3389'
+                ]
+                ipProtocols: [
+                  'TCP'
+                ]
+                name: 'rdp-jumphost'
+                ruleType: 'NatRule'
+                sourceAddresses: [
+                  '203.0.113.0/24'
+                ]
+                translatedAddress: '10.0.0.4'
+                translatedPort: '3389'
+              }
+            ]
+          }
+        ]
+      }
+      {
+        name: 'general'
+        priority: 200
+        ruleCollections: [
+          {
+            action: {
+              type: 'Allow'
+            }
+            name: 'allow-network'
+            priority: 100
+            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+            rules: [
+              {
+                description: 'DNS to the DNS servers.'
+                destinationAddresses: [
+                  '10.0.1.4'
+                  '10.0.1.5'
+                ]
+                destinationPorts: [
+                  '53'
+                ]
+                ipProtocols: [
+                  'TCP'
+                  'UDP'
+                ]
+                name: 'dns'
+                ruleType: 'NetworkRule'
+                sourceAddresses: [
+                  '10.0.0.0/16'
+                ]
+              }
+              {
+                description: 'HTTPS to Azure Monitor, addressed by its service tag.'
+                destinationAddresses: [
+                  'AzureMonitor'
+                ]
+                destinationPorts: [
+                  '443'
+                ]
+                ipProtocols: [
+                  'TCP'
+                ]
+                name: 'azure-monitor'
+                ruleType: 'NetworkRule'
+                sourceAddresses: [
+                  '10.0.0.0/16'
+                ]
+              }
+            ]
+          }
+          {
+            action: {
+              type: 'Allow'
+            }
+            name: 'allow-application'
+            priority: 200
+            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+            rules: [
+              {
+                description: 'Windows Update, addressed by its FQDN tag.'
+                fqdnTags: [
+                  'WindowsUpdate'
+                ]
+                name: 'windows-update'
+                protocols: [
+                  {
+                    port: 80
+                    protocolType: 'Http'
+                  }
+                  {
+                    port: 443
+                    protocolType: 'Https'
+                  }
+                ]
+                ruleType: 'ApplicationRule'
+                sourceAddresses: [
+                  '10.0.0.0/16'
+                ]
+              }
+              {
+                description: 'HTTPS to Microsoft Learn.'
+                name: 'microsoft-learn'
+                protocols: [
+                  {
+                    port: 443
+                    protocolType: 'Https'
+                  }
+                ]
+                ruleType: 'ApplicationRule'
+                sourceAddresses: [
+                  '10.0.0.0/16'
+                ]
+                targetFqdns: [
+                  'learn.microsoft.com'
+                ]
+              }
+            ]
+          }
+          {
+            action: {
+              type: 'Deny'
+            }
+            name: 'deny-smb'
+            priority: 3000
+            ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+            rules: [
+              {
+                description: 'SMB out of the virtual network.'
+                destinationAddresses: [
+                  '*'
+                ]
+                destinationPorts: [
+                  '445'
+                ]
+                ipProtocols: [
+                  'TCP'
+                ]
+                name: 'smb'
+                ruleType: 'NetworkRule'
+                sourceAddresses: [
+                  '10.0.0.0/16'
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+    tier: 'Standard'
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "nfprc001"
+    },
+    // Non-required parameters
+    "location": {
+      "value": "<location>"
+    },
+    "ruleCollectionGroups": {
+      "value": [
+        {
+          "name": "port-forwarding",
+          "priority": 100,
+          "ruleCollections": [
+            {
+              "action": {
+                "type": "DNAT"
+              },
+              "name": "dnat-inbound",
+              "priority": 100,
+              "ruleCollectionType": "FirewallPolicyNatRuleCollection",
+              "rules": [
+                {
+                  "description": "RDP from the management network to the jump host.",
+                  "destinationAddresses": [
+                    "198.51.100.10"
+                  ],
+                  "destinationPorts": [
+                    "3389"
+                  ],
+                  "ipProtocols": [
+                    "TCP"
+                  ],
+                  "name": "rdp-jumphost",
+                  "ruleType": "NatRule",
+                  "sourceAddresses": [
+                    "203.0.113.0/24"
+                  ],
+                  "translatedAddress": "10.0.0.4",
+                  "translatedPort": "3389"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "general",
+          "priority": 200,
+          "ruleCollections": [
+            {
+              "action": {
+                "type": "Allow"
+              },
+              "name": "allow-network",
+              "priority": 100,
+              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
+              "rules": [
+                {
+                  "description": "DNS to the DNS servers.",
+                  "destinationAddresses": [
+                    "10.0.1.4",
+                    "10.0.1.5"
+                  ],
+                  "destinationPorts": [
+                    "53"
+                  ],
+                  "ipProtocols": [
+                    "TCP",
+                    "UDP"
+                  ],
+                  "name": "dns",
+                  "ruleType": "NetworkRule",
+                  "sourceAddresses": [
+                    "10.0.0.0/16"
+                  ]
+                },
+                {
+                  "description": "HTTPS to Azure Monitor, addressed by its service tag.",
+                  "destinationAddresses": [
+                    "AzureMonitor"
+                  ],
+                  "destinationPorts": [
+                    "443"
+                  ],
+                  "ipProtocols": [
+                    "TCP"
+                  ],
+                  "name": "azure-monitor",
+                  "ruleType": "NetworkRule",
+                  "sourceAddresses": [
+                    "10.0.0.0/16"
+                  ]
+                }
+              ]
+            },
+            {
+              "action": {
+                "type": "Allow"
+              },
+              "name": "allow-application",
+              "priority": 200,
+              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
+              "rules": [
+                {
+                  "description": "Windows Update, addressed by its FQDN tag.",
+                  "fqdnTags": [
+                    "WindowsUpdate"
+                  ],
+                  "name": "windows-update",
+                  "protocols": [
+                    {
+                      "port": 80,
+                      "protocolType": "Http"
+                    },
+                    {
+                      "port": 443,
+                      "protocolType": "Https"
+                    }
+                  ],
+                  "ruleType": "ApplicationRule",
+                  "sourceAddresses": [
+                    "10.0.0.0/16"
+                  ]
+                },
+                {
+                  "description": "HTTPS to Microsoft Learn.",
+                  "name": "microsoft-learn",
+                  "protocols": [
+                    {
+                      "port": 443,
+                      "protocolType": "Https"
+                    }
+                  ],
+                  "ruleType": "ApplicationRule",
+                  "sourceAddresses": [
+                    "10.0.0.0/16"
+                  ],
+                  "targetFqdns": [
+                    "learn.microsoft.com"
+                  ]
+                }
+              ]
+            },
+            {
+              "action": {
+                "type": "Deny"
+              },
+              "name": "deny-smb",
+              "priority": 3000,
+              "ruleCollectionType": "FirewallPolicyFilterRuleCollection",
+              "rules": [
+                {
+                  "description": "SMB out of the virtual network.",
+                  "destinationAddresses": [
+                    "*"
+                  ],
+                  "destinationPorts": [
+                    "445"
+                  ],
+                  "ipProtocols": [
+                    "TCP"
+                  ],
+                  "name": "smb",
+                  "ruleType": "NetworkRule",
+                  "sourceAddresses": [
+                    "10.0.0.0/16"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "tier": {
+      "value": "Standard"
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/network/firewall-policy:<version>'
+
+// Required parameters
+param name = 'nfprc001'
+// Non-required parameters
+param location = '<location>'
+param ruleCollectionGroups = [
+  {
+    name: 'port-forwarding'
+    priority: 100
+    ruleCollections: [
+      {
+        action: {
+          type: 'DNAT'
+        }
+        name: 'dnat-inbound'
+        priority: 100
+        ruleCollectionType: 'FirewallPolicyNatRuleCollection'
+        rules: [
+          {
+            description: 'RDP from the management network to the jump host.'
+            destinationAddresses: [
+              '198.51.100.10'
+            ]
+            destinationPorts: [
+              '3389'
+            ]
+            ipProtocols: [
+              'TCP'
+            ]
+            name: 'rdp-jumphost'
+            ruleType: 'NatRule'
+            sourceAddresses: [
+              '203.0.113.0/24'
+            ]
+            translatedAddress: '10.0.0.4'
+            translatedPort: '3389'
+          }
+        ]
+      }
+    ]
+  }
+  {
+    name: 'general'
+    priority: 200
+    ruleCollections: [
+      {
+        action: {
+          type: 'Allow'
+        }
+        name: 'allow-network'
+        priority: 100
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        rules: [
+          {
+            description: 'DNS to the DNS servers.'
+            destinationAddresses: [
+              '10.0.1.4'
+              '10.0.1.5'
+            ]
+            destinationPorts: [
+              '53'
+            ]
+            ipProtocols: [
+              'TCP'
+              'UDP'
+            ]
+            name: 'dns'
+            ruleType: 'NetworkRule'
+            sourceAddresses: [
+              '10.0.0.0/16'
+            ]
+          }
+          {
+            description: 'HTTPS to Azure Monitor, addressed by its service tag.'
+            destinationAddresses: [
+              'AzureMonitor'
+            ]
+            destinationPorts: [
+              '443'
+            ]
+            ipProtocols: [
+              'TCP'
+            ]
+            name: 'azure-monitor'
+            ruleType: 'NetworkRule'
+            sourceAddresses: [
+              '10.0.0.0/16'
+            ]
+          }
+        ]
+      }
+      {
+        action: {
+          type: 'Allow'
+        }
+        name: 'allow-application'
+        priority: 200
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        rules: [
+          {
+            description: 'Windows Update, addressed by its FQDN tag.'
+            fqdnTags: [
+              'WindowsUpdate'
+            ]
+            name: 'windows-update'
+            protocols: [
+              {
+                port: 80
+                protocolType: 'Http'
+              }
+              {
+                port: 443
+                protocolType: 'Https'
+              }
+            ]
+            ruleType: 'ApplicationRule'
+            sourceAddresses: [
+              '10.0.0.0/16'
+            ]
+          }
+          {
+            description: 'HTTPS to Microsoft Learn.'
+            name: 'microsoft-learn'
+            protocols: [
+              {
+                port: 443
+                protocolType: 'Https'
+              }
+            ]
+            ruleType: 'ApplicationRule'
+            sourceAddresses: [
+              '10.0.0.0/16'
+            ]
+            targetFqdns: [
+              'learn.microsoft.com'
+            ]
+          }
+        ]
+      }
+      {
+        action: {
+          type: 'Deny'
+        }
+        name: 'deny-smb'
+        priority: 3000
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        rules: [
+          {
+            description: 'SMB out of the virtual network.'
+            destinationAddresses: [
+              '*'
+            ]
+            destinationPorts: [
+              '445'
+            ]
+            ipProtocols: [
+              'TCP'
+            ]
+            name: 'smb'
+            ruleType: 'NetworkRule'
+            sourceAddresses: [
+              '10.0.0.0/16'
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
+param tier = 'Standard'
+```
+
+</details>
+<p>
+
+### Example 5: _Deploying the rule collection groups separately_
+
+This instance deploys the policy without rules. The rule collection groups are then deployed separately to the existing policy, addressed by its resource ID, one group at a time, as a separate rules pipeline would. The groups are typed with the exported `ruleCollectionGroupType`.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/separate-rule-collection-groups]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module firewallPolicy 'br/public:avm/res/network/firewall-policy:<version>' = {
+  params: {
+    // Required parameters
+    name: 'nfprcg001'
+    // Non-required parameters
+    location: '<location>'
+    tier: 'Standard'
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "nfprcg001"
+    },
+    // Non-required parameters
+    "location": {
+      "value": "<location>"
+    },
+    "tier": {
+      "value": "Standard"
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/network/firewall-policy:<version>'
+
+// Required parameters
+param name = 'nfprcg001'
+// Non-required parameters
+param location = '<location>'
+param tier = 'Standard'
+```
+
+</details>
+<p>
+
+### Example 6: _WAF-aligned_
 
 This instance deploys the module in alignment with the best-practices of the Azure Well-Architected Framework.
 
@@ -764,7 +1401,7 @@ param threatIntelMode = 'Deny'
 | [`managedIdentities`](#parameter-managedidentities) | object | The managed identity definition for this resource. |
 | [`retentionDays`](#parameter-retentiondays) | int | Number of days the insights should be enabled on the policy. |
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
-| [`ruleCollectionGroups`](#parameter-rulecollectiongroups) | array | Rule collection groups. |
+| [`ruleCollectionGroups`](#parameter-rulecollectiongroups) | array | Rule collection groups, with their rule collections in the resource provider format. |
 | [`servers`](#parameter-servers) | array | List of Custom DNS Servers. |
 | [`snat`](#parameter-snat) | object | The private IP addresses/IP ranges to which traffic will not be SNAT. |
 | [`tags`](#parameter-tags) | object | Tags of the Firewall policy resource. |
@@ -1298,9 +1935,40 @@ The principal type of the assigned principal ID.
 
 ### Parameter: `ruleCollectionGroups`
 
-Rule collection groups.
+Rule collection groups, with their rule collections in the resource provider format.
 
 - Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-rulecollectiongroupsname) | string | Name of the rule collection group. |
+| [`priority`](#parameter-rulecollectiongroupspriority) | int | Priority of the rule collection group, lower is processed earlier. |
+| [`ruleCollections`](#parameter-rulecollectiongroupsrulecollections) | array | Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections. |
+
+### Parameter: `ruleCollectionGroups.name`
+
+Name of the rule collection group.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `ruleCollectionGroups.priority`
+
+Priority of the rule collection group, lower is processed earlier.
+
+- Required: Yes
+- Type: int
+- MinValue: 100
+- MaxValue: 65000
+
+### Parameter: `ruleCollectionGroups.ruleCollections`
+
+Rule collections of the group, in the resource provider format. Pass an empty array for a group without rule collections.
+
+- Required: Yes
 - Type: array
 
 ### Parameter: `servers`
@@ -1414,6 +2082,26 @@ This section gives you an overview of all local-referenced module files (i.e., o
 | `br/public:avm/utl/types/avm-common-types:0.5.1` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.6.0` | Remote reference |
 
+## Notes
+### Typed rule collections
+
+`ruleCollectionGroups` (and `ruleCollections` of the `rule-collection-group` child module) take the rule collections in the resource provider format. They are typed with `ruleCollectionType`, which is derived from the `Microsoft.Network/firewallPolicies/ruleCollectionGroups` resource schema, so editors validate and autocomplete the rule collections and their rules. Set the `ruleCollectionType`, the priority and the source, destination, port and protocol of each rule explicitly: the module adds no defaults.
+
+To get the same validation on a value you build in a variable first, import the exported types:
+
+```bicep
+import { ruleCollectionGroupType } from 'br/public:avm/res/network/firewall-policy:<version>'
+
+var ruleCollectionGroups ruleCollectionGroupType[] = [ ... ]
+```
+
+`ruleCollectionType` is exported by the `rule-collection-group` child module.
+
+### Deploying the rule collection groups separately
+
+The policy and its rules can be deployed separately, for example the policy with the hub network and the rules from their own pipeline. Deploy the policy without `ruleCollectionGroups`, then deploy each group to the existing policy with the `avm/res/network/firewall-policy/rule-collection-group` child module. Redeploying the policy does not remove the groups.
+
+Rule collection groups of one policy must be deployed one after the other, so use `@batchSize(1)` when deploying several. The 'Deploying the rule collection groups separately' example shows this.
 ## Data Collection
 
 The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the [repository](https://aka.ms/avm/telemetry). There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft's privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
