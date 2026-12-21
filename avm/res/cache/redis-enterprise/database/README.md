@@ -13,8 +13,8 @@ This module deploys a Redis database in a Redis Enterprise or Azure Managed Redi
 
 | Resource Type | API Version | References |
 | :-- | :-- | :-- |
-| `Microsoft.Cache/redisEnterprise/databases` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise/databases)</li></ul> |
-| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
+| `Microsoft.Cache/redisEnterprise/databases` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise/databases)</li></ul> |
+| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
 
 ## Parameters
@@ -39,6 +39,7 @@ This module deploys a Redis database in a Redis Enterprise or Azure Managed Redi
 | [`geoReplication`](#parameter-georeplication) | object | The active geo-replication settings of the service. All caches within a geo-replication group must have the same configuration. |
 | [`modules`](#parameter-modules) | array | Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules). |
 | [`name`](#parameter-name) | string | Name of the database. |
+| [`notifyKeyspaceEvents`](#parameter-notifykeyspaceevents) | string | Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/). |
 | [`persistence`](#parameter-persistence) | object | The persistence settings of the service. |
 | [`port`](#parameter-port) | int | TCP port of the database endpoint. |
 
@@ -82,7 +83,7 @@ Access policy assignments for Microsoft Entra authentication. Only supported on 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`accessPolicyName`](#parameter-accesspolicyassignmentsaccesspolicyname) | string | Name of the access policy to be assigned. The current only allowed name is 'default'. |
-| [`name`](#parameter-accesspolicyassignmentsname) | string | Name of the access policy assignment. |
+| [`name`](#parameter-accesspolicyassignmentsname) | string | Name of the access policy assignment. Defaults to the user object ID without hyphens. |
 
 ### Parameter: `accessPolicyAssignments.userObjectId`
 
@@ -106,7 +107,7 @@ Name of the access policy to be assigned. The current only allowed name is 'defa
 
 ### Parameter: `accessPolicyAssignments.name`
 
-Name of the access policy assignment.
+Name of the access policy assignment. Defaults to the user object ID without hyphens.
 
 - Required: No
 - Type: string
@@ -388,6 +389,13 @@ Name of the database.
   ]
   ```
 
+### Parameter: `notifyKeyspaceEvents`
+
+Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/).
+
+- Required: No
+- Type: string
+
 ### Parameter: `persistence`
 
 The persistence settings of the service.
@@ -545,4 +553,4 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
+| `br/public:avm/utl/types/avm-common-types:0.7.0` | Remote reference |

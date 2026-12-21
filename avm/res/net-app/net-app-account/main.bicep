@@ -174,9 +174,11 @@ resource cMKUserAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentiti
   )
 }
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.netapp-netappaccount.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -258,6 +260,7 @@ module netAppAccount_backupPolicies 'backup-policy/main.bicep' = [
       weeklyBackupsToKeep: backupPolicy.?weeklyBackupsToKeep
       enabled: backupPolicy.?enabled
       location: backupPolicy.?location ?? location
+      tags: backupPolicy.?tags ?? tags
       enableTelemetry: enableReferencedModulesTelemetry
     }
   }
@@ -275,6 +278,7 @@ module netAppAccount_snapshotPolicies 'snapshot-policy/main.bicep' = [
       hourlySchedule: snapshotPolicy.?hourlySchedule
       monthlySchedule: snapshotPolicy.?monthlySchedule
       weeklySchedule: snapshotPolicy.?weeklySchedule
+      tags: snapshotPolicy.?tags ?? tags
       enableTelemetry: enableReferencedModulesTelemetry
     }
   }
@@ -286,6 +290,7 @@ module netAppAccount_backupVault 'backup-vault/main.bicep' = if (!empty(backupVa
     netAppAccountName: netAppAccount.name
     name: backupVault.?name
     location: backupVault.?location ?? location
+    tags: backupVault.?tags ?? tags
     enableTelemetry: enableReferencedModulesTelemetry
   }
 }
@@ -322,6 +327,7 @@ module netAppAccount_backupVaultBackups 'backup-vault/main.bicep' = if (!empty(b
     name: backupVault.?name
     backups: backupVault.?backups
     location: backupVault.?location ?? location
+    tags: backupVault.?tags ?? tags
     enableTelemetry: enableReferencedModulesTelemetry
   }
   dependsOn: [
@@ -371,6 +377,9 @@ type backupVaultType = {
 
   @description('Optional. Location of the backup vault.')
   location: string?
+
+  @description('Optional. Tags of the backup vault. Defaults to the NetApp account tags.')
+  tags: resourceInput<'Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01'>.tags?
 }
 
 import { volumeType } from 'capacity-pool/main.bicep'
@@ -420,6 +429,9 @@ type snapshotPolicyType = {
   @description('Optional. Location of the snapshot policy.')
   location: string?
 
+  @description('Optional. Tags of the snapshot policy. Defaults to the NetApp account tags.')
+  tags: resourceInput<'Microsoft.NetApp/netAppAccounts/snapshotPolicies@2025-01-01'>.tags?
+
   @description('Optional. Daily schedule for the snapshot policy.')
   dailySchedule: dailyScheduleType?
 
@@ -441,6 +453,9 @@ type backupPolicyType = {
 
   @description('Optional. The location of the backup policy.')
   location: string?
+
+  @description('Optional. Tags of the backup policy. Defaults to the NetApp account tags.')
+  tags: resourceInput<'Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-01'>.tags?
 
   @description('Optional. The daily backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter\'s max).')
   @minValue(2)

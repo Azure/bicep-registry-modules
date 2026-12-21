@@ -25,9 +25,9 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | :-- | :-- | :-- |
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
-| `Microsoft.Cache/redisEnterprise` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise)</li></ul> |
-| `Microsoft.Cache/redisEnterprise/databases` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise/databases)</li></ul> |
-| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2025-07-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
+| `Microsoft.Cache/redisEnterprise` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise)</li></ul> |
+| `Microsoft.Cache/redisEnterprise/databases` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise/databases)</li></ul> |
+| `Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments` | 2026-09-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.cache_redisenterprise_databases_accesspolicyassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Cache/2026-09-01/redisEnterprise/databases/accessPolicyAssignments)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
 | `Microsoft.Network/privateEndpoints` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/privateEndpoints)</li></ul> |
 | `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
@@ -176,7 +176,6 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
       accessKeysAuthentication: 'Disabled'
       accessPolicyAssignments: [
         {
-          name: 'assign1'
           userObjectId: '<userObjectId>'
         }
       ]
@@ -207,7 +206,6 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
         "accessKeysAuthentication": "Disabled",
         "accessPolicyAssignments": [
           {
-            "name": "assign1",
             "userObjectId": "<userObjectId>"
           }
         ]
@@ -234,7 +232,6 @@ param database = {
   accessKeysAuthentication: 'Disabled'
   accessPolicyAssignments: [
     {
-      name: 'assign1'
       userObjectId: '<userObjectId>'
     }
   ]
@@ -636,6 +633,7 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
           name: 'RediSearch'
         }
       ]
+      notifyKeyspaceEvents: 'KEA'
     }
     diagnosticSettings: [
       {
@@ -657,6 +655,26 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
     lock: {
       kind: 'CanNotDelete'
       name: 'myCustomLockName'
+    }
+    maintenanceConfiguration: {
+      maintenanceWindows: [
+        {
+          duration: 'PT9H'
+          schedule: {
+            dayOfWeek: 'Saturday'
+          }
+          startHourUtc: 0
+          type: 'Weekly'
+        }
+        {
+          duration: 'PT9H'
+          schedule: {
+            dayOfWeek: 'Sunday'
+          }
+          startHourUtc: 0
+          type: 'Weekly'
+        }
+      ]
     }
     managedIdentities: {
       userAssignedResourceIds: [
@@ -762,7 +780,8 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
           {
             "name": "RediSearch"
           }
-        ]
+        ],
+        "notifyKeyspaceEvents": "KEA"
       }
     },
     "diagnosticSettings": {
@@ -794,6 +813,28 @@ module redisEnterprise 'br/public:avm/res/cache/redis-enterprise:<version>' = {
       "value": {
         "kind": "CanNotDelete",
         "name": "myCustomLockName"
+      }
+    },
+    "maintenanceConfiguration": {
+      "value": {
+        "maintenanceWindows": [
+          {
+            "duration": "PT9H",
+            "schedule": {
+              "dayOfWeek": "Saturday"
+            },
+            "startHourUtc": 0,
+            "type": "Weekly"
+          },
+          {
+            "duration": "PT9H",
+            "schedule": {
+              "dayOfWeek": "Sunday"
+            },
+            "startHourUtc": 0,
+            "type": "Weekly"
+          }
+        ]
       }
     },
     "managedIdentities": {
@@ -908,6 +949,7 @@ param database = {
       name: 'RediSearch'
     }
   ]
+  notifyKeyspaceEvents: 'KEA'
 }
 param diagnosticSettings = [
   {
@@ -929,6 +971,26 @@ param location = '<location>'
 param lock = {
   kind: 'CanNotDelete'
   name: 'myCustomLockName'
+}
+param maintenanceConfiguration = {
+  maintenanceWindows: [
+    {
+      duration: 'PT9H'
+      schedule: {
+        dayOfWeek: 'Saturday'
+      }
+      startHourUtc: 0
+      type: 'Weekly'
+    }
+    {
+      duration: 'PT9H'
+      schedule: {
+        dayOfWeek: 'Sunday'
+      }
+      startHourUtc: 0
+      type: 'Weekly'
+    }
+  ]
 }
 param managedIdentities = {
   userAssignedResourceIds: [
@@ -1256,6 +1318,7 @@ param tags = {
 | [`highAvailability`](#parameter-highavailability) | string | Specifies whether to enable data replication for high availability. Used only with Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized. |
 | [`location`](#parameter-location) | string | Location for all resources. |
 | [`lock`](#parameter-lock) | object | The lock settings of the service. |
+| [`maintenanceConfiguration`](#parameter-maintenanceconfiguration) | object | Custom maintenance windows for the cluster. Only supported on Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized. [Learn more](https://learn.microsoft.com/azure/redis/scheduled-maintenance). |
 | [`managedIdentities`](#parameter-managedidentities) | object | The managed identity definition for this resource. |
 | [`minimumTlsVersion`](#parameter-minimumtlsversion) | string | The minimum TLS version for the Redis cluster to support. |
 | [`privateEndpoints`](#parameter-privateendpoints) | array | Configuration details for private endpoints. For security reasons, it is recommended to use private endpoints whenever possible. |
@@ -1384,6 +1447,7 @@ Database configuration.
 | [`geoReplication`](#parameter-databasegeoreplication) | object | The active geo-replication settings of the service. All caches within a geo-replication group must have the same configuration. |
 | [`modules`](#parameter-databasemodules) | array | Redis modules to enable. Restrictions may apply based on SKU and configuration. [Learn more](https://aka.ms/redis/enterprise/modules). |
 | [`name`](#parameter-databasename) | string | Name of the database. |
+| [`notifyKeyspaceEvents`](#parameter-databasenotifykeyspaceevents) | string | Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/). |
 | [`persistence`](#parameter-databasepersistence) | object | The persistence settings of the service. |
 | [`port`](#parameter-databaseport) | int | TCP port of the database endpoint. |
 
@@ -1419,7 +1483,7 @@ Access policy assignments for Microsoft Entra authentication. Only supported on 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`accessPolicyName`](#parameter-databaseaccesspolicyassignmentsaccesspolicyname) | string | Name of the access policy to be assigned. The current only allowed name is 'default'. |
-| [`name`](#parameter-databaseaccesspolicyassignmentsname) | string | Name of the access policy assignment. |
+| [`name`](#parameter-databaseaccesspolicyassignmentsname) | string | Name of the access policy assignment. Defaults to the user object ID without hyphens. |
 
 ### Parameter: `database.accessPolicyAssignments.userObjectId`
 
@@ -1443,7 +1507,7 @@ Name of the access policy to be assigned. The current only allowed name is 'defa
 
 ### Parameter: `database.accessPolicyAssignments.name`
 
-Name of the access policy assignment.
+Name of the access policy assignment. Defaults to the user object ID without hyphens.
 
 - Required: No
 - Type: string
@@ -1718,6 +1782,13 @@ Name of the database.
     'default'
   ]
   ```
+
+### Parameter: `database.notifyKeyspaceEvents`
+
+Keyspace events that trigger notifications, e.g. 'KEA'. Notifications are disabled if not set. [Learn more](https://redis.io/docs/latest/develop/use/keyspace-notifications/).
+
+- Required: No
+- Type: string
 
 ### Parameter: `database.persistence`
 
@@ -2029,6 +2100,13 @@ Specify the notes of the lock.
 
 - Required: No
 - Type: string
+
+### Parameter: `maintenanceConfiguration`
+
+Custom maintenance windows for the cluster. Only supported on Azure Managed Redis SKUs: Balanced, ComputeOptimized, FlashOptimized, and MemoryOptimized. [Learn more](https://learn.microsoft.com/azure/redis/scheduled-maintenance).
+
+- Required: No
+- Type: object
 
 ### Parameter: `managedIdentities`
 
@@ -2703,8 +2781,8 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/network/private-endpoint:0.12.0` | Remote reference |
-| `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
+| `br/public:avm/res/network/private-endpoint:0.12.2` | Remote reference |
+| `br/public:avm/utl/types/avm-common-types:0.7.0` | Remote reference |
 
 ## Data Collection
 

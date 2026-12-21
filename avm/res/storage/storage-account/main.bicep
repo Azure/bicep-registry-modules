@@ -367,9 +367,11 @@ var formattedManagementPolicies = union(
     : []
 )
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.storage-storageaccount.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -572,6 +574,7 @@ resource storageAccount_roleAssignments 'Microsoft.Authorization/roleAssignments
   }
 ]
 
+@batchSize(1)
 module storageAccount_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.11.1' = [
   for (privateEndpoint, index) in (privateEndpoints ?? []): {
     name: '${uniqueString(deployment().name, location)}-sa-PrivateEndpoint-${index}'
@@ -1021,10 +1024,10 @@ import { corsRuleType as fileCorsRuleType, fileShareType } from 'file-service/ma
 @description('The type of a file service.')
 type fileServiceType = {
   @description('Optional. Protocol settings for file service.')
-  protocolSettings: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.protocolSettings?
+  protocolSettings: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.protocolSettings?
 
   @description('Optional. The service properties for soft delete.')
-  shareDeleteRetentionPolicy: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2024-01-01'>.properties.shareDeleteRetentionPolicy?
+  shareDeleteRetentionPolicy: resourceInput<'Microsoft.Storage/storageAccounts/fileServices@2025-06-01'>.properties.shareDeleteRetentionPolicy?
 
   @description('Optional. File shares to create.')
   shares: fileShareType[]?

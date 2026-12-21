@@ -263,9 +263,11 @@ var publicNetworkAccessMode = !empty(publicNetworkAccess)
 
 var shouldConfigureNetworkRuleSet = networkRuleSetIpRules != null || (publicNetworkAccessMode == 'Enabled' && networkRuleSetDefaultAction == 'Deny')
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.containerregistry-registry.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -809,6 +811,7 @@ type webhookType = {
   name: string?
 
   @description('Required. The service URI for the webhook to post notifications.')
+  @secure()
   serviceUri: string
 
   @description('Optional. The status of the webhook at the time the operation was called.')

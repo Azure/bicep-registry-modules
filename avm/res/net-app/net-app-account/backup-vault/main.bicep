@@ -7,6 +7,9 @@ param name string = 'vault'
 @description('Optional. Location of the backup vault.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01'>.tags?
+
 @description('Conditional. The name of the parent NetApp account. Required if the template is used in a standalone deployment.')
 param netAppAccountName string
 
@@ -18,9 +21,11 @@ param enableTelemetry bool = true
 
 var enableReferencedModulesTelemetry = false
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.netapp-netappaccount-backupvault.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -45,6 +50,7 @@ resource backupVault 'Microsoft.NetApp/netAppAccounts/backupVaults@2025-01-01' =
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {}
 }
 

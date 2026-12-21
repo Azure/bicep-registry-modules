@@ -137,7 +137,7 @@ You can find the full example and the setup of its dependencies in the deploymen
 module registry 'br/public:avm/res/container-registry/registry:<version>' = {
   params: {
     // Required parameters
-    name: 'crrencr001'
+    name: '<name>'
     // Non-required parameters
     acrSku: 'Premium'
     customerManagedKey: {
@@ -165,7 +165,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
   "parameters": {
     // Required parameters
     "name": {
-      "value": "crrencr001"
+      "value": "<name>"
     },
     // Non-required parameters
     "acrSku": {
@@ -199,7 +199,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
 using 'br/public:avm/res/container-registry/registry:<version>'
 
 // Required parameters
-param name = 'crrencr001'
+param name = '<name>'
 // Non-required parameters
 param acrSku = 'Premium'
 param customerManagedKey = {
@@ -317,7 +317,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
         name: '37c5bf75-c804-4607-94a9-e7485164f9f7'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         name: '<name>'
@@ -377,11 +377,11 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
         status: 'enabled'
       }
     ]
-    trustPolicyStatus: '<trustPolicyStatus>'
+    trustPolicyStatus: 'disabled'
     webhooks: [
       {
         name: 'acrx001webhook'
-        serviceUri: 'https://www.contoso.com/webhook'
+        serviceUri: '<serviceUri>'
       }
     ]
   }
@@ -522,7 +522,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
           "name": "37c5bf75-c804-4607-94a9-e7485164f9f7",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "name": "<name>",
@@ -596,13 +596,13 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
       ]
     },
     "trustPolicyStatus": {
-      "value": "<trustPolicyStatus>"
+      "value": "disabled"
     },
     "webhooks": {
       "value": [
         {
           "name": "acrx001webhook",
-          "serviceUri": "https://www.contoso.com/webhook"
+          "serviceUri": "<serviceUri>"
         }
       ]
     }
@@ -709,7 +709,7 @@ param roleAssignments = [
     name: '37c5bf75-c804-4607-94a9-e7485164f9f7'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     name: '<name>'
@@ -769,11 +769,11 @@ param tokens = [
     status: 'enabled'
   }
 ]
-param trustPolicyStatus = '<trustPolicyStatus>'
+param trustPolicyStatus = 'disabled'
 param webhooks = [
   {
     name: 'acrx001webhook'
-    serviceUri: 'https://www.contoso.com/webhook'
+    serviceUri: '<serviceUri>'
   }
 ]
 ```
@@ -980,7 +980,7 @@ You can find the full example and the setup of its dependencies in the deploymen
 module registry 'br/public:avm/res/container-registry/registry:<version>' = {
   params: {
     // Required parameters
-    name: 'crrwaf001'
+    name: '<name>'
     // Non-required parameters
     acrAdminUserEnabled: false
     acrSku: 'Premium'
@@ -1023,7 +1023,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
       'hidden-title': 'This is visible in the resource name'
       Role: 'DeploymentValidation'
     }
-    trustPolicyStatus: '<trustPolicyStatus>'
+    trustPolicyStatus: 'disabled'
   }
 }
 ```
@@ -1042,7 +1042,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
   "parameters": {
     // Required parameters
     "name": {
-      "value": "crrwaf001"
+      "value": "<name>"
     },
     // Non-required parameters
     "acrAdminUserEnabled": {
@@ -1115,7 +1115,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
       }
     },
     "trustPolicyStatus": {
-      "value": "<trustPolicyStatus>"
+      "value": "disabled"
     }
   }
 }
@@ -1132,7 +1132,7 @@ module registry 'br/public:avm/res/container-registry/registry:<version>' = {
 using 'br/public:avm/res/container-registry/registry:<version>'
 
 // Required parameters
-param name = 'crrwaf001'
+param name = '<name>'
 // Non-required parameters
 param acrAdminUserEnabled = false
 param acrSku = 'Premium'
@@ -1175,7 +1175,7 @@ param tags = {
   'hidden-title': 'This is visible in the resource name'
   Role: 'DeploymentValidation'
 }
-param trustPolicyStatus = '<trustPolicyStatus>'
+param trustPolicyStatus = 'disabled'
 ```
 
 </details>
@@ -2743,7 +2743,7 @@ All webhooks to create.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`serviceUri`](#parameter-webhooksserviceuri) | string | The service URI for the webhook to post notifications. |
+| [`serviceUri`](#parameter-webhooksserviceuri) | securestring | The service URI for the webhook to post notifications. |
 
 **Optional parameters**
 
@@ -2762,7 +2762,7 @@ All webhooks to create.
 The service URI for the webhook to post notifications.
 
 - Required: Yes
-- Type: string
+- Type: securestring
 
 ### Parameter: `webhooks.action`
 

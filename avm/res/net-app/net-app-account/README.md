@@ -425,10 +425,9 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
     }
     roleAssignments: [
       {
-        name: '18051111-2a33-4f8e-8b24-441aac1e6562'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         name: '<name>'
@@ -450,6 +449,11 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
           snapshotsToKeep: 1
         }
         name: 'mySnapshotPolicy'
+        tags: {
+          Environment: 'Non-Prod'
+          'hidden-title': 'This is visible in the resource name'
+          Role: 'DeploymentValidation'
+        }
       }
     ]
     tags: {
@@ -622,10 +626,9 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
     "roleAssignments": {
       "value": [
         {
-          "name": "18051111-2a33-4f8e-8b24-441aac1e6562",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "name": "<name>",
@@ -648,7 +651,12 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
             "minute": 0,
             "snapshotsToKeep": 1
           },
-          "name": "mySnapshotPolicy"
+          "name": "mySnapshotPolicy",
+          "tags": {
+            "Environment": "Non-Prod",
+            "hidden-title": "This is visible in the resource name",
+            "Role": "DeploymentValidation"
+          }
         }
       ]
     },
@@ -811,10 +819,9 @@ param managedIdentities = {
 }
 param roleAssignments = [
   {
-    name: '18051111-2a33-4f8e-8b24-441aac1e6562'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     name: '<name>'
@@ -836,6 +843,11 @@ param snapshotPolicies = [
       snapshotsToKeep: 1
     }
     name: 'mySnapshotPolicy'
+    tags: {
+      Environment: 'Non-Prod'
+      'hidden-title': 'This is visible in the resource name'
+      Role: 'DeploymentValidation'
+    }
   }
 ]
 param tags = {
@@ -956,7 +968,7 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
       {
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         principalId: '<principalId>'
@@ -1091,7 +1103,7 @@ module netAppAccount 'br/public:avm/res/net-app/net-app-account:<version>' = {
         {
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "principalId": "<principalId>",
@@ -1220,7 +1232,7 @@ param roleAssignments = [
   {
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     principalId: '<principalId>'
@@ -1403,6 +1415,7 @@ The backup policies to create.
 | [`location`](#parameter-backuppolicieslocation) | string | The location of the backup policy. |
 | [`monthlyBackupsToKeep`](#parameter-backuppoliciesmonthlybackupstokeep) | int | The monthly backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter's max). |
 | [`name`](#parameter-backuppoliciesname) | string | The name of the backup policy. |
+| [`tags`](#parameter-backuppoliciestags) | object | Tags of the backup policy. Defaults to the NetApp account tags. |
 | [`weeklyBackupsToKeep`](#parameter-backuppoliciesweeklybackupstokeep) | int | The weekly backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter's max). |
 
 ### Parameter: `backupPolicies.dailyBackupsToKeep`
@@ -1444,6 +1457,13 @@ The name of the backup policy.
 - Required: No
 - Type: string
 
+### Parameter: `backupPolicies.tags`
+
+Tags of the backup policy. Defaults to the NetApp account tags.
+
+- Required: No
+- Type: object
+
 ### Parameter: `backupPolicies.weeklyBackupsToKeep`
 
 The weekly backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter's max).
@@ -1467,6 +1487,7 @@ The netapp backup vault to create & configure.
 | [`backups`](#parameter-backupvaultbackups) | array | The list of backups to create. |
 | [`location`](#parameter-backupvaultlocation) | string | Location of the backup vault. |
 | [`name`](#parameter-backupvaultname) | string | The name of the backup vault. |
+| [`tags`](#parameter-backupvaulttags) | object | Tags of the backup vault. Defaults to the NetApp account tags. |
 
 ### Parameter: `backupVault.backups`
 
@@ -1538,6 +1559,13 @@ The name of the backup vault.
 
 - Required: No
 - Type: string
+
+### Parameter: `backupVault.tags`
+
+Tags of the backup vault. Defaults to the NetApp account tags.
+
+- Required: No
+- Type: object
 
 ### Parameter: `capacityPools`
 
@@ -2775,6 +2803,7 @@ The snapshot policies to create.
 | [`hourlySchedule`](#parameter-snapshotpolicieshourlyschedule) | object | Hourly schedule for the snapshot policy. |
 | [`location`](#parameter-snapshotpolicieslocation) | string | Location of the snapshot policy. |
 | [`monthlySchedule`](#parameter-snapshotpoliciesmonthlyschedule) | object | Monthly schedule for the snapshot policy. |
+| [`tags`](#parameter-snapshotpoliciestags) | object | Tags of the snapshot policy. Defaults to the NetApp account tags. |
 | [`weeklySchedule`](#parameter-snapshotpoliciesweeklyschedule) | object | Weekly schedule for the snapshot policy. |
 
 ### Parameter: `snapshotPolicies.name`
@@ -2953,6 +2982,13 @@ Resource size in bytes, current storage usage for the volume in bytes.
 
 - Required: No
 - Type: int
+
+### Parameter: `snapshotPolicies.tags`
+
+Tags of the snapshot policy. Defaults to the NetApp account tags.
+
+- Required: No
+- Type: object
 
 ### Parameter: `snapshotPolicies.weeklySchedule`
 
