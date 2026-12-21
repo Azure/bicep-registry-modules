@@ -64,9 +64,10 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       }
     }
     customLocationResourceId: '<customLocationResourceId>'
-    name: 'hcpcimin001'
+    name: '<name>'
     // Non-required parameters
     keyVaultName: '<keyVaultName>'
+    kubernetesVersion: '<kubernetesVersion>'
   }
 }
 ```
@@ -97,11 +98,14 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       "value": "<customLocationResourceId>"
     },
     "name": {
-      "value": "hcpcimin001"
+      "value": "<name>"
     },
     // Non-required parameters
     "keyVaultName": {
       "value": "<keyVaultName>"
+    },
+    "kubernetesVersion": {
+      "value": "<kubernetesVersion>"
     }
   }
 }
@@ -126,9 +130,10 @@ param cloudProviderProfile = {
   }
 }
 param customLocationResourceId = '<customLocationResourceId>'
-param name = 'hcpcimin001'
+param name = '<name>'
 // Non-required parameters
 param keyVaultName = '<keyVaultName>'
+param kubernetesVersion = '<kubernetesVersion>'
 ```
 
 </details>
@@ -157,7 +162,7 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       }
     }
     customLocationResourceId: '<customLocationResourceId>'
-    name: 'hcpcimax001'
+    name: '<name>'
     // Non-required parameters
     agentPoolProfiles: [
       {
@@ -242,7 +247,7 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       "value": "<customLocationResourceId>"
     },
     "name": {
-      "value": "hcpcimax001"
+      "value": "<name>"
     },
     // Non-required parameters
     "agentPoolProfiles": {
@@ -345,7 +350,7 @@ param cloudProviderProfile = {
   }
 }
 param customLocationResourceId = '<customLocationResourceId>'
-param name = 'hcpcimax001'
+param name = '<name>'
 // Non-required parameters
 param agentPoolProfiles = [
   {
@@ -428,7 +433,7 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       }
     }
     customLocationResourceId: '<customLocationResourceId>'
-    name: 'hcpciwaf001'
+    name: '<name>'
     // Non-required parameters
     agentPoolProfiles: [
       {
@@ -458,6 +463,7 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       vmSize: 'Standard_A4_v2'
     }
     keyVaultName: '<keyVaultName>'
+    kubernetesVersion: '<kubernetesVersion>'
   }
 }
 ```
@@ -488,7 +494,7 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
       "value": "<customLocationResourceId>"
     },
     "name": {
-      "value": "hcpciwaf001"
+      "value": "<name>"
     },
     // Non-required parameters
     "agentPoolProfiles": {
@@ -526,6 +532,9 @@ module provisionedClusterInstance 'br/public:avm/res/hybrid-container-service/pr
     },
     "keyVaultName": {
       "value": "<keyVaultName>"
+    },
+    "kubernetesVersion": {
+      "value": "<kubernetesVersion>"
     }
   }
 }
@@ -550,7 +559,7 @@ param cloudProviderProfile = {
   }
 }
 param customLocationResourceId = '<customLocationResourceId>'
-param name = 'hcpciwaf001'
+param name = '<name>'
 // Non-required parameters
 param agentPoolProfiles = [
   {
@@ -580,6 +589,7 @@ param controlPlane = {
   vmSize: 'Standard_A4_v2'
 }
 param keyVaultName = '<keyVaultName>'
+param kubernetesVersion = '<kubernetesVersion>'
 ```
 
 </details>
@@ -599,7 +609,7 @@ param keyVaultName = '<keyVaultName>'
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`keyVaultName`](#parameter-keyvaultname) | string | The name of the key vault. The key vault name. Required if no existing SSH keys. |
+| [`keyVaultName`](#parameter-keyvaultname) | string | The name of the key vault that stores the generated SSH key pair. Required if `linuxProfile` is not provided. The key vault must allow template deployment (`enabledForTemplateDeployment`), so that later deployments can read the stored public key instead of generating and storing a new key pair. |
 | [`keyvaultResourceGroup`](#parameter-keyvaultresourcegroup) | string | Key vault resource group, which is used for for storing secrets for the HCI cluster. Required if no existing SSH keys and key vault is in different resource group. |
 | [`keyvaultSubscriptionId`](#parameter-keyvaultsubscriptionid) | string | Key vault subscription ID, which is used for for storing secrets for the HCI cluster. Required if no existing SSH keys and key vault is in different subscription. |
 
@@ -675,7 +685,7 @@ The name of the provisioned cluster instance.
 
 ### Parameter: `keyVaultName`
 
-The name of the key vault. The key vault name. Required if no existing SSH keys.
+The name of the key vault that stores the generated SSH key pair. Required if `linuxProfile` is not provided. The key vault must allow template deployment (`enabledForTemplateDeployment`), so that later deployments can read the stored public key instead of generating and storing a new key pair.
 
 - Required: No
 - Type: string

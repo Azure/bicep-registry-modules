@@ -410,6 +410,7 @@ Describe 'Get-CIParameterMap' {
     }
 
     It 'Resolves user-defined parameter types, including secure aliases' {
+        Set-StrictMode -Version 3.0
         $definitions = @{
             'private/config' = @{ type = 'secureObject' }
             alias            = @{ '$ref' = '#/definitions/private~1config' }
@@ -427,6 +428,7 @@ Describe 'Get-CIParameterMap' {
         @{ definitions = @{ alias = @{ '$ref' = '#/definitions/alias' } } }
     ) {
         {
+            Set-StrictMode -Version 3.0
             Get-CIParameterMap -TemplateParameters @{ secureConfig = @{ '$ref' = '#/definitions/alias' } } `
                 -TemplateDefinitions $definitions -GitHubSecrets '{"CI_SECURECONFIG":"{}"}'
         } | Should -Throw '*unresolved or circular type reference*'
