@@ -1327,21 +1327,25 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Should -Invoke Invoke-HciImageOperationRequest -Times 0 -Exactly
         }
 
-        It 'Resumes an accepted protected refresh receipt without another catalog PUT' {
+        It 'Resumes an accepted <Scope> refresh receipt without another catalog PUT' -ForEach @(
+            @{ Scope = 'subscription'; RoutingSuffix = '' }
+            @{ Scope = 'provider'; RoutingSuffix = '*3A3D3C747' }
+        ) {
             Add-Registry -State Preparing -FoundationState Provisioned
             Add-ReadyImage
             Add-ReadyFoundation
             $foundation = $script:resources[$context.DeploymentResourceId].properties.outputs.environment.value
             $catalogResourceId = "$($foundation.customLocationResourceId)/providers/Microsoft.HybridContainerService/kubernetesVersions/default"
-            $operationUri = "https://management.azure.com/subscriptions/$($context.SubscriptionId)/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78?api-version=2024-01-01&t=private-sentinel"
+            $subscriptionPath = $Scope -eq 'subscription' ? "/subscriptions/$($context.SubscriptionId)" : ''
+            $expectedPollUri = "https://management.azure.com$subscriptionPath/providers/Microsoft.HybridContainerService/locations/$($context.Config.location)/operationStatuses/9851171b-4acf-44bd-b427-543a1646da78${RoutingSuffix}?api-version=2024-01-01&t=private-sentinel"
             $record = ConvertTo-HciPrivateValue (@{
                     binding = @{ catalogResourceId = $catalogResourceId }
                     state = 'Accepted'
                     operation = @{
                         catalogResourceId = $catalogResourceId
                         operationId = '9851171b-4acf-44bd-b427-543a1646da78'
-                        operationUri = $operationUri
-                        operationUriHash = Get-HciImageOperationHash -OperationUri (ConvertTo-HciPrivateValue $operationUri)
+                        operationUri = $expectedPollUri
+                        operationUriHash = Get-HciImageOperationHash -OperationUri (ConvertTo-HciPrivateValue $expectedPollUri)
                         responseStatus = 201
                         submittedAtUtc = '2026-12-09T11:30:00Z'
                     }
@@ -1352,6 +1356,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
             Mock Start-HciCatalogRefreshReceipt { @{ Created = $false; ETag = '"0xABC4"'; Record = $record } }
             Mock Set-HciCatalogRefreshReceipt { throw 'Accepted receipt must not be replaced.' }
             Mock Invoke-HciImageOperationRequest {
+                [pscredential]::new('operation', $Uri).GetNetworkCredential().Password | Should -BeExactly $expectedPollUri
                 @{
                     StatusCode = 200
                     Body = ConvertTo-HciPrivateValue '{"status":"Succeeded"}'
@@ -1365,6 +1370,7 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                     -StorageAccountName 'sthcircpabcdefghijklm' -MaximumAttempts 1
 
                 $result.CatalogState | Should -Be 'Succeeded'
+                $result.operationPath | Should -Not -Match '3A3D3C747|private-sentinel'
                 Should -Invoke Invoke-AzRestMethod -Times 0 -Exactly -ParameterFilter {
                     $Method -eq 'GET' -and $Path -ceq "$catalogResourceId`?api-version=2024-01-01"
                 }
@@ -1448,6 +1454,45 @@ Describe 'Reserved Azure Local environment ownership and readiness' {
                     $uri.Replace("/$($context.Config.location)/", '/elsewhere/')
                     $uri.Replace('/operationStatuses/', '/operations/')
                     $uri.Replace('api-version=2024-01-01', 'api-version=2025-01-01')
+                )) {
+                $private = ConvertTo-HciPrivateValue $invalid
+                try {
+                    { Get-HciKubernetesCatalogOperationIdentity -OperationUri $private `
+                            -SubscriptionId $context.SubscriptionId -Location $context.Config.location } |
+                        Should -Throw
+                } finally {
+                    $private.Dispose()
+                }
+            }
+        }
+
+        It 'Accepts the documented provider endpoint without exposing its routing suffix' {
+            $uri = "https://management.azure.com/providers/Microsoft.HybridContainerService/locations/$($context.Config.location.ToUpperInvariant())/operationStatuses/b36529b7-9451-4125-8b71-397bafd1ffb0*3A3D3C747?api-version=2024-01-01&t=private-sentinel"
+            $private = ConvertTo-HciPrivateValue $uri
+            try {
+                $identity = Get-HciKubernetesCatalogOperationIdentity -OperationUri $private `
+                    -SubscriptionId $context.SubscriptionId -Location $context.Config.location
+                $identity.Id | Should -Be 'b36529b7-9451-4125-8b71-397bafd1ffb0'
+                $identity.Path | Should -BeLike '*b36529b7-9451-4125-8b71-397bafd1ffb0*'
+                ($identity | ConvertTo-Json) | Should -Not -Match '3A3D3C747|private-sentinel'
+            } finally {
+                $private.Dispose()
+            }
+
+            foreach ($invalid in @(
+                    $uri.Replace('https:', 'http:')
+                    $uri.Replace('management.azure.com', 'other.invalid')
+                    $uri.Replace('management.azure.com/', 'management.azure.com:444/')
+                    $uri.Replace('management.azure.com/', 'user@management.azure.com/')
+                    $uri.Replace('management.azure.com/', "management.azure.com/subscriptions/99999999-9999-9999-9999-999999999999/")
+                    $uri.Replace($context.Config.location.ToUpperInvariant(), 'ELSEWHERE')
+                    $uri.Replace('/operationStatuses/', '/operations/')
+                    $uri.Replace('*3A3D3C747', '*not-a-routing-suffix')
+                    $uri.Replace('*3A3D3C747', '*3A3D3C747/extra')
+                    $uri.Replace('b36529b7-9451-4125-8b71-397bafd1ffb0', '00000000-0000-0000-0000-000000000000')
+                    $uri.Replace('api-version=2024-01-01', 'api-version=2025-01-01')
+                    "$uri&api-version=2024-01-01"
+                    "$uri#fragment"
                 )) {
                 $private = ConvertTo-HciPrivateValue $invalid
                 try {

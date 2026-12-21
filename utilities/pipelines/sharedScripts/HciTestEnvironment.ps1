@@ -1259,13 +1259,15 @@ function Get-HciKubernetesCatalogOperationIdentity {
     try {
         $plain = [pscredential]::new('operation', $OperationUri).GetNetworkCredential().Password
         $uri = $null
-        $prefix = "/subscriptions/$SubscriptionId/providers/Microsoft.HybridContainerService/locations/$Location/operationStatuses/"
+        $prefix = "/providers/Microsoft.HybridContainerService/locations/$Location/operationStatuses/"
+        $pathPattern = "^(?:/subscriptions/$SubscriptionId)?$([regex]::Escape($prefix))(?<id>[0-9a-fA-F-]{36})(?<routing>\*[0-9a-fA-F]+)?$"
         if (-not [uri]::TryCreate($plain, [UriKind]::Absolute, [ref] $uri) -or
             $uri.Scheme -cne 'https' -or $uri.Host -cne 'management.azure.com' -or $uri.Port -ne 443 -or
             $uri.UserInfo -or $uri.Fragment -or $plain -match '[\s\\]' -or
-            $uri.AbsolutePath -cnotmatch "^$([regex]::Escape($prefix))(?<id>[0-9a-fA-F-]{36})$") {
+            $uri.AbsolutePath -inotmatch $pathPattern) {
             throw 'The Kubernetes catalog operation URI is outside the supported endpoint.'
         }
+        $routingSuffix = [string] $Matches['routing']
         $operationId = [guid]::Empty
         if (-not [guid]::TryParse($Matches.id, [ref] $operationId) -or $operationId -eq [guid]::Empty) {
             throw 'The Kubernetes catalog operation URI has an invalid operation ID.'
@@ -1280,12 +1282,15 @@ function Get-HciKubernetesCatalogOperationIdentity {
         }
         return @{
             Id = $operationId.ToString('D')
-            Path = $uri.AbsolutePath
+            # HCS also returns provider-scoped operation URLs with an opaque routing suffix.
+            # Keep that suffix in the protected URI, not in diagnostic output.
+            Path = $routingSuffix ? ($uri.AbsolutePath.Substring(0, $uri.AbsolutePath.Length - $routingSuffix.Length) + '*[redacted]') : $uri.AbsolutePath
             Hash = Get-HciImageOperationHash -OperationUri $OperationUri
         }
     } finally {
         $plain = $null
         $uri = $null
+        $routingSuffix = $null
     }
 }
 
