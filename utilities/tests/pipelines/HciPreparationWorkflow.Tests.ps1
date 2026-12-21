@@ -43,7 +43,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
                 'job_foundation_start', 'job_foundation_wait_1', 'job_foundation_wait_2',
                 'job_foundation_wait_3', 'job_ready', 'job_catalog_refresh', 'job_status',
                 'job_node_diagnostic', 'job_catalog_receipt', 'job_recover_lease', 'job_teardown',
-                'job_complete_preparation'
+                'job_complete_preparation', 'job_pending_catalog_probe'
             )) {
             $manual.jobs[$name].concurrency.group | Should -Be '${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}'
             $manual.jobs[$name].concurrency.queue | Should -Be 'max'
@@ -55,7 +55,8 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
         @($manual.on.Keys) | Should -Be @('workflow_dispatch')
         $manual.on.workflow_dispatch.inputs.operation.default | Should -Be 'status'
         @($manual.on.workflow_dispatch.inputs.operation.options) | Should -Be @(
-            'status', 'diagnose', 'diagnose-node', 'diagnose-catalog', 'prepare', 'complete-preparation', 'teardown', 'recreate',
+            'status', 'diagnose', 'diagnose-node', 'diagnose-catalog', 'probe-pending-catalog', 'cleanup-pending-catalog-probe',
+            'prepare', 'complete-preparation', 'teardown', 'recreate',
             'refresh-catalog', 'recover-catalog-receipt', 'recover-lease'
         )
         @($manual.on.workflow_dispatch.inputs.Keys | Sort-Object) | Should -Be @('catalogMode', 'operation', 'receiptETag', 'resumeRunId')
@@ -257,7 +258,7 @@ Describe 'Reserved Azure Local workflow and fixture wiring' {
             })
         $acquire.Count | Should -Be 2
         $acquire.with.refreshGeneration | Should -Be @(
-            '${{ env.HCI_STAGE != ''RefreshCatalog'' && env.HCI_STAGE != ''RecoverCatalogReceipt'' && env.HCI_STAGE != ''Ready'' }}',
+            '${{ env.HCI_STAGE != ''RefreshCatalog'' && env.HCI_STAGE != ''RecoverCatalogReceipt'' && env.HCI_STAGE != ''Ready'' && env.HCI_STAGE != ''PendingCatalogProbe'' && env.HCI_STAGE != ''CleanupPendingCatalogProbe'' }}',
             'true'
         )
         ($acquire | Where-Object name -EQ 'Acquire the shared environment lease').if | Should -Match "HCI_STAGE != 'DiagnoseCatalog'"

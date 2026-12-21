@@ -13,6 +13,8 @@ on:
           - diagnose
           - diagnose-node
           - diagnose-catalog
+          - probe-pending-catalog
+          - cleanup-pending-catalog-probe
           - prepare
           - complete-preparation
           - teardown
@@ -139,6 +141,9 @@ jobs:
           if ($env:HCI_OPERATION -ceq 'complete-preparation' -and -not $env:HCI_RESUME_RUN_ID) {
             throw 'Preparation completion requires the numeric original lifecycle run ID.'
           }
+          if ($env:HCI_STAGE -cin @('PendingCatalogProbe', 'CleanupPendingCatalogProbe') -and $env:HCI_RESUME_RUN_ID -cne '48428489422') {
+            throw 'This isolated probe requires the explicitly approved original preparation run.'
+          }
           if ($env:HCI_STAGE -cin @('RefreshCatalog', 'DiagnoseCatalog', 'RecoverCatalogReceipt') -and -not $env:HCI_RESUME_RUN_ID) {
             throw 'Catalog refresh, diagnostics, and receipt recovery require the numeric original lifecycle run ID.'
           }
@@ -183,7 +188,7 @@ jobs:
           ownerHash: ${{ steps.subscription.outputs.ownerHash }}
           expectedGeneration: ${{ steps.hci-lease-status.outputs.fixtureGeneration }}
           mode: lifecycle
-          refreshGeneration: ${{ env.HCI_STAGE != 'RefreshCatalog' && env.HCI_STAGE != 'RecoverCatalogReceipt' && env.HCI_STAGE != 'Ready' }}
+          refreshGeneration: ${{ env.HCI_STAGE != 'RefreshCatalog' && env.HCI_STAGE != 'RecoverCatalogReceipt' && env.HCI_STAGE != 'Ready' && env.HCI_STAGE != 'PendingCatalogProbe' && env.HCI_STAGE != 'CleanupPendingCatalogProbe' }}
       - name: "Advance the recorded lifecycle operation"
         id: lifecycle
         uses: azure/powershell@53dd145408794f7e80f97cfcca04155c85234709 # v2
@@ -245,6 +250,10 @@ jobs:
               "Foundation diagnostic: $($result.FoundationDiagnostic | ConvertTo-Json -Depth 10 -Compress)" >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'DiagnoseNode') {
               $summary = "Node diagnostic: $($result | ConvertTo-Json -Depth 10 -Compress)"
+              $summary
+              $summary >> $env:GITHUB_STEP_SUMMARY
+            } elseif ($env:HCI_STAGE -cin @('PendingCatalogProbe', 'CleanupPendingCatalogProbe')) {
+              $summary = "Isolated Pending catalog probe (not normal E2E): $($result | ConvertTo-Json -Depth 10 -Compress)"
               $summary
               $summary >> $env:GITHUB_STEP_SUMMARY
             } elseif ($env:HCI_STAGE -ceq 'Status') {
@@ -321,6 +330,24 @@ jobs:
           expectedGeneration: ${{ steps.lifecycle.outputs.environmentGeneration }}
           mode: lifecycle
           cleanupConfirmed: "true"
+
+  job_pending_catalog_probe:
+    name: "Isolated Pending catalog deployment and cleanup"
+    if: ${{ (inputs.operation == 'probe-pending-catalog' || inputs.operation == 'cleanup-pending-catalog-probe') && github.repository == 'Azure/bicep-registry-modules' && github.ref == 'refs/heads/users/chirag1603/hci-pending-catalog-probe' }}
+    needs: job_select_subscription
+    environment: avm-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ${{ needs.job_select_subscription.outputs.environmentConcurrencyGroup }}
+      queue: max
+    env:
+      HCI_STAGE: ${{ inputs.operation == 'cleanup-pending-catalog-probe' && 'CleanupPendingCatalogProbe' || 'PendingCatalogProbe' }}
+      HCI_RESUME_RUN_ID: ${{ inputs.resumeRunId }}
+    steps: *preparation-steps
 
   job_complete_preparation:
     name: "Complete owned preparation"
