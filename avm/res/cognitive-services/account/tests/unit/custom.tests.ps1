@@ -1,7 +1,12 @@
 Describe 'Cognitive Services account key read ordering' {
     BeforeAll {
-        $bicep = (Get-AvmTool -Name bicep -Path $PSScriptRoot -ErrorAction Stop).Path
-        if (-not $bicep) { throw 'The managed Bicep compiler is not installed.' }
+        $bicepTool = Get-AvmTool -Name bicep -Path $PSScriptRoot -ErrorAction Stop
+        if ($bicepTool.Status -eq 'not-installed') {
+            $null = Install-AvmTool -Name bicep -Path $PSScriptRoot -ErrorAction Stop
+            $bicepTool = Get-AvmTool -Name bicep -Path $PSScriptRoot -ErrorAction Stop
+        }
+        $bicep = $bicepTool.Path
+        if (-not $bicep) { throw "The managed Bicep compiler is unavailable (status: '$($bicepTool.Status)')." }
         $modulePath = Join-Path $PSScriptRoot '..' '..' 'main.bicep'
         $compiledPath = Join-Path $TestDrive 'account.json'
         $diagnostics = & $bicep build $modulePath --outfile $compiledPath 2>&1
@@ -112,7 +117,8 @@ Describe 'Cognitive Services account key read ordering' {
         $inputs = $fixture.resources.testDeployment.properties.parameters
 
         $inputs.Keys | Should -Not -Contain 'secretsExportConfiguration'
-        $inputs.deployments.value | Should -HaveCount 1
+        $inputs.deployments.value | Should -HaveCount 2
+        @($inputs.deployments.value.name) | Should -Be @('text-embedding-3-large', 'text-embedding-3-small')
         $inputs.disableLocalAuth.value | Should -BeFalse
 
         # The key read must be selected for these inputs, and it must wait for the model deployments.

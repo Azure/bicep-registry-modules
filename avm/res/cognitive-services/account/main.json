@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "12463583264805979597"
+      "templateHash": "10739668313423952752"
     },
     "name": "Cognitive Services",
     "description": "This module deploys a Cognitive Service."
@@ -17,9 +17,8 @@
       "properties": {
         "name": {
           "type": "string",
-          "nullable": true,
           "metadata": {
-            "description": "Optional. The name of the Cognitive Services account deployment."
+            "description": "Required. The name of the Cognitive Services account deployment. Must be unique within the account."
           }
         },
         "model": {
@@ -1637,7 +1636,7 @@
             "value": "[parameters('name')]"
           },
           "name": {
-            "value": "[coalesce(tryGet(coalesce(parameters('deployments'), createArray())[copyIndex()], 'name'), format('{0}-deployments', parameters('name')))]"
+            "value": "[coalesce(parameters('deployments'), createArray())[copyIndex()].name]"
           },
           "model": {
             "value": "[coalesce(parameters('deployments'), createArray())[copyIndex()].model]"

@@ -571,6 +571,18 @@ module account 'br/public:avm/res/cognitive-services/account:<version>' = {
           name: 'GlobalStandard'
         }
       }
+      {
+        model: {
+          format: 'OpenAI'
+          name: 'text-embedding-3-small'
+          version: '1'
+        }
+        name: 'text-embedding-3-small'
+        sku: {
+          capacity: 10
+          name: 'GlobalStandard'
+        }
+      }
     ]
     disableLocalAuth: false
   }
@@ -613,6 +625,18 @@ module account 'br/public:avm/res/cognitive-services/account:<version>' = {
             "capacity": 10,
             "name": "GlobalStandard"
           }
+        },
+        {
+          "model": {
+            "format": "OpenAI",
+            "name": "text-embedding-3-small",
+            "version": "1"
+          },
+          "name": "text-embedding-3-small",
+          "sku": {
+            "capacity": 10,
+            "name": "GlobalStandard"
+          }
         }
       ]
     },
@@ -646,6 +670,18 @@ param deployments = [
       version: '1'
     }
     name: 'text-embedding-3-large'
+    sku: {
+      capacity: 10
+      name: 'GlobalStandard'
+    }
+  }
+  {
+    model: {
+      format: 'OpenAI'
+      name: 'text-embedding-3-small'
+      version: '1'
+    }
+    name: 'text-embedding-3-small'
     sku: {
       capacity: 10
       name: 'GlobalStandard'
@@ -2428,13 +2464,13 @@ Array of deployments about cognitive service accounts to create.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`model`](#parameter-deploymentsmodel) | object | Properties of the deployment model. |
+| [`name`](#parameter-deploymentsname) | string | The name of the Cognitive Services account deployment. Must be unique within the account. |
 
 **Optional parameters**
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`modelProviderData`](#parameter-deploymentsmodelproviderdata) | object | Model-provider attestation required by the Cognitive Services resource provider for partner models such as Anthropic Claude. Documented in [Deploy and use Claude on Microsoft Foundry](https://learn.microsoft.com/en-us/azure/developer/ai/how-to/deploy-claude-foundry#terms-of-use). This property is not yet reflected in the published OpenAPI spec (tracked in [Azure/azure-rest-api-specs#43610](https://github.com/Azure/azure-rest-api-specs/issues/43610)), so its exact shape may still change once the spec is updated. |
-| [`name`](#parameter-deploymentsname) | string | The name of the Cognitive Services account deployment. |
 | [`raiPolicyName`](#parameter-deploymentsraipolicyname) | string | The name of the RAI policy. |
 | [`sku`](#parameter-deploymentssku) | object | The resource model definition representing the SKU. |
 | [`versionUpgradeOption`](#parameter-deploymentsversionupgradeoption) | string | The version upgrade option. |
@@ -2445,6 +2481,13 @@ Properties of the deployment model.
 
 - Required: Yes
 - Type: object
+
+### Parameter: `deployments.name`
+
+The name of the Cognitive Services account deployment. Must be unique within the account.
+
+- Required: Yes
+- Type: string
 
 ### Parameter: `deployments.modelProviderData`
 
@@ -2494,13 +2537,6 @@ The organization industry accepted by the resource provider.
 Legal entity name of the organization deploying the model.
 
 - Required: Yes
-- Type: string
-
-### Parameter: `deployments.name`
-
-The name of the Cognitive Services account deployment.
-
-- Required: No
 - Type: string
 
 ### Parameter: `deployments.raiPolicyName`
