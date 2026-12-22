@@ -65,7 +65,7 @@ resource waitForDeployment 'Microsoft.Resources/deploymentScripts@2023-08-01' = 
   kind: 'AzurePowerShell'
   properties: {
     retentionInterval: 'PT1H'
-    azPowerShellVersion: '11.0'
+    azPowerShellVersion: '15.0'
     cleanupPreference: 'Always'
     scriptContent: 'write-output "Sleeping for 30"; start-sleep -Seconds 30'
   }
