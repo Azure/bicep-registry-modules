@@ -2,6 +2,17 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/operational-insights/workspace/CHANGELOG.md).
 
+## 0.17.0
+
+### Changes
+
+- Updated the workspace API version to `2026-03-01`.
+- Added the optional `features.dataAuthorizationMode` boolean.
+
+### Breaking Changes
+
+- None
+
 ## 0.16.2
 
 ### Changes

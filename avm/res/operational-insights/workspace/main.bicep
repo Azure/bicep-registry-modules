@@ -104,7 +104,7 @@ import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.6
 param roleAssignments roleAssignmentType[]?
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.OperationalInsights/workspaces@2025-07-01'>.tags?
+param tags resourceInput<'Microsoft.OperationalInsights/workspaces@2026-03-01'>.tags?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -196,7 +196,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2025-07-01' = {
+resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2026-03-01' = {
   location: location
   name: name
   tags: tags
@@ -207,6 +207,7 @@ resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2025-07
       disableLocalAuth: features.?disableLocalAuth ?? true
       enableDataExport: features.?enableDataExport
       immediatePurgeDataOn30Days: features.?immediatePurgeDataOn30Days
+      dataAuthorizationMode: features.?dataAuthorizationMode
     }
     sku: {
       name: skuName
@@ -694,6 +695,9 @@ type tableType = {
 @export()
 @description('Features of the workspace.')
 type workspaceFeaturesType = {
+  @description('Optional. Enable data authorization mode for the workspace.')
+  dataAuthorizationMode: bool?
+
   @description('Optional. Disable Non-EntraID based Auth. Default is true.')
   disableLocalAuth: bool?
 
