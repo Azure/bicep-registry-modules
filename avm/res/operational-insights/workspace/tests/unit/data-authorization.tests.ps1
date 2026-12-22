@@ -7,7 +7,7 @@ BeforeAll {
     $fixture = Get-Content -LiteralPath $fixtureOutput -Raw | ConvertFrom-Json -AsHashtable -Depth 100
     $resources = $fixture.resources -is [System.Collections.IDictionary] ? @($fixture.resources.Values) : @($fixture.resources)
     $deployment = @($resources | Where-Object { $_.type -eq 'Microsoft.Resources/deployments' })[0]
-    $template = $deployment.properties.template
+    $script:template = $deployment.properties.template
 
     $source = Get-Content -LiteralPath (Join-Path $modulePath 'main.bicep') -Raw
     $expression = [regex]::Match($source, '(?m)^\s+dataAuthorizationMode: (?<expression>features\.\?dataAuthorizationMode)\s*$')
@@ -27,24 +27,24 @@ BeforeAll {
     $parameters -join "`n" | Set-Content -LiteralPath $parameterPath
     $diagnostics = bicep build-params $parameterPath --no-restore --outfile $parameterOutput 2>&1
     if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
-    $values = (Get-Content -LiteralPath $parameterOutput -Raw | ConvertFrom-Json -AsHashtable).parameters
+    $script:values = (Get-Content -LiteralPath $parameterOutput -Raw | ConvertFrom-Json -AsHashtable).parameters
 }
 
 Describe 'Workspace data authorization mode' {
     It 'Uses the latest workspace API and passes the optional feature through' {
-        $workspace = $template.resources.logAnalyticsWorkspace
+        $workspace = $script:template.resources.logAnalyticsWorkspace
         $workspace.apiVersion | Should -BeExactly '2026-03-01'
         $workspace.properties.features.dataAuthorizationMode |
             Should -BeExactly "[tryGet(parameters('features'), 'dataAuthorizationMode')]"
-        $template.parameters.features.nullable | Should -BeTrue
-        $template.definitions.workspaceFeaturesType.properties.dataAuthorizationMode.type | Should -BeExactly 'bool'
+        $script:template.parameters.features.nullable | Should -BeTrue
+        $script:template.definitions.workspaceFeaturesType.properties.dataAuthorizationMode.type | Should -BeExactly 'bool'
     }
 
     It 'Preserves true, false, and unspecified feature values' {
-        $values.enabled.value | Should -BeTrue
-        $values.disabled.value | Should -BeFalse
-        $values.otherFeatures.value | Should -BeNullOrEmpty
-        $values.omitted.value | Should -BeNullOrEmpty
+        $script:values.enabled.value | Should -BeTrue
+        $script:values.disabled.value | Should -BeFalse
+        $script:values.otherFeatures.value | Should -BeNullOrEmpty
+        $script:values.omitted.value | Should -BeNullOrEmpty
     }
 
     It 'Exercises the enabled setting across initial and idempotent deployments' {
