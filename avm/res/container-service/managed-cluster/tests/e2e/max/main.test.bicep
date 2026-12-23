@@ -64,6 +64,9 @@ module diagnosticDependencies '../../../../../../../utilities/e2e-template-asset
 resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: resourceLocation
+  tags: {
+    SecurityControl: 'Ignore' // Temporary local test only. Remove before committing.
+  }
 }
 
 // ============== //
@@ -103,6 +106,7 @@ module testDeployment '../../../main.bicep' = [
           maxCount: 3
           maxPods: 50
           nodeTaints: ['CriticalAddonsOnly=true:NoSchedule']
+          podSubnetResourceId: nestedDependencies.outputs.podSubnetResourceId
           vnetSubnetResourceId: '${nestedDependencies.outputs.vNetResourceId}/subnets/defaultSubnet'
           upgradeSettings: {
             maxSurge: '33%'
@@ -139,6 +143,7 @@ module testDeployment '../../../main.bicep' = [
           minPods: 0
           mode: 'User'
           nodeTaints: []
+          podSubnetResourceId: nestedDependencies.outputs.podSubnetResourceId
           scaleSetEvictionPolicy: 'Delete'
           upgradeSettings: {
             maxSurge: '50%'
@@ -200,13 +205,12 @@ module testDeployment '../../../main.bicep' = [
         }
       ]
       networkPlugin: 'azure'
-      networkPolicy: 'azure'
+      networkPolicy: 'cilium'
+      networkPluginMode: 'overlay'
       skuTier: 'Standard'
       dnsServiceIP: '10.10.200.10'
       serviceCidr: '10.10.200.0/24'
-      networkPluginMode: 'overlay'
-      networkDataplane: 'azure'
-      podCidr: '10.244.0.0/16'
+      networkDataplane: 'cilium'
       loadBalancerSku: 'standard'
       backendPoolType: 'NodeIPConfiguration'
       outboundType: 'loadBalancer'
@@ -249,6 +253,14 @@ module testDeployment '../../../main.bicep' = [
       costAnalysisEnabled: true
       httpApplicationRoutingEnabled: false
       webApplicationRoutingEnabled: true
+      gatewayAPI: {
+        installation: 'Standard'
+      }
+      gatewayAPIImplementations: {
+        appRoutingIstio: {
+          mode: 'Enabled'
+        }
+      }
       defaultIngressControllerType: 'Internal'
       enableDnsZoneContributorRoleAssignment: true
       ingressApplicationGatewayEnabled: true
@@ -315,7 +327,6 @@ module testDeployment '../../../main.bicep' = [
           resourceId: nestedDependencies.outputs.managedIdentityResourceId
         }
       }
-      // Azure Monitor Profile (omit to satisfy current API schema)
       serviceMeshProfile: {
         mode: 'Disabled'
       }

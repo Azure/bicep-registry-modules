@@ -62,7 +62,7 @@ resource sshDeploymentScript 'Microsoft.Resources/deploymentScripts@2023-08-01' 
     }
   }
   properties: {
-    azPowerShellVersion: '11.0'
+    azPowerShellVersion: '15.0'
     retentionInterval: 'P1D'
     arguments: '-SSHKeyName "${sshKeyName}" -ResourceGroupName "${resourceGroup().name}"'
     scriptContent: loadTextContent('../../../../../../../utilities/e2e-template-assets/scripts/New-SSHKey.ps1')
@@ -96,6 +96,12 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-10-01' = {
           addressPrefix: '10.0.0.0/20'
           privateEndpointNetworkPolicies: 'Disabled'
           privateLinkServiceNetworkPolicies: 'Enabled'
+        }
+      }
+      {
+        name: 'podSubnet'
+        properties: {
+          addressPrefix: '10.0.32.0/19'
         }
       }
       {
@@ -367,6 +373,9 @@ output publicIPAKSResourceId string = publicIPAKS.id
 
 @description('The resource ID of the API Server VNet Integration subnet.')
 output apiServerSubnetResourceId string = '${virtualNetwork.id}/subnets/apiServerSubnet'
+
+@description('The resource ID of the pod subnet.')
+output podSubnetResourceId string = '${virtualNetwork.id}/subnets/podSubnet'
 
 @description('The Public Key of the created SSH Key.')
 output SSHKeyPublicKey string = sshKey.properties.publicKey

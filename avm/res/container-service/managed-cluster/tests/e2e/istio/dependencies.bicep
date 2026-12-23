@@ -69,7 +69,7 @@ resource cacertDeploymentScript 'Microsoft.Resources/deploymentScripts@2023-08-0
     }
   }
   properties: {
-    azPowerShellVersion: '11.0'
+    azPowerShellVersion: '15.0'
     retentionInterval: 'P1D'
     forceUpdateTag: utcValue
     arguments: ' -KeyVaultName "${keyVault.name}" -RootOrganization "${rootOrganization}" -CAOrganization "${caOrganization}" -CertSubjectName "${caSubjectName}"'

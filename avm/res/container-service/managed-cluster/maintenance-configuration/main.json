@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "3601241116027059323"
+      "version": "0.49.2.45890",
+      "templateHash": "7356805112402268464"
     },
     "name": "Azure Kubernetes Service (AKS) Managed Cluster Maintenance Configurations",
     "description": "This module deploys an Azure Kubernetes Service (AKS) Managed Cluster Maintenance Configurations."
@@ -23,7 +23,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/maintenanceWindow"
+          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/maintenanceWindow"
         },
         "description": "Required. Maintenance window for the maintenance configuration."
       }
@@ -32,7 +32,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/notAllowedTime"
+          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/notAllowedTime"
         },
         "description": "Optional. Time slots on which upgrade is not allowed."
       },
@@ -42,7 +42,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/timeInWeek"
+          "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/timeInWeek"
         },
         "description": "Optional. Time slots during the week when planned maintenance is allowed to proceed."
       },
@@ -90,12 +90,12 @@
     "managedCluster": {
       "existing": true,
       "type": "Microsoft.ContainerService/managedClusters",
-      "apiVersion": "2025-10-01",
+      "apiVersion": "2026-07-01",
       "name": "[parameters('managedClusterName')]"
     },
     "aksManagedAutoUpgradeSchedule": {
       "type": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations",
-      "apiVersion": "2025-10-01",
+      "apiVersion": "2026-07-01",
       "name": "[format('{0}/{1}', parameters('managedClusterName'), parameters('name'))]",
       "properties": {
         "maintenanceWindow": "[parameters('maintenanceWindow')]",

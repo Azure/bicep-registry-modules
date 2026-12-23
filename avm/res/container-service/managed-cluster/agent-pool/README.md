@@ -21,7 +21,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 
 | Resource Type | API Version | References |
 | :-- | :-- | :-- |
-| `Microsoft.ContainerService/managedClusters/agentPools` | 2025-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_agentpools.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2025-10-01/managedClusters/agentPools)</li></ul> |
+| `Microsoft.ContainerService/managedClusters/agentPools` | 2026-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_agentpools.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-07-01/managedClusters/agentPools)</li></ul> |
 
 ## Parameters
 
@@ -42,7 +42,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`availabilityZones`](#parameter-availabilityzones) | array | The list of Availability zones to use for nodes. This can only be specified if the AgentPoolType property is "VirtualMachineScaleSets". |
-| [`capacityReservationGroupResourceId`](#parameter-capacityreservationgroupresourceid) | string | AKS will associate the specified agent pool with the Capacity Reservation Group. |
+| [`capacityReservationGroupResourceId`](#parameter-capacityreservationgroupresourceid) | string | Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates. |
 | [`count`](#parameter-count) | int | Desired Number of agents (VMs) specified to host docker containers. Allowed values must be in the range of 0 to 1000 (inclusive) for user pools and in the range of 1 to 1000 (inclusive) for system pools. The default value is 1. |
 | [`enableAutoScaling`](#parameter-enableautoscaling) | bool | Whether to enable auto-scaler. |
 | [`enableEncryptionAtHost`](#parameter-enableencryptionathost) | bool | This is only supported on certain VM sizes and in certain Azure regions. For more information, see: /azure/aks/enable-host-encryption. For security reasons, this setting should be enabled. |
@@ -84,7 +84,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | [`spotMaxPrice`](#parameter-spotmaxprice) | int | Possible values are any decimal value greater than zero or -1 which indicates the willingness to pay any on-demand price. For more details on spot pricing, see spot VMs pricing (https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms#pricing). |
 | [`tags`](#parameter-tags) | object | Tags of the resource. |
 | [`type`](#parameter-type) | string | The type of Agent Pool. |
-| [`upgradeSettings`](#parameter-upgradesettings) | object | Upgrade settings. |
+| [`upgradeSettings`](#parameter-upgradesettings) | object | Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes). |
 | [`virtualMachinesProfile`](#parameter-virtualmachinesprofile) | object | Virtual Machines resource status. |
 | [`vmSize`](#parameter-vmsize) | string | VM size. VM size availability varies by region. If a node contains insufficient compute resources (memory, cpu, etc) pods might fail to run correctly. For more details on restricted VM sizes, see: /azure/aks/quotas-skus-regions. |
 | [`vnetSubnetResourceId`](#parameter-vnetsubnetresourceid) | string | Node Subnet ID. If this is not specified, a VNET and subnet will be generated and used. If no podSubnetID is specified, this applies to nodes and pods, otherwise it applies to just nodes. This is of the form: /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.Network/virtualNetworks/{virtualNetworkName}/subnets/{subnetName}. |
@@ -122,7 +122,7 @@ The list of Availability zones to use for nodes. This can only be specified if t
 
 ### Parameter: `capacityReservationGroupResourceId`
 
-AKS will associate the specified agent pool with the Capacity Reservation Group.
+Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates.
 
 - Required: No
 - Type: string
@@ -442,7 +442,7 @@ The type of Agent Pool.
 
 ### Parameter: `upgradeSettings`
 
-Upgrade settings.
+Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes).
 
 - Required: No
 - Type: object
