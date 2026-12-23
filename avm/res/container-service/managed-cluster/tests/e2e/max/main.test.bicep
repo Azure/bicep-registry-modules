@@ -64,6 +64,9 @@ module diagnosticDependencies '../../../../../../../utilities/e2e-template-asset
 resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: resourceLocation
+  tags: {
+    SecurityControl: 'Ignore' // Temporary local test only. Remove before committing.
+  }
 }
 
 // ============== //

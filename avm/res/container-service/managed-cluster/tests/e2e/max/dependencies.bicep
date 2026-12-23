@@ -62,7 +62,7 @@ resource sshDeploymentScript 'Microsoft.Resources/deploymentScripts@2023-08-01' 
     }
   }
   properties: {
-    azPowerShellVersion: '11.0'
+    azPowerShellVersion: '15.0'
     retentionInterval: 'P1D'
     arguments: '-SSHKeyName "${sshKeyName}" -ResourceGroupName "${resourceGroup().name}"'
     scriptContent: loadTextContent('../../../../../../../utilities/e2e-template-assets/scripts/New-SSHKey.ps1')
