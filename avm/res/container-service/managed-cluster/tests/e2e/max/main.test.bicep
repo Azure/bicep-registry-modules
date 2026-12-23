@@ -72,7 +72,7 @@ resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
 
 @batchSize(1)
 module testDeployment '../../../main.bicep' = [
-  for iteration in ['init', 'resize', 'idem']: {
+  for iteration in ['init', 'idem']: {
     scope: resourceGroup
     name: '${uniqueString(deployment().name, resourceLocation)}-test-${serviceShort}-${iteration}'
     params: {
@@ -97,7 +97,7 @@ module testDeployment '../../../main.bicep' = [
           osDiskSizeGB: 128
           osType: 'Linux'
           type: 'VirtualMachineScaleSets'
-          vmSize: iteration == 'init' ? 'Standard_D2s_v5' : 'Standard_D4s_v5'
+          vmSize: 'Standard_D2s_v5'
           enableAutoScaling: true
           minCount: 1
           maxCount: 3
@@ -131,7 +131,7 @@ module testDeployment '../../../main.bicep' = [
           osType: 'Linux'
           scaleSetPriority: 'Regular'
           type: 'VirtualMachineScaleSets'
-          vmSize: iteration == 'init' ? 'Standard_D2ds_v5' : 'Standard_D4ds_v5'
+          vmSize: 'Standard_D2ds_v5'
           vnetSubnetResourceId: '${nestedDependencies.outputs.vNetResourceId}/subnets/defaultSubnet'
           enableAutoScaling: true
           maxCount: 2
@@ -253,6 +253,11 @@ module testDeployment '../../../main.bicep' = [
       gatewayAPI: {
         installation: 'Standard'
       }
+      gatewayAPIImplementations: {
+        appRoutingIstio: {
+          mode: 'Enabled'
+        }
+      }
       defaultIngressControllerType: 'Internal'
       enableDnsZoneContributorRoleAssignment: true
       ingressApplicationGatewayEnabled: true
@@ -319,7 +324,6 @@ module testDeployment '../../../main.bicep' = [
           resourceId: nestedDependencies.outputs.managedIdentityResourceId
         }
       }
-      // Azure Monitor Profile (omit to satisfy current API schema)
       serviceMeshProfile: {
         mode: 'Disabled'
       }

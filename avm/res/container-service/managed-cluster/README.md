@@ -17,6 +17,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 - [Parameters](#Parameters)
 - [Outputs](#Outputs)
 - [Cross-referenced modules](#Cross-referenced-modules)
+- [Notes](#Notes)
 - [Data Collection](#Data-Collection)
 
 ## Resource Types
@@ -25,9 +26,9 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | :-- | :-- | :-- |
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
-| `Microsoft.ContainerService/managedClusters` | 2026-03-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-03-01/managedClusters)</li></ul> |
-| `Microsoft.ContainerService/managedClusters/agentPools` | 2026-03-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_agentpools.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-03-01/managedClusters/agentPools)</li></ul> |
-| `Microsoft.ContainerService/managedClusters/maintenanceConfigurations` | 2025-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_maintenanceconfigurations.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2025-10-01/managedClusters/maintenanceConfigurations)</li></ul> |
+| `Microsoft.ContainerService/managedClusters` | 2026-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-07-01/managedClusters)</li></ul> |
+| `Microsoft.ContainerService/managedClusters/agentPools` | 2026-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_agentpools.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-07-01/managedClusters/agentPools)</li></ul> |
+| `Microsoft.ContainerService/managedClusters/maintenanceConfigurations` | 2026-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.containerservice_managedclusters_maintenanceconfigurations.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ContainerService/2026-07-01/managedClusters/maintenanceConfigurations)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
 | `Microsoft.KubernetesConfiguration/extensions` | 2024-11-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.kubernetesconfiguration_extensions.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KubernetesConfiguration/2024-11-01/extensions)</li></ul> |
 | `Microsoft.KubernetesConfiguration/fluxConfigurations` | 2025-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.kubernetesconfiguration_fluxconfigurations.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KubernetesConfiguration/2025-04-01/fluxConfigurations)</li></ul> |
@@ -1129,7 +1130,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           maxSurge: '33%'
           nodeSoakDurationInMinutes: 0
         }
-        vmSize: '<vmSize>'
+        vmSize: 'Standard_D2s_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
     ]
@@ -1188,7 +1189,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           maxSurge: '50%'
           nodeSoakDurationInMinutes: 0
         }
-        vmSize: '<vmSize>'
+        vmSize: 'Standard_D2ds_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
     ]
@@ -1297,6 +1298,11 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     enableStorageProfileSnapshotController: true
     gatewayAPI: {
       installation: 'Standard'
+    }
+    gatewayAPIImplementations: {
+      appRoutingIstio: {
+        mode: 'Enabled'
+      }
     }
     httpApplicationRoutingEnabled: false
     identityProfile: {
@@ -1486,7 +1492,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
             "maxSurge": "33%",
             "nodeSoakDurationInMinutes": 0
           },
-          "vmSize": "<vmSize>",
+          "vmSize": "Standard_D2s_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         }
       ]
@@ -1551,7 +1557,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
             "maxSurge": "50%",
             "nodeSoakDurationInMinutes": 0
           },
-          "vmSize": "<vmSize>",
+          "vmSize": "Standard_D2ds_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         }
       ]
@@ -1710,6 +1716,13 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     "gatewayAPI": {
       "value": {
         "installation": "Standard"
+      }
+    },
+    "gatewayAPIImplementations": {
+      "value": {
+        "appRoutingIstio": {
+          "mode": "Enabled"
+        }
       }
     },
     "httpApplicationRoutingEnabled": {
@@ -1971,7 +1984,7 @@ param primaryAgentPoolProfiles = [
       maxSurge: '33%'
       nodeSoakDurationInMinutes: 0
     }
-    vmSize: '<vmSize>'
+    vmSize: 'Standard_D2s_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
 ]
@@ -2030,7 +2043,7 @@ param agentPools = [
       maxSurge: '50%'
       nodeSoakDurationInMinutes: 0
     }
-    vmSize: '<vmSize>'
+    vmSize: 'Standard_D2ds_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
 ]
@@ -2139,6 +2152,11 @@ param enableStorageProfileFileCSIDriver = true
 param enableStorageProfileSnapshotController = true
 param gatewayAPI = {
   installation: 'Standard'
+}
+param gatewayAPIImplementations = {
+  appRoutingIstio: {
+    mode: 'Enabled'
+  }
 }
 param httpApplicationRoutingEnabled = false
 param identityProfile = {
@@ -3253,7 +3271,7 @@ param tags = {
 | [`apiServerAccessProfile`](#parameter-apiserveraccessprofile) | object | The access profile for managed cluster API server. |
 | [`autoScalerProfile`](#parameter-autoscalerprofile) | object | Parameters to be applied to the cluster-autoscaler when enabled. |
 | [`autoUpgradeProfile`](#parameter-autoupgradeprofile) | object | The auto upgrade configuration. |
-| [`azureMonitorProfile`](#parameter-azuremonitorprofile) | object | Azure Monitor addon profiles for monitoring the managed cluster. |
+| [`azureMonitorProfile`](#parameter-azuremonitorprofile) | object | Azure Monitor profile. Setting `metrics.enabled` to `true` enables the metrics add-on. Managed Prometheus also requires an Azure Monitor workspace, a data collection rule and an association with the cluster. Deploy these separately. |
 | [`azurePolicyEnabled`](#parameter-azurepolicyenabled) | bool | Specifies whether the azurepolicy add-on is enabled or not. For security reasons, this setting should be enabled. |
 | [`azurePolicyVersion`](#parameter-azurepolicyversion) | string | Specifies the azure policy version to use. |
 | [`backendPoolType`](#parameter-backendpooltype) | string | The type of the managed inbound Load Balancer BackendPool. |
@@ -3268,7 +3286,7 @@ param tags = {
 | [`dnsZoneResourceId`](#parameter-dnszoneresourceid) | string | Specifies the resource ID of connected DNS zone. It will be ignored if `webApplicationRoutingEnabled` is set to `false`. |
 | [`enableDnsZoneContributorRoleAssignment`](#parameter-enablednszonecontributorroleassignment) | bool | Specifies whether assing the DNS zone contributor role to the cluster service principal. It will be ignored if `webApplicationRoutingEnabled` is set to `false` or `dnsZoneResourceId` not provided. |
 | [`enableKeyvaultSecretsProvider`](#parameter-enablekeyvaultsecretsprovider) | bool | Specifies whether the KeyvaultSecretsProvider add-on is enabled or not. |
-| [`enableOidcIssuerProfile`](#parameter-enableoidcissuerprofile) | bool | Whether the The OIDC issuer profile of the Managed Cluster is enabled. |
+| [`enableOidcIssuerProfile`](#parameter-enableoidcissuerprofile) | bool | Whether the OIDC issuer profile of the managed cluster is enabled. |
 | [`enableRBAC`](#parameter-enablerbac) | bool | Whether to enable Kubernetes Role-Based Access Control. |
 | [`enableSecretRotation`](#parameter-enablesecretrotation) | bool | Specifies whether the KeyvaultSecretsProvider add-on uses secret rotation. |
 | [`enableStorageProfileBlobCSIDriver`](#parameter-enablestorageprofileblobcsidriver) | bool | Whether the AzureBlob CSI Driver for the storage profile is enabled. |
@@ -3278,7 +3296,8 @@ param tags = {
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`fluxExtension`](#parameter-fluxextension) | object | Settings and configurations for the flux extension. |
 | [`fqdnSubdomain`](#parameter-fqdnsubdomain) | string | The FQDN subdomain of the private cluster with custom private dns zone. This cannot be updated once the Managed Cluster has been created. |
-| [`gatewayAPI`](#parameter-gatewayapi) | object | Gateway API profile for the managed cluster. |
+| [`gatewayAPI`](#parameter-gatewayapi) | object | Set `installation` to `Standard` to install the managed Gateway API definitions or `Disabled` to disable them. |
+| [`gatewayAPIImplementations`](#parameter-gatewayapiimplementations) | object | Gateway API implementations for application routing. Enabling `appRoutingIstio` requires `gatewayAPI.installation` set to `Standard` and is incompatible with the Istio service mesh add-on. |
 | [`httpApplicationRoutingEnabled`](#parameter-httpapplicationroutingenabled) | bool | Specifies whether the httpApplicationRouting add-on is enabled or not. |
 | [`httpProxyConfig`](#parameter-httpproxyconfig) | object | Configurations for provisioning the cluster with HTTP proxy servers. |
 | [`identityProfile`](#parameter-identityprofile) | object | Identities associated with the cluster. |
@@ -3299,7 +3318,7 @@ param tags = {
 | [`networkDataplane`](#parameter-networkdataplane) | string | Network dataplane used in the Kubernetes cluster. Not compatible with kubenet network plugin. |
 | [`networkMode`](#parameter-networkmode) | string | Network mode used for building the Kubernetes network. |
 | [`networkPlugin`](#parameter-networkplugin) | string | Specifies the network plugin used for building Kubernetes network. |
-| [`networkPluginMode`](#parameter-networkpluginmode) | string | Network plugin mode used for building the Kubernetes network. Not compatible with kubenet network plugin. |
+| [`networkPluginMode`](#parameter-networkpluginmode) | string | Network plugin mode. Ignored when any pool specifies a pod subnet. Cilium otherwise uses overlay. Not compatible with kubenet. |
 | [`networkPolicy`](#parameter-networkpolicy) | string | Specifies the network policy used for building Kubernetes network. - calico or azure. |
 | [`nodeProvisioningProfile`](#parameter-nodeprovisioningprofile) | object | Node provisioning settings that apply to the whole cluster. |
 | [`nodeResourceGroup`](#parameter-noderesourcegroup) | string | Name of the resource group containing agent pool nodes. |
@@ -3354,7 +3373,7 @@ Properties of the primary agent pool.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`availabilityZones`](#parameter-primaryagentpoolprofilesavailabilityzones) | array | The availability zones of the agent pool. |
-| [`capacityReservationGroupResourceId`](#parameter-primaryagentpoolprofilescapacityreservationgroupresourceid) | string | AKS will associate the specified agent pool with the Capacity Reservation Group. |
+| [`capacityReservationGroupResourceId`](#parameter-primaryagentpoolprofilescapacityreservationgroupresourceid) | string | Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates. |
 | [`count`](#parameter-primaryagentpoolprofilescount) | int | The number of agents (VMs) to host docker containers. Allowed values must be in the range of 1 to 100 (inclusive). |
 | [`enableAutoScaling`](#parameter-primaryagentpoolprofilesenableautoscaling) | bool | Whether to enable auto-scaling for the agent pool. |
 | [`enableDefaultTelemetry`](#parameter-primaryagentpoolprofilesenabledefaulttelemetry) | bool | The enable default telemetry of the agent pool. |
@@ -3397,7 +3416,7 @@ Properties of the primary agent pool.
 | [`spotMaxPrice`](#parameter-primaryagentpoolprofilesspotmaxprice) | int | The spot max price of the agent pool. |
 | [`tags`](#parameter-primaryagentpoolprofilestags) | object | The tags of the agent pool. |
 | [`type`](#parameter-primaryagentpoolprofilestype) | string | The type of the agent pool. |
-| [`upgradeSettings`](#parameter-primaryagentpoolprofilesupgradesettings) | object | Upgrade settings. |
+| [`upgradeSettings`](#parameter-primaryagentpoolprofilesupgradesettings) | object | Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes). |
 | [`virtualMachinesProfile`](#parameter-primaryagentpoolprofilesvirtualmachinesprofile) | object | Virtual Machines resource status. |
 | [`vmSize`](#parameter-primaryagentpoolprofilesvmsize) | string | The VM size of the agent pool. |
 | [`vnetSubnetResourceId`](#parameter-primaryagentpoolprofilesvnetsubnetresourceid) | string | The VNet subnet ID of the agent pool. |
@@ -3420,7 +3439,7 @@ The availability zones of the agent pool.
 
 ### Parameter: `primaryAgentPoolProfiles.capacityReservationGroupResourceId`
 
-AKS will associate the specified agent pool with the Capacity Reservation Group.
+Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates.
 
 - Required: No
 - Type: string
@@ -3743,7 +3762,7 @@ The type of the agent pool.
 
 ### Parameter: `primaryAgentPoolProfiles.upgradeSettings`
 
-Upgrade settings.
+Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes).
 
 - Required: No
 - Type: object
@@ -3837,7 +3856,7 @@ Define one or more secondary/additional agent pools.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`availabilityZones`](#parameter-agentpoolsavailabilityzones) | array | The availability zones of the agent pool. |
-| [`capacityReservationGroupResourceId`](#parameter-agentpoolscapacityreservationgroupresourceid) | string | AKS will associate the specified agent pool with the Capacity Reservation Group. |
+| [`capacityReservationGroupResourceId`](#parameter-agentpoolscapacityreservationgroupresourceid) | string | Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates. |
 | [`count`](#parameter-agentpoolscount) | int | The number of agents (VMs) to host docker containers. Allowed values must be in the range of 1 to 100 (inclusive). |
 | [`enableAutoScaling`](#parameter-agentpoolsenableautoscaling) | bool | Whether to enable auto-scaling for the agent pool. |
 | [`enableDefaultTelemetry`](#parameter-agentpoolsenabledefaulttelemetry) | bool | The enable default telemetry of the agent pool. |
@@ -3880,7 +3899,7 @@ Define one or more secondary/additional agent pools.
 | [`spotMaxPrice`](#parameter-agentpoolsspotmaxprice) | int | The spot max price of the agent pool. |
 | [`tags`](#parameter-agentpoolstags) | object | The tags of the agent pool. |
 | [`type`](#parameter-agentpoolstype) | string | The type of the agent pool. |
-| [`upgradeSettings`](#parameter-agentpoolsupgradesettings) | object | Upgrade settings. |
+| [`upgradeSettings`](#parameter-agentpoolsupgradesettings) | object | Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes). |
 | [`virtualMachinesProfile`](#parameter-agentpoolsvirtualmachinesprofile) | object | Virtual Machines resource status. |
 | [`vmSize`](#parameter-agentpoolsvmsize) | string | The VM size of the agent pool. |
 | [`vnetSubnetResourceId`](#parameter-agentpoolsvnetsubnetresourceid) | string | The VNet subnet ID of the agent pool. |
@@ -3903,7 +3922,7 @@ The availability zones of the agent pool.
 
 ### Parameter: `agentPools.capacityReservationGroupResourceId`
 
-AKS will associate the specified agent pool with the Capacity Reservation Group.
+Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates.
 
 - Required: No
 - Type: string
@@ -4226,7 +4245,7 @@ The type of the agent pool.
 
 ### Parameter: `agentPools.upgradeSettings`
 
-Upgrade settings.
+Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes).
 
 - Required: No
 - Type: object
@@ -4310,7 +4329,7 @@ The auto upgrade configuration.
 
 ### Parameter: `azureMonitorProfile`
 
-Azure Monitor addon profiles for monitoring the managed cluster.
+Azure Monitor profile. Setting `metrics.enabled` to `true` enables the metrics add-on. Managed Prometheus also requires an Azure Monitor workspace, a data collection rule and an association with the cluster. Deploy these separately.
 
 - Required: No
 - Type: object
@@ -4562,7 +4581,7 @@ Specifies whether the KeyvaultSecretsProvider add-on is enabled or not.
 
 ### Parameter: `enableOidcIssuerProfile`
 
-Whether the The OIDC issuer profile of the Managed Cluster is enabled.
+Whether the OIDC issuer profile of the managed cluster is enabled.
 
 - Required: No
 - Type: bool
@@ -4783,7 +4802,14 @@ The FQDN subdomain of the private cluster with custom private dns zone. This can
 
 ### Parameter: `gatewayAPI`
 
-Gateway API profile for the managed cluster.
+Set `installation` to `Standard` to install the managed Gateway API definitions or `Disabled` to disable them.
+
+- Required: No
+- Type: object
+
+### Parameter: `gatewayAPIImplementations`
+
+Gateway API implementations for application routing. Enabling `appRoutingIstio` requires `gatewayAPI.installation` set to `Standard` and is incompatible with the Istio service mesh add-on.
 
 - Required: No
 - Type: object
@@ -5050,7 +5076,7 @@ Specifies the network plugin used for building Kubernetes network.
 
 ### Parameter: `networkPluginMode`
 
-Network plugin mode used for building the Kubernetes network. Not compatible with kubenet network plugin.
+Network plugin mode. Ignored when any pool specifies a pod subnet. Cilium otherwise uses overlay. Not compatible with kubenet.
 
 - Required: No
 - Type: string
@@ -5409,6 +5435,30 @@ This section gives you an overview of all local-referenced module files (i.e., o
 | `br/public:avm/res/kubernetes-configuration/extension:0.4.0` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
 
+## Notes
+### Managed Prometheus
+
+Set the following module parameter to enable the AKS metrics add-on:
+
+```bicep
+azureMonitorProfile: {
+  metrics: {
+    enabled: true
+  }
+}
+```
+
+The add-on alone does not route metrics to an Azure Monitor workspace. The `monitoringWorkspaceResourceId` parameter points to a Log Analytics workspace for Container Insights, not the Prometheus destination.
+
+Use the [Azure Monitor Bicep onboarding example](https://learn.microsoft.com/azure/azure-monitor/containers/kubernetes-monitoring-enable#enable-prometheus-metrics-on-an-aks-cluster) to configure the Azure Monitor workspace, data collection rule and rule association outside this module. Use the cluster's `resourceId` output as the association target. Check that you can read the associated rule and query `up` in the workspace.
+
+### Updating node pools
+
+For an [in-place VM resize](https://learn.microsoft.com/azure/aks/resize-node-pool), change `vmSize` on an eligible scale set pool without changing the node count or Kubernetes version in the same operation. Allow spare capacity for surge nodes.
+
+Set `capacityReservationGroupResourceId` on a primary or additional pool when creating it. The cluster needs a user-assigned identity with access to the reservation group. The group must contain a matching reservation.
+
+For [existing pools](https://learn.microsoft.com/azure/aks/use-capacity-reservation-groups#associate-an-existing-capacity-reservation-group-with-an-existing-node-pool-preview), AKS documents association as a preview operation. Zonal pools roll their nodes. Regional user pools must first scale to zero. For regional system pools, create a replacement system pool with the reservation and verify readiness before removing the original pool. Verify the association on the pool itself, not just the cluster deployment status.
 ## Data Collection
 
 The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the [repository](https://aka.ms/avm/telemetry). There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft's privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.

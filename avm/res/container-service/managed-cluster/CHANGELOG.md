@@ -6,9 +6,10 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
-- Updated the managed cluster and agent pool ARM API versions to `2026-03-01` to support agent pool VM size updates.
-- Added the `gatewayAPI` parameter to configure the Kubernetes Gateway API profile.
+- Updated the managed cluster, agent pool and maintenance configuration ARM APIs to `2026-07-01`. Eligible scale set pools now support in-place VM size changes.
+- Added `gatewayAPI` for managed Gateway API definitions and `gatewayAPIImplementations` for the application routing Istio controller.
 - Updated Cilium network plugin mode handling to support agent pools that use pod subnets.
+- Documented managed Prometheus dependencies, node drain timeouts and capacity reservation restrictions.
 
 ### Breaking Changes
 

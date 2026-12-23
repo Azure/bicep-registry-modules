@@ -6,17 +6,9 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
-- Updated the agent pool ARM API version to `2026-03-01` to support in-place VM size changes for eligible scale set pools.
-
-### Breaking Changes
-
-- None
-
-## 0.1.1
-
-### Changes
-
-- bicep version update
+- Updated the agent pool ARM API version to `2026-07-01` to support in-place VM size changes for eligible scale set pools.
+- Clarified the node drain timeout and capacity reservation requirements.
+- Regenerated the ARM template with the updated Bicep compiler.
 
 ### Breaking Changes
 

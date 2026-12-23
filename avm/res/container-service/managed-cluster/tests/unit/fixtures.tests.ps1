@@ -312,6 +312,66 @@ Describe 'Kubenet fixture compatibility' {
     }
 }
 
+Describe 'AKS deployment properties' {
+    BeforeAll {
+        function Get-AksSnapshot {
+            param ([string] $Settings)
+
+            $source = [IO.Path]::GetRelativePath($TestDrive, (Resolve-Path (Join-Path $modulePath 'main.bicep')).Path).Replace('\', '/')
+            $parameterPath = Join-Path $TestDrive 'cluster.bicepparam'
+            @"
+using '$source'
+param name = 'aks-test'
+param networkPlugin = 'azure'
+param networkDataplane = 'cilium'
+$Settings
+"@ | Set-Content -LiteralPath $parameterPath
+            $diagnostics = bicep snapshot $parameterPath --mode overwrite --subscription-id '11111111-1111-1111-1111-111111111111' --resource-group 'test-rg' --location 'westeurope' 2>&1
+            if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
+            $snapshot = Get-Content (Join-Path $TestDrive 'cluster.snapshot.json') -Raw | ConvertFrom-Json -AsHashtable
+            $snapshot.diagnostics | Should -BeNullOrEmpty
+            $snapshot.predictedResources
+        }
+    }
+
+    It 'Keeps Cilium overlay and leaves Gateway API unconfigured without opt-in' {
+        $resources = Get-AksSnapshot "param primaryAgentPoolProfiles = [{ name: 'system' }]"
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $cluster.properties.networkProfile.networkPluginMode | Should -Be 'overlay'
+        $cluster.properties.ingressProfile.gatewayAPI | Should -BeNullOrEmpty
+        $cluster.properties.ingressProfile.webAppRouting.gatewayAPIImplementations | Should -BeNullOrEmpty
+    }
+
+    It 'Omits overlay for a primary pod subnet and forwards the managed Gateway API controller' {
+        $resources = Get-AksSnapshot @'
+param primaryAgentPoolProfiles = [{ name: 'system', podSubnetResourceId: 'system-subnet' }]
+param networkPluginMode = 'overlay'
+param gatewayAPI = { installation: 'Standard' }
+param gatewayAPIImplementations = { appRoutingIstio: { mode: 'Enabled' } }
+'@
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $cluster.properties.networkProfile.networkPluginMode | Should -BeNullOrEmpty
+        $cluster.properties.agentPoolProfiles[0].podSubnetID | Should -Be 'system-subnet'
+        $cluster.properties.ingressProfile.gatewayAPI.installation | Should -Be 'Standard'
+        $cluster.properties.ingressProfile.webAppRouting.gatewayAPIImplementations.appRoutingIstio.mode | Should -Be 'Enabled'
+    }
+
+    It 'Detects a secondary-only pod subnet and preserves independent capacity reservations' {
+        $resources = Get-AksSnapshot @'
+param primaryAgentPoolProfiles = [{ name: 'system', capacityReservationGroupResourceId: 'system-crg' }]
+param agentPools = [{ name: 'user', mode: 'User', podSubnetResourceId: 'user-subnet', capacityReservationGroupResourceId: 'user-crg' }]
+param gatewayAPI = { installation: 'Disabled' }
+'@
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $pool = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters/agentPools'
+        $cluster.properties.networkProfile.networkPluginMode | Should -BeNullOrEmpty
+        $cluster.properties.ingressProfile.gatewayAPI.installation | Should -Be 'Disabled'
+        $cluster.properties.agentPoolProfiles[0].capacityReservationGroupID | Should -Be 'system-crg'
+        $pool.properties.capacityReservationGroupID | Should -Be 'user-crg'
+        $pool.properties.podSubnetID | Should -Be 'user-subnet'
+    }
+}
+
 Describe 'Maximum fixture compatibility' {
     BeforeAll {
         $fixture = Get-AksFixture -Name 'max'
@@ -329,9 +389,8 @@ Describe 'Maximum fixture compatibility' {
         $applicationGateway = @($dependencyResources | Where-Object type -EQ 'Microsoft.Network/applicationGateways')[0]
     }
 
-    It 'Resizes both pools within their original VM families and keeps the new sizes on redeployment' {
-        $primaryPools[0].vmSize | Should -Match "'init'\), 'Standard_D2s_v5', 'Standard_D4s_v5'\)"
-        $userPool.vmSize | Should -Match "'init'\), 'Standard_D2ds_v5', 'Standard_D4ds_v5'\)"
+    It 'Uses the Dds_v5 size for the user pool' {
+        $userPool.vmSize | Should -Be 'Standard_D2ds_v5'
     }
 
     It 'Keeps the ephemeral Linux OS disk' {
@@ -353,6 +412,7 @@ Describe 'Maximum fixture compatibility' {
 
     It 'Keeps the managed system disk and two system-pool zones' {
         $primaryPools.Count | Should -Be 1
+        $primaryPools[0].vmSize | Should -Be 'Standard_D2s_v5'
         $primaryPools[0].type | Should -Be 'VirtualMachineScaleSets'
         $primaryPools[0].mode | Should -Be 'System'
         $primaryPools[0].count | Should -Be 1
@@ -374,8 +434,8 @@ Describe 'Maximum fixture compatibility' {
         $resourceGroups[0].location | Should -Be "[parameters('resourceLocation')]"
     }
 
-    It 'Runs creation, resize and idempotency deployments in sequence' {
-        $fixture.TestModule.copy.count | Should -Be "[length(createArray('init', 'resize', 'idem'))]"
+    It 'Keeps sequential initial and idempotency deployments' {
+        $fixture.TestModule.copy.count | Should -Be "[length(createArray('init', 'idem'))]"
         $fixture.TestModule.copy.mode | Should -Be 'serial'
         $fixture.TestModule.copy.batchSize | Should -Be 1
     }
