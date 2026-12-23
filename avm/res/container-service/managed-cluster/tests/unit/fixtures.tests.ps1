@@ -312,6 +312,66 @@ Describe 'Kubenet fixture compatibility' {
     }
 }
 
+Describe 'AKS deployment properties' {
+    BeforeAll {
+        function Get-AksSnapshot {
+            param ([string] $Settings)
+
+            $source = [IO.Path]::GetRelativePath($TestDrive, (Resolve-Path (Join-Path $modulePath 'main.bicep')).Path).Replace('\', '/')
+            $parameterPath = Join-Path $TestDrive 'cluster.bicepparam'
+            @"
+using '$source'
+param name = 'aks-test'
+param networkPlugin = 'azure'
+param networkDataplane = 'cilium'
+$Settings
+"@ | Set-Content -LiteralPath $parameterPath
+            $diagnostics = bicep snapshot $parameterPath --mode overwrite --subscription-id '11111111-1111-1111-1111-111111111111' --resource-group 'test-rg' --location 'westeurope' 2>&1
+            if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
+            $snapshot = Get-Content (Join-Path $TestDrive 'cluster.snapshot.json') -Raw | ConvertFrom-Json -AsHashtable
+            $snapshot.diagnostics | Should -BeNullOrEmpty
+            $snapshot.predictedResources
+        }
+    }
+
+    It 'Keeps Cilium overlay and leaves Gateway API unconfigured without opt-in' {
+        $resources = Get-AksSnapshot "param primaryAgentPoolProfiles = [{ name: 'system' }]"
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $cluster.properties.networkProfile.networkPluginMode | Should -Be 'overlay'
+        $cluster.properties.ingressProfile.gatewayAPI | Should -BeNullOrEmpty
+        $cluster.properties.ingressProfile.webAppRouting.gatewayAPIImplementations | Should -BeNullOrEmpty
+    }
+
+    It 'Omits overlay for a primary pod subnet and forwards the managed Gateway API controller' {
+        $resources = Get-AksSnapshot @'
+param primaryAgentPoolProfiles = [{ name: 'system', podSubnetResourceId: 'system-subnet' }]
+param networkPluginMode = 'overlay'
+param gatewayAPI = { installation: 'Standard' }
+param gatewayAPIImplementations = { appRoutingIstio: { mode: 'Enabled' } }
+'@
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $cluster.properties.networkProfile.networkPluginMode | Should -BeNullOrEmpty
+        $cluster.properties.agentPoolProfiles[0].podSubnetID | Should -Be 'system-subnet'
+        $cluster.properties.ingressProfile.gatewayAPI.installation | Should -Be 'Standard'
+        $cluster.properties.ingressProfile.webAppRouting.gatewayAPIImplementations.appRoutingIstio.mode | Should -Be 'Enabled'
+    }
+
+    It 'Detects a secondary-only pod subnet and preserves independent capacity reservations' {
+        $resources = Get-AksSnapshot @'
+param primaryAgentPoolProfiles = [{ name: 'system', capacityReservationGroupResourceId: 'system-crg' }]
+param agentPools = [{ name: 'user', mode: 'User', podSubnetResourceId: 'user-subnet', capacityReservationGroupResourceId: 'user-crg' }]
+param gatewayAPI = { installation: 'Disabled' }
+'@
+        $cluster = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters'
+        $pool = $resources | Where-Object type -EQ 'Microsoft.ContainerService/managedClusters/agentPools'
+        $cluster.properties.networkProfile.networkPluginMode | Should -BeNullOrEmpty
+        $cluster.properties.ingressProfile.gatewayAPI.installation | Should -Be 'Disabled'
+        $cluster.properties.agentPoolProfiles[0].capacityReservationGroupID | Should -Be 'system-crg'
+        $pool.properties.capacityReservationGroupID | Should -Be 'user-crg'
+        $pool.properties.podSubnetID | Should -Be 'user-subnet'
+    }
+}
+
 Describe 'Maximum fixture compatibility' {
     BeforeAll {
         $fixture = Get-AksFixture -Name 'max'
@@ -393,7 +453,11 @@ Describe 'Maximum fixture compatibility' {
     }
 
     It 'Preserves subnet ranges, policies and the API server delegation' {
-        @($virtualNetwork.properties.subnets).Count | Should -Be 3
+        @($virtualNetwork.properties.subnets).Count | Should -Be 4
+        $podSubnet = @($virtualNetwork.properties.subnets | Where-Object name -EQ 'podSubnet')[0]
+        $podSubnet.properties.addressPrefix | Should -BeExactly '10.0.32.0/19'
+        $primaryPools[0].podSubnetResourceId | Should -Match '\.outputs\.podSubnetResourceId\.value'
+        $userPool.podSubnetResourceId | Should -Be $primaryPools[0].podSubnetResourceId
         $defaultSubnet = @($virtualNetwork.properties.subnets | Where-Object name -EQ 'defaultSubnet')[0]
         $defaultSubnet.properties.addressPrefix | Should -BeExactly '10.0.0.0/20'
         $defaultSubnet.properties.privateEndpointNetworkPolicies | Should -BeExactly 'Disabled'

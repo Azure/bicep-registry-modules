@@ -5,13 +5,13 @@ metadata description = 'This module deploys an Azure Kubernetes Service (AKS) Ma
 param enableTelemetry bool = true
 
 @description('Required. Maintenance window for the maintenance configuration.')
-param maintenanceWindow resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01'>.properties.maintenanceWindow
+param maintenanceWindow resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01'>.properties.maintenanceWindow
 
 @description('Optional. Time slots on which upgrade is not allowed.')
-param notAllowedTime resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01'>.properties.notAllowedTime?
+param notAllowedTime resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01'>.properties.notAllowedTime?
 
 @description('Optional. Time slots during the week when planned maintenance is allowed to proceed.')
-param timeInWeek resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01'>.properties.timeInWeek?
+param timeInWeek resourceInput<'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01'>.properties.timeInWeek?
 
 @description('Conditional. The name of the parent managed cluster. Required if the template is used in a standalone deployment.')
 param managedClusterName string
@@ -40,11 +40,11 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource managedCluster 'Microsoft.ContainerService/managedClusters@2025-10-01' existing = {
+resource managedCluster 'Microsoft.ContainerService/managedClusters@2026-07-01' existing = {
   name: managedClusterName
 }
 
-resource aksManagedAutoUpgradeSchedule 'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01' = {
+resource aksManagedAutoUpgradeSchedule 'Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01' = {
   name: name
   parent: managedCluster
   properties: {

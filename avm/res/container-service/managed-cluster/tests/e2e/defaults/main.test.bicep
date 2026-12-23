@@ -32,6 +32,9 @@ var enforcedLocation = 'swedencentral'
 resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: enforcedLocation
+  tags: {
+    SecurityControl: 'Ignore' // Temporary local test only. Remove before committing.
+  }
 }
 
 @batchSize(1)

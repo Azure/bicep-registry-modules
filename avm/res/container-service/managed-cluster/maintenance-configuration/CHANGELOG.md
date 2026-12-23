@@ -6,7 +6,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 
 ### Changes
 
-- bicep version update
+- Updated the maintenance configuration ARM API version to `2026-07-01` and regenerated the ARM template with the updated Bicep compiler.
 
 ### Breaking Changes
 

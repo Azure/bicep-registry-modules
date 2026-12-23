@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "2590468092574206287"
+      "templateHash": "6133317852125484627"
     },
     "name": "Azure Kubernetes Service (AKS) Managed Clusters",
     "description": "This module deploys an Azure Kubernetes Service (AKS) Managed Cluster."
@@ -42,7 +42,7 @@
           "type": "string",
           "nullable": true,
           "metadata": {
-            "description": "Optional. AKS will associate the specified agent pool with the Capacity Reservation Group."
+            "description": "Optional. Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates."
           }
         },
         "sourceResourceId": {
@@ -91,7 +91,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gatewayProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gatewayProfile"
             },
             "description": "Optional. Represents the Gateway node pool configuration."
           },
@@ -101,7 +101,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gpuInstanceProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gpuInstanceProfile"
             },
             "description": "Optional. The GPU instance profile of the agent pool."
           },
@@ -111,7 +111,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gpuProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gpuProfile"
             },
             "description": "Optional. GPU settings."
           },
@@ -128,7 +128,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/kubeletConfig"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/kubeletConfig"
             },
             "description": "Optional. Kubelet configuration on agent pool nodes."
           },
@@ -138,7 +138,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/kubeletDiskType"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/kubeletDiskType"
             },
             "description": "Optional. The kubelet disk type of the agent pool."
           },
@@ -148,7 +148,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/linuxOSConfig"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/linuxOSConfig"
             },
             "description": "Optional. The Linux OS configuration of the agent pool."
           },
@@ -158,7 +158,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/localDNSProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/localDNSProfile"
             },
             "description": "Optional. Local DNS configuration."
           },
@@ -203,7 +203,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/mode"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/mode"
             },
             "description": "Optional. The mode of the agent pool."
           },
@@ -213,7 +213,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/networkProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/networkProfile"
             },
             "description": "Optional. Network profile to be used for agent pool nodes."
           },
@@ -223,7 +223,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/nodeLabels"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/nodeLabels"
             },
             "description": "Optional. The node labels of the agent pool."
           },
@@ -264,7 +264,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/osDiskType"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/osDiskType"
             },
             "description": "Optional. The OS disk type of the agent pool."
           },
@@ -292,7 +292,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/osType"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/osType"
             },
             "description": "Optional. The OS type of the agent pool."
           },
@@ -302,7 +302,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/podIPAllocationMode"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/podIPAllocationMode"
             },
             "description": "Optional. Pod IP allocation mode."
           },
@@ -319,7 +319,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/powerState"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/powerState"
             },
             "description": "Optional. Power State of the agent pool."
           },
@@ -336,7 +336,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleDownMode"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleDownMode"
             },
             "description": "Optional. The scale down mode of the agent pool."
           },
@@ -346,7 +346,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleSetEvictionPolicy"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleSetEvictionPolicy"
             },
             "description": "Optional. The scale set eviction policy of the agent pool."
           },
@@ -356,7 +356,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleSetPriority"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleSetPriority"
             },
             "description": "Optional. The scale set priority of the agent pool."
           },
@@ -366,7 +366,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/securityProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/securityProfile"
             },
             "description": "Optional. The security settings of an agent pool."
           },
@@ -383,7 +383,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/tags"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/tags"
             },
             "description": "Optional. The tags of the agent pool."
           },
@@ -405,9 +405,9 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/upgradeSettings"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/upgradeSettings"
             },
-            "description": "Optional. Upgrade settings."
+            "description": "Optional. Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes)."
           },
           "nullable": true
         },
@@ -422,7 +422,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/virtualMachinesProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/virtualMachinesProfile"
             },
             "description": "Optional. Virtual Machines resource status."
           },
@@ -439,7 +439,7 @@
           "type": "string",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/workloadRuntime"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/workloadRuntime"
             },
             "description": "Optional. The workload runtime of the agent pool."
           },
@@ -449,7 +449,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/windowsProfile"
+              "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/windowsProfile"
             },
             "description": "Optional. The Windows profile of the agent pool."
           },
@@ -640,7 +640,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/maintenanceWindow"
+              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/maintenanceWindow"
             },
             "description": "Required. Maintenance window for the maintenance configuration."
           }
@@ -649,7 +649,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/notAllowedTime"
+              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/notAllowedTime"
             },
             "description": "Optional. Time slots on which upgrade is not allowed."
           },
@@ -659,7 +659,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/timeInWeek"
+              "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/timeInWeek"
             },
             "description": "Optional. Time slots during the week when planned maintenance is allowed to proceed."
           },
@@ -966,7 +966,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/advancedNetworking"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/advancedNetworking"
         },
         "description": "Optional. Advanced Networking profile for enabling observability and security feature suite on a cluster. For more information see https://aka.ms/aksadvancednetworking."
       },
@@ -976,7 +976,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/ipFamilies"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/ipFamilies"
         },
         "description": "Optional. The IP families used for the cluster."
       },
@@ -988,7 +988,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/natGatewayProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/natGatewayProfile"
         },
         "description": "Optional. NAT Gateway profile for the cluster."
       },
@@ -998,7 +998,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/networkMode"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/networkMode"
         },
         "description": "Optional. Network mode used for building the Kubernetes network."
       },
@@ -1008,7 +1008,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/networkDataplane"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/networkDataplane"
         },
         "description": "Optional. Network dataplane used in the Kubernetes cluster. Not compatible with kubenet network plugin."
       },
@@ -1018,7 +1018,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/networkPlugin"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/networkPlugin"
         },
         "description": "Optional. Specifies the network plugin used for building Kubernetes network."
       },
@@ -1028,9 +1028,9 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/networkPluginMode"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/networkPluginMode"
         },
-        "description": "Optional. Network plugin mode used for building the Kubernetes network. Not compatible with kubenet network plugin."
+        "description": "Optional. Network plugin mode. Ignored when any pool specifies a pod subnet. Cilium otherwise uses overlay. Not compatible with kubenet."
       },
       "nullable": true
     },
@@ -1038,7 +1038,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/networkPolicy"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/networkPolicy"
         },
         "description": "Optional. Specifies the network policy used for building Kubernetes network. - calico or azure."
       },
@@ -1082,7 +1082,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/staticEgressGatewayProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/staticEgressGatewayProfile"
         },
         "description": "Optional. Static egress gateway profile for the cluster."
       },
@@ -1099,7 +1099,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/loadBalancerSku"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/loadBalancerSku"
         },
         "description": "Optional. Specifies the sku of the load balancer used by the virtual machine scale sets used by nodepools."
       },
@@ -1150,7 +1150,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/loadBalancerProfile/properties/backendPoolType"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/loadBalancerProfile/properties/backendPoolType"
         },
         "description": "Optional. The type of the managed inbound Load Balancer BackendPool."
       },
@@ -1160,7 +1160,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/networkProfile/properties/outboundType"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/networkProfile/properties/outboundType"
         },
         "description": "Optional. Specifies outbound (egress) routing method."
       },
@@ -1170,7 +1170,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/sku/properties/name"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/sku/properties/name"
         },
         "description": "Optional. Name of a managed cluster SKU."
       },
@@ -1180,7 +1180,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/sku/properties/tier"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/sku/properties/tier"
         },
         "description": "Optional. Tier of a managed cluster SKU."
       },
@@ -1197,7 +1197,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/linuxProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/linuxProfile"
         },
         "description": "Optional. The profile for Linux VMs in the Managed Cluster."
       },
@@ -1207,7 +1207,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/aadProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/aadProfile"
         },
         "description": "Optional. Enable Azure Active Directory integration."
       },
@@ -1217,7 +1217,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/servicePrincipalProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/servicePrincipalProfile"
         },
         "description": "Conditional. Information about a service principal identity for the cluster to use for manipulating Azure APIs. Required if no managed identities are assigned to the cluster."
       },
@@ -1241,7 +1241,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/nodeProvisioningProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/nodeProvisioningProfile"
         },
         "description": "Optional. Node provisioning settings that apply to the whole cluster."
       },
@@ -1258,7 +1258,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/nodeResourceGroupProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/nodeResourceGroupProfile"
         },
         "description": "Optional. The node resource group configuration profile."
       },
@@ -1268,7 +1268,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/apiServerAccessProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/apiServerAccessProfile"
         },
         "description": "Optional. The access profile for managed cluster API server."
       },
@@ -1347,9 +1347,29 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/ingressProfile/properties/webAppRouting/properties/nginx/properties/defaultIngressControllerType"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/ingressProfile/properties/webAppRouting/properties/nginx/properties/defaultIngressControllerType"
         },
         "description": "Optional. Ingress type for the default NginxIngressController custom resource. It will be ignored if `webApplicationRoutingEnabled` is set to `false`."
+      },
+      "nullable": true
+    },
+    "gatewayAPI": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/ingressProfile/properties/gatewayAPI"
+        },
+        "description": "Optional. Set `installation` to `Standard` to install the managed Gateway API definitions or `Disabled` to disable them."
+      },
+      "nullable": true
+    },
+    "gatewayAPIImplementations": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/ingressProfile/properties/webAppRouting/properties/gatewayAPIImplementations"
+        },
+        "description": "Optional. Gateway API implementations for application routing. Enabling `appRoutingIstio` requires `gatewayAPI.installation` set to `Standard` and is incompatible with the Istio service mesh add-on."
       },
       "nullable": true
     },
@@ -1427,7 +1447,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/autoScalerProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/autoScalerProfile"
         },
         "description": "Optional. Parameters to be applied to the cluster-autoscaler when enabled."
       },
@@ -1437,7 +1457,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/autoUpgradeProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/autoUpgradeProfile"
         },
         "description": "Optional. The auto upgrade configuration."
       },
@@ -1449,7 +1469,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/podIdentityProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/podIdentityProfile"
         },
         "description": "Optional. The pod identity profile of the Managed Cluster. See [use AAD pod identity](https://learn.microsoft.com/azure/aks/use-azure-ad-pod-identity) for more details on AAD pod identity integration."
       },
@@ -1459,14 +1479,14 @@
       "type": "bool",
       "defaultValue": false,
       "metadata": {
-        "description": "Optional. Whether the The OIDC issuer profile of the Managed Cluster is enabled."
+        "description": "Optional. Whether the OIDC issuer profile of the managed cluster is enabled."
       }
     },
     "securityProfile": {
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/securityProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/securityProfile"
         },
         "description": "Optional. Security profile for the managed cluster."
       },
@@ -1504,7 +1524,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/supportPlan"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/supportPlan"
         },
         "description": "Optional. The support plan for the Managed Cluster."
       },
@@ -1569,7 +1589,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/tags"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -1593,7 +1613,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/httpProxyConfig"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/httpProxyConfig"
         },
         "description": "Optional. Configurations for provisioning the cluster with HTTP proxy servers."
       },
@@ -1603,7 +1623,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/identityProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/identityProfile"
         },
         "description": "Optional. Identities associated with the cluster."
       },
@@ -1613,7 +1633,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/workloadAutoScalerProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/workloadAutoScalerProfile"
         },
         "description": "Optional. Workload Auto-scaler profile for the managed cluster."
       },
@@ -1623,9 +1643,9 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/azureMonitorProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/azureMonitorProfile"
         },
-        "description": "Optional. Azure Monitor addon profiles for monitoring the managed cluster."
+        "description": "Optional. Azure Monitor profile. Setting `metrics.enabled` to `true` enables the metrics add-on. Managed Prometheus also requires an Azure Monitor workspace, a data collection rule and an association with the cluster. Deploy these separately."
       },
       "nullable": true
     },
@@ -1633,7 +1653,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/serviceMeshProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/serviceMeshProfile"
         },
         "description": "Optional. Service mesh profile for a managed cluster."
       },
@@ -1643,7 +1663,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/aiToolchainOperatorProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/aiToolchainOperatorProfile"
         },
         "description": "Optional. AI toolchain operator settings that apply to the whole cluster."
       },
@@ -1653,7 +1673,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/bootstrapProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/bootstrapProfile"
         },
         "description": "Optional. Profile of the cluster bootstrap configuration."
       },
@@ -1670,7 +1690,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/upgradeSettings"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/upgradeSettings"
         },
         "description": "Optional. Settings for upgrading the cluster with override options."
       },
@@ -1680,7 +1700,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/windowsProfile"
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/windowsProfile"
         },
         "description": "Optional. The profile for Windows VMs in the Managed Cluster."
       },
@@ -1720,6 +1740,7 @@
       "Role Based Access Control Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
       "User Access Administrator": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9')]"
     },
+    "usesPodSubnet": "[contains(map(concat(parameters('primaryAgentPoolProfiles'), coalesce(parameters('agentPools'), createArray())), lambda('profile', not(empty(tryGet(lambdaVariables('profile'), 'podSubnetResourceId'))))), true())]",
     "telemetryIdPrefix": "[variables('$fxv#0')]"
   },
   "resources": {
@@ -1745,7 +1766,7 @@
     },
     "managedCluster": {
       "type": "Microsoft.ContainerService/managedClusters",
-      "apiVersion": "2025-10-01",
+      "apiVersion": "2026-07-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -1772,8 +1793,10 @@
           }
         },
         "ingressProfile": {
+          "gatewayAPI": "[parameters('gatewayAPI')]",
           "webAppRouting": {
             "enabled": "[parameters('webApplicationRoutingEnabled')]",
+            "gatewayAPIImplementations": "[parameters('gatewayAPIImplementations')]",
             "dnsZoneResourceIds": "[if(not(empty(parameters('dnsZoneResourceId'))), createArray(parameters('dnsZoneResourceId')), null())]",
             "nginx": "[if(not(empty(parameters('defaultIngressControllerType'))), createObject('defaultIngressControllerType', parameters('defaultIngressControllerType')), null())]"
           }
@@ -1826,7 +1849,7 @@
           "staticEgressGatewayProfile": "[parameters('staticEgressGatewayProfile')]",
           "networkDataplane": "[parameters('networkDataplane')]",
           "networkPlugin": "[parameters('networkPlugin')]",
-          "networkPluginMode": "[if(equals(parameters('networkDataplane'), 'cilium'), 'overlay', parameters('networkPluginMode'))]",
+          "networkPluginMode": "[if(variables('usesPodSubnet'), null(), if(equals(parameters('networkDataplane'), 'cilium'), 'overlay', parameters('networkPluginMode')))]",
           "networkPolicy": "[if(equals(parameters('networkDataplane'), 'cilium'), 'cilium', parameters('networkPolicy'))]",
           "podCidr": "[parameters('podCidr')]",
           "serviceCidr": "[parameters('serviceCidr')]",
@@ -2025,7 +2048,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "18051410369227436246"
+              "templateHash": "7356805112402268464"
             },
             "name": "Azure Kubernetes Service (AKS) Managed Cluster Maintenance Configurations",
             "description": "This module deploys an Azure Kubernetes Service (AKS) Managed Cluster Maintenance Configurations."
@@ -2042,7 +2065,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/maintenanceWindow"
+                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/maintenanceWindow"
                 },
                 "description": "Required. Maintenance window for the maintenance configuration."
               }
@@ -2051,7 +2074,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/notAllowedTime"
+                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/notAllowedTime"
                 },
                 "description": "Optional. Time slots on which upgrade is not allowed."
               },
@@ -2061,7 +2084,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2025-10-01#properties/properties/properties/timeInWeek"
+                  "source": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations@2026-07-01#properties/properties/properties/timeInWeek"
                 },
                 "description": "Optional. Time slots during the week when planned maintenance is allowed to proceed."
               },
@@ -2109,12 +2132,12 @@
             "managedCluster": {
               "existing": true,
               "type": "Microsoft.ContainerService/managedClusters",
-              "apiVersion": "2025-10-01",
+              "apiVersion": "2026-07-01",
               "name": "[parameters('managedClusterName')]"
             },
             "aksManagedAutoUpgradeSchedule": {
               "type": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations",
-              "apiVersion": "2025-10-01",
+              "apiVersion": "2026-07-01",
               "name": "[format('{0}/{1}', parameters('managedClusterName'), parameters('name'))]",
               "properties": {
                 "maintenanceWindow": "[parameters('maintenanceWindow')]",
@@ -2328,7 +2351,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "10439043037368614528"
+              "templateHash": "680324962302084277"
             },
             "name": "Azure Kubernetes Service (AKS) Managed Cluster Agent Pools",
             "description": "This module deploys an Azure Kubernetes Service (AKS) Managed Cluster Agent Pool."
@@ -2380,7 +2403,7 @@
               "type": "string",
               "nullable": true,
               "metadata": {
-                "description": "Optional. AKS will associate the specified agent pool with the Capacity Reservation Group."
+                "description": "Optional. Resource ID of a capacity reservation group with a matching reservation. Requires a user-assigned cluster identity. For existing pools, see the AKS restrictions on capacity reservation updates."
               }
             },
             "sourceResourceId": {
@@ -2429,7 +2452,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gatewayProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gatewayProfile"
                 },
                 "description": "Optional. Profile specific to a managed agent pool in Gateway mode. Ignored if agent pool mode is not Gateway."
               },
@@ -2439,7 +2462,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gpuInstanceProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gpuInstanceProfile"
                 },
                 "description": "Optional. GPUInstanceProfile to be used to specify GPU MIG instance profile for supported GPU VM SKU."
               },
@@ -2449,7 +2472,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/gpuProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/gpuProfile"
                 },
                 "description": "Optional. GPU settings."
               },
@@ -2466,7 +2489,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/kubeletConfig"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/kubeletConfig"
                 },
                 "description": "Optional. Kubelet configuration on agent pool nodes."
               },
@@ -2476,7 +2499,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/kubeletDiskType"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/kubeletDiskType"
                 },
                 "description": "Optional. Determines the placement of emptyDir volumes, container runtime data root, and Kubelet ephemeral storage."
               },
@@ -2486,7 +2509,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/linuxOSConfig"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/linuxOSConfig"
                 },
                 "description": "Optional. Linux OS configuration."
               },
@@ -2496,7 +2519,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/localDNSProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/localDNSProfile"
                 },
                 "description": "Optional. Local DNS configuration."
               },
@@ -2534,7 +2557,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/mode"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/mode"
                 },
                 "description": "Optional. A cluster must have at least one \"System\" Agent Pool at all times. For additional information on agent pool restrictions and best practices, see: /azure/aks/use-system-pools."
               },
@@ -2544,7 +2567,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/networkProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/networkProfile"
                 },
                 "description": "Optional. Network profile to be used for agent pool nodes."
               },
@@ -2554,7 +2577,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/nodeLabels"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/nodeLabels"
                 },
                 "description": "Optional. The node labels to be persisted across all nodes in agent pool."
               },
@@ -2595,7 +2618,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/osDiskType"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/osDiskType"
                 },
                 "description": "Optional. The default is \"Ephemeral\" if the VM supports it and has a cache disk larger than the requested OSDiskSizeGB. Otherwise, defaults to \"Managed\". May not be changed after creation. For more information see Ephemeral OS (https://learn.microsoft.com/en-us/azure/aks/cluster-configuration#ephemeral-os)."
               },
@@ -2623,7 +2646,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/osType"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/osType"
                 },
                 "description": "Optional. The operating system type. The default is Linux."
               },
@@ -2633,7 +2656,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/podIPAllocationMode"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/podIPAllocationMode"
                 },
                 "description": "Optional. Pod IP allocation mode."
               },
@@ -2657,7 +2680,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/powerState"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/powerState"
                 },
                 "description": "Optional. Power State of the agent pool."
               },
@@ -2667,7 +2690,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleDownMode"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleDownMode"
                 },
                 "description": "Optional. Describes how VMs are added to or removed from Agent Pools. See [billing states](https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing)."
               },
@@ -2677,7 +2700,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleSetEvictionPolicy"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleSetEvictionPolicy"
                 },
                 "description": "Optional. The eviction policy specifies what to do with the VM when it is evicted. The default is Delete. For more information about eviction see spot VMs."
               },
@@ -2687,7 +2710,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/scaleSetPriority"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/scaleSetPriority"
                 },
                 "description": "Optional. The Virtual Machine Scale Set priority."
               },
@@ -2697,7 +2720,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/securityProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/securityProfile"
                 },
                 "description": "Optional. The security settings of an agent pool."
               },
@@ -2714,7 +2737,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/tags"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/tags"
                 },
                 "description": "Optional. Tags of the resource."
               },
@@ -2731,9 +2754,9 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/upgradeSettings"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/upgradeSettings"
                 },
-                "description": "Optional. Upgrade settings."
+                "description": "Optional. Agent pool upgrade settings. Use `drainTimeoutInMinutes` to set the node drain timeout (1 to 1440 minutes)."
               },
               "nullable": true
             },
@@ -2755,7 +2778,7 @@
               "type": "string",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/workloadRuntime"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/workloadRuntime"
                 },
                 "description": "Optional. Determines the type of workload a node can run."
               },
@@ -2765,7 +2788,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/windowsProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/windowsProfile"
                 },
                 "description": "Optional. Windows OS configuration."
               },
@@ -2775,7 +2798,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2025-10-01#properties/properties/properties/virtualMachinesProfile"
+                  "source": "Microsoft.ContainerService/managedClusters/agentPools@2026-07-01#properties/properties/properties/virtualMachinesProfile"
                 },
                 "description": "Optional. Virtual Machines resource status."
               },
@@ -2810,12 +2833,12 @@
             "managedCluster": {
               "existing": true,
               "type": "Microsoft.ContainerService/managedClusters",
-              "apiVersion": "2025-10-01",
+              "apiVersion": "2026-07-01",
               "name": "[parameters('managedClusterName')]"
             },
             "agentPool": {
               "type": "Microsoft.ContainerService/managedClusters/agentPools",
-              "apiVersion": "2025-10-01",
+              "apiVersion": "2026-07-01",
               "name": "[format('{0}/{1}', parameters('managedClusterName'), parameters('name'))]",
               "properties": {
                 "availabilityZones": "[if(equals(parameters('type'), 'VirtualMachines'), null(), map(coalesce(parameters('availabilityZones'), createArray()), lambda('zone', format('{0}', lambdaVariables('zone')))))]",
@@ -3577,7 +3600,7 @@
       "metadata": {
         "description": "The principal ID of the system assigned identity."
       },
-      "value": "[tryGet(tryGet(reference('managedCluster', '2025-10-01', 'full'), 'identity'), 'principalId')]"
+      "value": "[tryGet(tryGet(reference('managedCluster', '2026-07-01', 'full'), 'identity'), 'principalId')]"
     },
     "kubeletIdentityClientId": {
       "type": "string",
@@ -3640,7 +3663,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('managedCluster', '2025-10-01', 'full').location]"
+      "value": "[reference('managedCluster', '2026-07-01', 'full').location]"
     },
     "oidcIssuerUrl": {
       "type": "string",
@@ -3654,7 +3677,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.ContainerService/managedClusters@2025-10-01#properties/properties/properties/addonProfiles",
+          "source": "Microsoft.ContainerService/managedClusters@2026-07-01#properties/properties/properties/addonProfiles",
           "output": true
         },
         "description": "The addonProfiles of the Kubernetes cluster."
