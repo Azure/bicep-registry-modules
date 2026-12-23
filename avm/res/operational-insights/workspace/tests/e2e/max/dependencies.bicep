@@ -66,7 +66,7 @@ resource getReplicationRegionScript 'Microsoft.Resources/deploymentScripts@2023-
     }
   }
   properties: {
-    azPowerShellVersion: '11.0'
+    azPowerShellVersion: '15.0'
     retentionInterval: 'P1D'
     arguments: '-Location \\"${location}\\"'
     scriptContent: loadTextContent('../../shared/Get-ReplicationRegion.ps1')

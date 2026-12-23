@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "9740516195625392374"
+      "version": "0.49.2.45890",
+      "templateHash": "3416311381264242458"
     },
     "name": "Log Analytics Workspaces",
     "description": "This module deploys a Log Analytics Workspace."
@@ -533,6 +533,13 @@
     "workspaceFeaturesType": {
       "type": "object",
       "properties": {
+        "dataAuthorizationMode": {
+          "type": "bool",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Enable data authorization mode for the workspace."
+          }
+        },
         "disableLocalAuth": {
           "type": "bool",
           "nullable": true,
@@ -1204,7 +1211,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.OperationalInsights/workspaces@2025-07-01#properties/tags"
+          "source": "Microsoft.OperationalInsights/workspaces@2026-03-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -1268,7 +1275,7 @@
     },
     "logAnalyticsWorkspace": {
       "type": "Microsoft.OperationalInsights/workspaces",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-03-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -1278,7 +1285,8 @@
           "enableLogAccessUsingOnlyResourcePermissions": "[coalesce(tryGet(parameters('features'), 'enableLogAccessUsingOnlyResourcePermissions'), false())]",
           "disableLocalAuth": "[coalesce(tryGet(parameters('features'), 'disableLocalAuth'), true())]",
           "enableDataExport": "[tryGet(parameters('features'), 'enableDataExport')]",
-          "immediatePurgeDataOn30Days": "[tryGet(parameters('features'), 'immediatePurgeDataOn30Days')]"
+          "immediatePurgeDataOn30Days": "[tryGet(parameters('features'), 'immediatePurgeDataOn30Days')]",
+          "dataAuthorizationMode": "[tryGet(parameters('features'), 'dataAuthorizationMode')]"
         },
         "sku": {
           "name": "[parameters('skuName')]",
@@ -1421,8 +1429,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "10624884190712755968"
+              "version": "0.49.2.45890",
+              "templateHash": "277527784290716896"
             },
             "name": "Log Analytics Workspace Storage Insight Configs",
             "description": "This module deploys a Log Analytics Workspace Storage Insight Config."
@@ -1603,8 +1611,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "14772050140731761760"
+              "version": "0.49.2.45890",
+              "templateHash": "17286851568456472147"
             },
             "name": "Log Analytics Workspace Linked Services",
             "description": "This module deploys a Log Analytics Workspace Linked Service."
@@ -1759,8 +1767,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "12562030012747902623"
+              "version": "0.49.2.45890",
+              "templateHash": "11388364194389677472"
             },
             "name": "Log Analytics Workspace Linked Storage Accounts",
             "description": "This module deploys a Log Analytics Workspace Linked Storage Account."
@@ -1926,8 +1934,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "6785631104433999611"
+              "version": "0.49.2.45890",
+              "templateHash": "9696546160218079483"
             },
             "name": "Log Analytics Workspace Saved Searches",
             "description": "This module deploys a Log Analytics Workspace Saved Search."
@@ -2126,8 +2134,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "15801531419165142354"
+              "version": "0.49.2.45890",
+              "templateHash": "647323583669121922"
             },
             "name": "Log Analytics Workspace Data Exports",
             "description": "This module deploys a Log Analytics Workspace Data Export."
@@ -2353,8 +2361,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "5427453068186959107"
+              "version": "0.49.2.45890",
+              "templateHash": "8575336725247416153"
             },
             "name": "Log Analytics Workspace Datasources",
             "description": "This module deploys a Log Analytics Workspace Data Source."
@@ -2617,8 +2625,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "18036684216060577766"
+              "version": "0.49.2.45890",
+              "templateHash": "2675271641248600845"
             },
             "name": "Log Analytics Workspace Tables",
             "description": "This module deploys a Log Analytics Workspace Table."
@@ -3287,7 +3295,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('logAnalyticsWorkspace', '2025-07-01', 'full').location]"
+      "value": "[reference('logAnalyticsWorkspace', '2026-03-01', 'full').location]"
     },
     "systemAssignedMIPrincipalId": {
       "type": "string",
@@ -3295,21 +3303,21 @@
       "metadata": {
         "description": "The principal ID of the system assigned identity."
       },
-      "value": "[tryGet(tryGet(reference('logAnalyticsWorkspace', '2025-07-01', 'full'), 'identity'), 'principalId')]"
+      "value": "[tryGet(tryGet(reference('logAnalyticsWorkspace', '2026-03-01', 'full'), 'identity'), 'principalId')]"
     },
     "primarySharedKey": {
       "type": "securestring",
       "metadata": {
         "description": "The primary shared key of the log analytics workspace."
       },
-      "value": "[listKeys('logAnalyticsWorkspace', '2025-07-01').primarySharedKey]"
+      "value": "[listKeys('logAnalyticsWorkspace', '2026-03-01').primarySharedKey]"
     },
     "secondarySharedKey": {
       "type": "securestring",
       "metadata": {
         "description": "The secondary shared key of the log analytics workspace."
       },
-      "value": "[listKeys('logAnalyticsWorkspace', '2025-07-01').secondarySharedKey]"
+      "value": "[listKeys('logAnalyticsWorkspace', '2026-03-01').secondarySharedKey]"
     }
   }
 }
