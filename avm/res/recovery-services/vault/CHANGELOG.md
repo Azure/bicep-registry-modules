@@ -2,6 +2,29 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/recovery-services/vault/CHANGELOG.md).
 
+## 0.14.0
+
+### Changes
+
+- Deploy all replication fabrics and containers before their mappings to support cross-fabric and forward container references.
+- Fixed generated policy and target-container resource IDs to include the resource group.
+- Added the resource-derived location output to the embedded protected-item module.
+
+### Breaking Changes
+
+- Mapping names generated from `targetProtectionContainerResourceId` now use the target container name instead of the fabric name. Set `name` explicitly to retain an existing mapping name.
+
+## 0.13.2
+
+### Changes
+
+- Added the customer-managed key's user-assigned identity to the resource's managed identities.
+- Updated the Key Vault API version used for customer-managed key references.
+
+### Breaking Changes
+
+- None
+
 ## 0.13.1
 
 ### Changes

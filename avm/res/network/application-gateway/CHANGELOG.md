@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/application-gateway/CHANGELOG.md).
 
+## 0.11.0
+
+### Changes
+
+- Exported `sslCertificateType` with `@secure()` on `properties.data` and `properties.password` and typed `sslCertificates` as `sslCertificateType[]` so inline PFX payloads and passwords are not stored in plaintext in deployment inputs while preserving optional fields from the resource schema.
+
+### Breaking Changes
+
+- None
+
 ## 0.10.0
 
 ### Changes

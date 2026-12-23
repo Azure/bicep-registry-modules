@@ -24,38 +24,15 @@ param location string = resourceGroup().location
 ])
 param publicNetworkAccess string = ''
 
-@description('Optional. Boolean to define whether or not to configure git during template deployment.')
-param gitConfigureLater bool = true
+@description('Optional. The trusted service mode (`Factory settings` > `Trusted service` in Data Factory Studio), which controls how the Data Factory accesses firewall-protected resources such as Azure Storage accounts and Azure Key Vaults. `Modern` is recommended, as `Legacy` retires in August 2027. Switching to `Modern` might require network changes for connections that rely on trusted service firewall exceptions. Sets the `trustModeClaimForMi` property (`Modern` = `Disabled`, `Legacy` = `Enabled`). If not provided, the mode is not changed: existing Data Factories keep their current mode and new ones use the service default (currently `Modern`). Independent of `publicNetworkAccess` and private endpoints, which control network access to the Data Factory itself.')
+@allowed([
+  'Legacy'
+  'Modern'
+])
+param trustedServiceMode string?
 
-@description('Optional. Repository type - can be \'FactoryVSTSConfiguration\' or \'FactoryGitHubConfiguration\'. Default is \'FactoryVSTSConfiguration\'.')
-param gitRepoType string = 'FactoryVSTSConfiguration'
-
-@description('Optional. The account name.')
-param gitAccountName string = ''
-
-@description('Optional. The project name. Only relevant for \'FactoryVSTSConfiguration\'.')
-param gitProjectName string = ''
-
-@description('Optional. The repository name.')
-param gitRepositoryName string = ''
-
-@description('Optional. The collaboration branch name. Default is \'main\'.')
-param gitCollaborationBranch string = 'main'
-
-@description('Optional. Disable manual publish operation in ADF studio to favor automated publish.')
-param gitDisablePublish bool = false
-
-@description('Optional. The root folder path name. Default is \'/\'.')
-param gitRootFolder string = '/'
-
-@description('Optional. The GitHub Enterprise Server host (prefixed with \'https://\'). Only relevant for \'FactoryGitHubConfiguration\'.')
-param gitHostName string = ''
-
-@description('Optional. Add the last commit id from your git repo.')
-param gitLastCommitId string = ''
-
-@description('Optional. Add the tenantId of your Azure subscription.')
-param gitTenantId string = ''
+@description('Optional. The Git repository configuration of the Data Factory. If omitted, the Data Factory is deployed without a Git repository configuration.')
+param gitConfiguration resourceInput<'Microsoft.DataFactory/factories@2018-06-01'>.properties.repoConfiguration?
 
 @description('Optional. List of Global Parameters for the factory.')
 param globalParameters resourceInput<'Microsoft.DataFactory/factories@2018-06-01'>.properties.globalParameters?
@@ -94,7 +71,15 @@ param tags resourceInput<'Microsoft.DataFactory/factories@2018-06-01'>.tags?
 param enableTelemetry bool = true
 
 var formattedUserAssignedIdentities = reduce(
-  map((managedIdentities.?userAssignedResourceIds ?? []), (id) => { '${id}': {} }),
+  map(
+    union(
+      (managedIdentities.?userAssignedResourceIds ?? []),
+      (!empty(customerManagedKey.?userAssignedIdentityResourceId)
+        ? [customerManagedKey.?userAssignedIdentityResourceId]
+        : [])
+    ),
+    (id) => { '${id}': {} }
+  ),
   {},
   (cur, next) => union(cur, next)
 ) // Converts the flat array to an object like { '${id1}': {}, '${id2}': {} }
@@ -112,7 +97,7 @@ var sharedSHIRRequiresSystemAssignedIdentity = !empty(sharedSelfHostedIntegratio
   ? fail('When one or more Self-Hosted Integration Runtimes are configured with a linked resource using RBAC authorization (shared SHIR), a system-assigned managed identity must be enabled on the Data Factory by setting \'managedIdentities.systemAssigned\' to true.')
   : null
 
-var identity = !empty(managedIdentities)
+var identity = !empty(managedIdentities) || !empty(formattedUserAssignedIdentities)
   ? {
       type: (managedIdentities.?systemAssigned ?? false)
         ? (!empty(formattedUserAssignedIdentities) ? 'SystemAssigned,UserAssigned' : 'SystemAssigned')
@@ -154,29 +139,31 @@ var isHSMManagedCMK = split(customerManagedKey.?keyVaultResourceId ?? '', '/')[?
 
 var enableReferencedModulesTelemetry = false
 
-resource cMKKeyVault 'Microsoft.KeyVault/vaults@2024-11-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
-  name: last(split((customerManagedKey.?keyVaultResourceId!), '/'))
+resource cMKKeyVault 'Microsoft.KeyVault/vaults@2026-02-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
+  name: last(split((customerManagedKey!.?keyVaultResourceId!), '/'))
   scope: resourceGroup(
-    split(customerManagedKey.?keyVaultResourceId!, '/')[2],
-    split(customerManagedKey.?keyVaultResourceId!, '/')[4]
+    split(customerManagedKey!.?keyVaultResourceId!, '/')[2],
+    split(customerManagedKey!.?keyVaultResourceId!, '/')[4]
   )
 
-  resource cMKKey 'keys@2025-05-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
-    name: customerManagedKey.?keyName!
+  resource cMKKey 'keys@2026-02-01' existing = if (!empty(customerManagedKey) && !isHSMManagedCMK) {
+    name: customerManagedKey!.?keyName!
   }
 }
 
 resource cMKUserAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = if (!empty(customerManagedKey.?userAssignedIdentityResourceId)) {
-  name: last(split(customerManagedKey.?userAssignedIdentityResourceId!, '/'))
+  name: last(split(customerManagedKey!.?userAssignedIdentityResourceId!, '/'))
   scope: resourceGroup(
-    split(customerManagedKey.?userAssignedIdentityResourceId!, '/')[2],
-    split(customerManagedKey.?userAssignedIdentityResourceId!, '/')[4]
+    split(customerManagedKey!.?userAssignedIdentityResourceId!, '/')[2],
+    split(customerManagedKey!.?userAssignedIdentityResourceId!, '/')[4]
   )
 }
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
-resource avmTelemetry 'Microsoft.Resources/deployments@2024-11-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.datafactory-factory.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -198,28 +185,9 @@ resource dataFactory 'Microsoft.DataFactory/factories@2018-06-01' = {
   location: location
   tags: tags
   identity: identity
+  #disable-next-line BCP037 // The 'trustModeClaimForMi' property (spread in below) is accepted by the resource provider but missing from the '2018-06-01' API spec and Bicep type definition.
   properties: {
-    repoConfiguration: bool(gitConfigureLater)
-      ? null
-      : union(
-          {
-            type: gitRepoType
-            hostName: gitHostName
-            accountName: gitAccountName
-            repositoryName: gitRepositoryName
-            collaborationBranch: gitCollaborationBranch
-            rootFolder: gitRootFolder
-            disablePublish: gitDisablePublish
-            lastCommitId: gitLastCommitId
-            tenantId: gitTenantId
-          },
-          (gitRepoType == 'FactoryVSTSConfiguration'
-            ? {
-                projectName: gitProjectName
-              }
-            : {}),
-          {}
-        )
+    repoConfiguration: gitConfiguration
     globalParameters: globalParameters
     publicNetworkAccess: !empty(publicNetworkAccess)
       ? any(publicNetworkAccess)
@@ -249,6 +217,14 @@ resource dataFactory 'Microsoft.DataFactory/factories@2018-06-01' = {
           purviewResourceId: purviewResourceId
         }
       : null
+    // Spread instead of 'null' so the property is omitted from the request and the current mode is kept when not provided.
+    ...(!empty(trustedServiceMode)
+      ? {
+          trustModeClaimForMi: {
+            value: trustedServiceMode == 'Modern' ? 'Disabled' : 'Enabled'
+          }
+        }
+      : {})
   }
 }
 
@@ -333,6 +309,7 @@ resource dataFactory_lock 'Microsoft.Authorization/locks@2020-05-01' = if (!empt
   scope: dataFactory
 }
 
+#disable-next-line use-recent-api-versions // This is the most recent API version. The GA version the linter suggests ('2016-09-01') is older and does not support 'categoryGroup'.
 resource dataFactory_diagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = [
   for (diagnosticSetting, index) in (diagnosticSettings ?? []): {
     name: diagnosticSetting.?name ?? '${name}-diagnosticSettings'
@@ -382,7 +359,7 @@ resource dataFactory_roleAssignments 'Microsoft.Authorization/roleAssignments@20
   }
 ]
 
-module dataFactory_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.12.0' = [
+module dataFactory_privateEndpoints 'br/public:avm/res/network/private-endpoint:0.12.2' = [
   for (privateEndpoint, index) in (privateEndpoints ?? []): {
     name: '${uniqueString(deployment().name, location)}-dataFactory-PrivateEndpoint-${index}'
     scope: resourceGroup(

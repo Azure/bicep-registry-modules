@@ -70,14 +70,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
   params: {
     // Required parameters
     name: 'csauto001'
-    primaryAgentPoolProfiles: [
-      {
-        count: 1
-        mode: 'System'
-        name: 'systempool'
-        vmSize: 'Standard_DS4_v2'
-      }
-    ]
+    primaryAgentPoolProfiles: []
     // Non-required parameters
     aadProfile: {
       enableAzureRBAC: true
@@ -152,14 +145,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
       "value": "csauto001"
     },
     "primaryAgentPoolProfiles": {
-      "value": [
-        {
-          "count": 1,
-          "mode": "System",
-          "name": "systempool",
-          "vmSize": "Standard_DS4_v2"
-        }
-      ]
+      "value": []
     },
     // Non-required parameters
     "aadProfile": {
@@ -260,14 +246,7 @@ using 'br/public:avm/res/container-service/managed-cluster:<version>'
 
 // Required parameters
 param name = 'csauto001'
-param primaryAgentPoolProfiles = [
-  {
-    count: 1
-    mode: 'System'
-    name: 'systempool'
-    vmSize: 'Standard_DS4_v2'
-  }
-]
+param primaryAgentPoolProfiles = []
 // Non-required parameters
 param aadProfile = {
   enableAzureRBAC: true
@@ -344,11 +323,10 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     name: 'csmin001'
     primaryAgentPoolProfiles: [
       {
-        availabilityZones: []
         count: 3
         mode: 'System'
         name: 'systempool'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D2s_v5'
       }
     ]
     // Non-required parameters
@@ -382,11 +360,10 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     "primaryAgentPoolProfiles": {
       "value": [
         {
-          "availabilityZones": [],
           "count": 3,
           "mode": "System",
           "name": "systempool",
-          "vmSize": "Standard_DS4_v2"
+          "vmSize": "Standard_D2s_v5"
         }
       ]
     },
@@ -420,11 +397,10 @@ using 'br/public:avm/res/container-service/managed-cluster:<version>'
 param name = 'csmin001'
 param primaryAgentPoolProfiles = [
   {
-    availabilityZones: []
     count: 3
     mode: 'System'
     name: 'systempool'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D2s_v5'
   }
 ]
 // Non-required parameters
@@ -461,7 +437,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         count: 3
         mode: 'System'
         name: 'systempool'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
       }
     ]
     // Non-required parameters
@@ -499,7 +475,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "count": 3,
           "mode": "System",
           "name": "systempool",
-          "vmSize": "Standard_DS4_v2"
+          "vmSize": "Standard_D8ds_v5"
         }
       ]
     },
@@ -539,7 +515,7 @@ param primaryAgentPoolProfiles = [
     count: 3
     mode: 'System'
     name: 'systempool'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
   }
 ]
 // Non-required parameters
@@ -577,7 +553,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         count: 2
         mode: 'System'
         name: 'systempool'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
       }
     ]
     // Non-required parameters
@@ -642,7 +618,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "count": 2,
           "mode": "System",
           "name": "systempool",
-          "vmSize": "Standard_DS4_v2"
+          "vmSize": "Standard_D8ds_v5"
         }
       ]
     },
@@ -715,7 +691,7 @@ param primaryAgentPoolProfiles = [
     count: 2
     mode: 'System'
     name: 'systempool'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
   }
 ]
 // Non-required parameters
@@ -793,7 +769,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         osDiskSizeGB: 0
         osType: 'Linux'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
       }
     ]
     // Non-required parameters
@@ -816,7 +792,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
             manual: [
               {
                 count: 2
-                size: 'Standard_DS4_v2'
+                size: 'Standard_D8ds_v5'
               }
             ]
           }
@@ -848,7 +824,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         name: '<name>'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         name: '<name>'
@@ -906,7 +882,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "osDiskSizeGB": 0,
           "osType": "Linux",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2"
+          "vmSize": "Standard_D8ds_v5"
         }
       ]
     },
@@ -933,7 +909,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
               "manual": [
                 {
                   "count": 2,
-                  "size": "Standard_DS4_v2"
+                  "size": "Standard_D8ds_v5"
                 }
               ]
             }
@@ -973,7 +949,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "name": "<name>",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "name": "<name>",
@@ -1029,7 +1005,7 @@ param primaryAgentPoolProfiles = [
     osDiskSizeGB: 0
     osType: 'Linux'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
   }
 ]
 // Non-required parameters
@@ -1052,7 +1028,7 @@ param agentPools = [
         manual: [
           {
             count: 2
-            size: 'Standard_DS4_v2'
+            size: 'Standard_D8ds_v5'
           }
         ]
       }
@@ -1084,7 +1060,7 @@ param roleAssignments = [
     name: '<name>'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     name: '<name>'
@@ -1413,7 +1389,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         name: '<name>'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         principalId: '<principalId>'
@@ -1882,7 +1858,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "name": "<name>",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "principalId": "<principalId>",
@@ -2255,7 +2231,7 @@ param roleAssignments = [
     name: '<name>'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     principalId: '<principalId>'
@@ -2341,7 +2317,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         osDiskSizeGB: 0
         osType: 'Linux'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
     ]
@@ -2369,7 +2345,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         scaleSetEvictionPolicy: 'Delete'
         scaleSetPriority: 'Regular'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
     ]
@@ -2425,7 +2401,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "osDiskSizeGB": 0,
           "osType": "Linux",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2",
+          "vmSize": "Standard_D8ds_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         }
       ]
@@ -2457,7 +2433,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "scaleSetEvictionPolicy": "Delete",
           "scaleSetPriority": "Regular",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2",
+          "vmSize": "Standard_D8ds_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         }
       ]
@@ -2521,7 +2497,7 @@ param primaryAgentPoolProfiles = [
     osDiskSizeGB: 0
     osType: 'Linux'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
 ]
@@ -2549,7 +2525,7 @@ param agentPools = [
     scaleSetEvictionPolicy: 'Delete'
     scaleSetPriority: 'Regular'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
 ]
@@ -2605,7 +2581,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         osDiskSizeGB: 0
         osType: 'Linux'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
     ]
@@ -2634,7 +2610,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         scaleSetEvictionPolicy: 'Delete'
         scaleSetPriority: 'Regular'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
         vnetSubnetResourceId: '<vnetSubnetResourceId>'
       }
       {
@@ -2656,7 +2632,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
         scaleSetEvictionPolicy: 'Delete'
         scaleSetPriority: 'Regular'
         type: 'VirtualMachineScaleSets'
-        vmSize: 'Standard_DS4_v2'
+        vmSize: 'Standard_D8ds_v5'
       }
     ]
     apiServerAccessProfile: {
@@ -2697,6 +2673,34 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     ]
     disableLocalAccounts: true
     dnsServiceIP: '10.10.200.10'
+    fluxExtension: {
+      fluxConfigurations: [
+        {
+          configurationProtectedSettings: {
+            httpsKey: '<httpsKey>'
+          }
+          gitRepository: {
+            repositoryRef: {
+              commit: '3de5aa7c0351ce00c5d7f752d0accff74af1ee3d'
+            }
+            syncIntervalInSeconds: 60
+            timeoutInSeconds: 180
+            url: 'https://github.com/Azure/arc-k8s-demo'
+          }
+          kustomizations: {
+            namespaces: {
+              path: './namespaces'
+              prune: true
+              syncIntervalInSeconds: 60
+              timeoutInSeconds: 180
+            }
+          }
+          name: 'namespaces'
+          namespace: 'flux-system'
+          scope: 'cluster'
+        }
+      ]
+    }
     maintenanceConfigurations: [
       {
         maintenanceWindow: {
@@ -2792,7 +2796,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "osDiskSizeGB": 0,
           "osType": "Linux",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2",
+          "vmSize": "Standard_D8ds_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         }
       ]
@@ -2825,7 +2829,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "scaleSetEvictionPolicy": "Delete",
           "scaleSetPriority": "Regular",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2",
+          "vmSize": "Standard_D8ds_v5",
           "vnetSubnetResourceId": "<vnetSubnetResourceId>"
         },
         {
@@ -2847,7 +2851,7 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
           "scaleSetEvictionPolicy": "Delete",
           "scaleSetPriority": "Regular",
           "type": "VirtualMachineScaleSets",
-          "vmSize": "Standard_DS4_v2"
+          "vmSize": "Standard_D8ds_v5"
         }
       ]
     },
@@ -2898,6 +2902,36 @@ module managedCluster 'br/public:avm/res/container-service/managed-cluster:<vers
     },
     "dnsServiceIP": {
       "value": "10.10.200.10"
+    },
+    "fluxExtension": {
+      "value": {
+        "fluxConfigurations": [
+          {
+            "configurationProtectedSettings": {
+              "httpsKey": "<httpsKey>"
+            },
+            "gitRepository": {
+              "repositoryRef": {
+                "commit": "3de5aa7c0351ce00c5d7f752d0accff74af1ee3d"
+              },
+              "syncIntervalInSeconds": 60,
+              "timeoutInSeconds": 180,
+              "url": "https://github.com/Azure/arc-k8s-demo"
+            },
+            "kustomizations": {
+              "namespaces": {
+                "path": "./namespaces",
+                "prune": true,
+                "syncIntervalInSeconds": 60,
+                "timeoutInSeconds": 180
+              }
+            },
+            "name": "namespaces",
+            "namespace": "flux-system",
+            "scope": "cluster"
+          }
+        ]
+      }
     },
     "maintenanceConfigurations": {
       "value": [
@@ -3009,7 +3043,7 @@ param primaryAgentPoolProfiles = [
     osDiskSizeGB: 0
     osType: 'Linux'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
 ]
@@ -3038,7 +3072,7 @@ param agentPools = [
     scaleSetEvictionPolicy: 'Delete'
     scaleSetPriority: 'Regular'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
     vnetSubnetResourceId: '<vnetSubnetResourceId>'
   }
   {
@@ -3060,7 +3094,7 @@ param agentPools = [
     scaleSetEvictionPolicy: 'Delete'
     scaleSetPriority: 'Regular'
     type: 'VirtualMachineScaleSets'
-    vmSize: 'Standard_DS4_v2'
+    vmSize: 'Standard_D8ds_v5'
   }
 ]
 param apiServerAccessProfile = {
@@ -3101,6 +3135,34 @@ param diagnosticSettings = [
 ]
 param disableLocalAccounts = true
 param dnsServiceIP = '10.10.200.10'
+param fluxExtension = {
+  fluxConfigurations: [
+    {
+      configurationProtectedSettings: {
+        httpsKey: '<httpsKey>'
+      }
+      gitRepository: {
+        repositoryRef: {
+          commit: '3de5aa7c0351ce00c5d7f752d0accff74af1ee3d'
+        }
+        syncIntervalInSeconds: 60
+        timeoutInSeconds: 180
+        url: 'https://github.com/Azure/arc-k8s-demo'
+      }
+      kustomizations: {
+        namespaces: {
+          path: './namespaces'
+          prune: true
+          syncIntervalInSeconds: 60
+          timeoutInSeconds: 180
+        }
+      }
+      name: 'namespaces'
+      namespace: 'flux-system'
+      scope: 'cluster'
+    }
+  ]
+}
 param maintenanceConfigurations = [
   {
     maintenanceWindow: {
@@ -4573,7 +4635,7 @@ Settings and configurations for the flux extension.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
-| [`configurationProtectedSettings`](#parameter-fluxextensionconfigurationprotectedsettings) | object | The configuration protected settings of the extension. |
+| [`configurationProtectedSettings`](#parameter-fluxextensionconfigurationprotectedsettings) | secureObject | The configuration protected settings of the extension. |
 | [`configurationSettings`](#parameter-fluxextensionconfigurationsettings) | object | The configuration settings of the extension. |
 | [`fluxConfigurations`](#parameter-fluxextensionfluxconfigurations) | array | The flux configurations of the extension. |
 | [`name`](#parameter-fluxextensionname) | string | The name of the extension. |
@@ -4587,7 +4649,7 @@ Settings and configurations for the flux extension.
 The configuration protected settings of the extension.
 
 - Required: No
-- Type: object
+- Type: secureObject
 
 ### Parameter: `fluxExtension.configurationSettings`
 
@@ -4602,6 +4664,80 @@ The flux configurations of the extension.
 
 - Required: No
 - Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`kustomizations`](#parameter-fluxextensionfluxconfigurationskustomizations) | object | Kustomizations used to reconcile the artifact pulled by the source type on the cluster. |
+| [`namespace`](#parameter-fluxextensionfluxconfigurationsnamespace) | string | The namespace to which this configuration is installed to. |
+| [`scope`](#parameter-fluxextensionfluxconfigurationsscope) | string | Scope at which the configuration will be installed. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`>Any_other_property<`](#parameter-fluxextensionfluxconfigurations>any_other_property<) |  | Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded. |
+| [`bucket`](#parameter-fluxextensionfluxconfigurationsbucket) | object | Parameters to reconcile to the Bucket source kind type. |
+| [`configurationProtectedSettings`](#parameter-fluxextensionfluxconfigurationsconfigurationprotectedsettings) | secureObject | Key-value pairs of protected configuration settings for the configuration. |
+| [`gitRepository`](#parameter-fluxextensionfluxconfigurationsgitrepository) | object | Parameters to reconcile to the GitRepository source kind type. |
+| [`suspend`](#parameter-fluxextensionfluxconfigurationssuspend) | bool | Whether this configuration should suspend its reconciliation of its kustomizations and sources. |
+
+### Parameter: `fluxExtension.fluxConfigurations.kustomizations`
+
+Kustomizations used to reconcile the artifact pulled by the source type on the cluster.
+
+- Required: Yes
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.namespace`
+
+The namespace to which this configuration is installed to.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `fluxExtension.fluxConfigurations.scope`
+
+Scope at which the configuration will be installed.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `fluxExtension.fluxConfigurations.>Any_other_property<`
+
+Other caller properties, including the Flux configuration name. Only the properties used by the referenced Flux module are forwarded.
+
+- Required: Yes
+- Type: 
+
+### Parameter: `fluxExtension.fluxConfigurations.bucket`
+
+Parameters to reconcile to the Bucket source kind type.
+
+- Required: No
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.configurationProtectedSettings`
+
+Key-value pairs of protected configuration settings for the configuration.
+
+- Required: No
+- Type: secureObject
+
+### Parameter: `fluxExtension.fluxConfigurations.gitRepository`
+
+Parameters to reconcile to the GitRepository source kind type.
+
+- Required: No
+- Type: object
+
+### Parameter: `fluxExtension.fluxConfigurations.suspend`
+
+Whether this configuration should suspend its reconciliation of its kustomizations and sources.
+
+- Required: No
+- Type: bool
 
 ### Parameter: `fluxExtension.name`
 
@@ -5270,7 +5406,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/res/kubernetes-configuration/extension:0.3.8` | Remote reference |
+| `br/public:avm/res/kubernetes-configuration/extension:0.4.0` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.6.1` | Remote reference |
 
 ## Data Collection

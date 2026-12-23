@@ -27,9 +27,11 @@ param tags resourceInput<'Microsoft.App/managedEnvironments/certificates@2026-01
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.app-managedenvironment-certificate.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -75,6 +77,9 @@ output resourceId string = managedEnvironmentCertificate.id
 
 @description('The resource group the certificate was deployed into.')
 output resourceGroupName string = resourceGroup().name
+
+@description('The location of the certificate.')
+output location string = managedEnvironmentCertificate.location
 
 // =============== //
 //   Definitions   //

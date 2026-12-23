@@ -10,6 +10,9 @@ param name string = 'backupPolicy'
 @description('Optional. The location of the backup policy.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-01'>.tags?
+
 @description('Optional. The daily backups to keep. Note, the maximum hourly, daily, weekly, and monthly backup retention counts _combined_ is 1019 (this parameter\'s max).')
 @minValue(2)
 @maxValue(1019)
@@ -31,9 +34,11 @@ param enabled bool = true
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.netapp-netappaccount-backuppolicy.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -58,6 +63,7 @@ resource backupPolicies 'Microsoft.NetApp/netAppAccounts/backupPolicies@2025-01-
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {
     enabled: enabled
     dailyBackupsToKeep: dailyBackupsToKeep
@@ -73,3 +79,6 @@ output name string = backupPolicies.name
 
 @description('The name of the Resource Group the Backup Policy was created in.')
 output resourceGroupName string = resourceGroup().name
+
+@description('The location of the backup policy.')
+output location string = backupPolicies.location

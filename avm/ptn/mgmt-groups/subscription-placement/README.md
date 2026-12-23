@@ -50,7 +50,6 @@ module subscriptionPlacement 'br/public:avm/ptn/mgmt-groups/subscription-placeme
   params: {
     parSubscriptionPlacement: [
       {
-        disableSubscriptionPlacement: false
         managementGroupId: '<managementGroupId>'
         subscriptionIds: [
           ''
@@ -84,7 +83,6 @@ module subscriptionPlacement 'br/public:avm/ptn/mgmt-groups/subscription-placeme
     "parSubscriptionPlacement": {
       "value": [
         {
-          "disableSubscriptionPlacement": false,
           "managementGroupId": "<managementGroupId>",
           "subscriptionIds": [
             "",
@@ -116,7 +114,6 @@ using 'br/public:avm/ptn/mgmt-groups/subscription-placement:<version>'
 
 param parSubscriptionPlacement = [
   {
-    disableSubscriptionPlacement: false
     managementGroupId: '<managementGroupId>'
     subscriptionIds: [
       ''

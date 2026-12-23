@@ -14,10 +14,13 @@ param addressPrefixes string[]?
 param ipamPoolNumberOfIpAddresses string?
 
 @description('Conditional. The IPAM pool prefix allocations to use for the Virtual Network address space. Required if `addressPrefixes` is empty. Cannot be combined with `addressPrefixes` as Azure does not allow mixing explicit prefixes and IPAM pool references in the same address space.')
-param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-05-01'>.properties.addressSpace.ipamPoolPrefixAllocations?
+param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.addressSpace.ipamPoolPrefixAllocations?
 
 @description('Optional. The BGP community associated with the virtual network.')
 param virtualNetworkBgpCommunity string?
+
+@description('Optional. The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other.')
+param summarizedGatewayPrefixes resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.summarizedGatewayPrefixes?
 
 @description('Optional. An Array of subnets to deploy to the Virtual Network.')
 param subnets subnetType[]?
@@ -58,7 +61,7 @@ import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.7
 param roleAssignments roleAssignmentType[]?
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.Network/virtualNetworks@2025-05-01'>.tags?
+param tags resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.tags?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -74,7 +77,7 @@ param enableVmProtection bool?
 param enablePrivateEndpointVNetPolicies string = 'Disabled'
 
 @description('Optional. Array of IpAllocation which reference this VNET.')
-param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-05-01'>.properties.ipAllocations?
+param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.ipAllocations?
 
 var enableReferencedModulesTelemetry = false
 
@@ -117,9 +120,11 @@ var formattedRoleAssignments = [
 // Dependencies //
 // ============ //
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.network-virtualnetwork.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -136,7 +141,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-05-01' = {
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-07-01' = {
   name: name
   location: location
   tags: tags
@@ -160,6 +165,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-05-01' = {
           virtualNetworkCommunity: virtualNetworkBgpCommunity!
         }
       : null
+    summarizedGatewayPrefixes: summarizedGatewayPrefixes
     ddosProtectionPlan: !empty(ddosProtectionPlanResourceId)
       ? {
           id: ddosProtectionPlanResourceId

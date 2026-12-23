@@ -180,9 +180,11 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    // Required parameters
     "name": {
       "value": "kvvec002"
     },
+    // Non-required parameters
     "enablePurgeProtection": {
       "value": false
     },
@@ -362,7 +364,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
           {
             principalId: '<principalId>'
             principalType: 'ServicePrincipal'
-            roleDefinitionIdOrName: 'Owner'
+            roleDefinitionIdOrName: 'Reader'
           }
           {
             principalId: '<principalId>'
@@ -451,7 +453,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
           {
             principalId: '<principalId>'
             principalType: 'ServicePrincipal'
-            roleDefinitionIdOrName: 'Owner'
+            roleDefinitionIdOrName: 'Reader'
           }
           {
             principalId: '<principalId>'
@@ -483,7 +485,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
         name: 'b50cc72e-a2f2-4c4c-a3ad-86a43feb6ab8'
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         name: '<name>'
@@ -503,13 +505,13 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
           exp: 1725109032
           nbf: 10000
         }
-        contentType: 'Something'
+        contentType: '<contentType>'
         name: 'secretName'
         roleAssignments: [
           {
             principalId: '<principalId>'
             principalType: 'ServicePrincipal'
-            roleDefinitionIdOrName: 'Owner'
+            roleDefinitionIdOrName: 'Reader'
           }
           {
             principalId: '<principalId>'
@@ -547,9 +549,11 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    // Required parameters
     "name": {
       "value": "kvvmax002"
     },
+    // Non-required parameters
     "accessPolicies": {
       "value": [
         {
@@ -623,7 +627,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
             {
               "principalId": "<principalId>",
               "principalType": "ServicePrincipal",
-              "roleDefinitionIdOrName": "Owner"
+              "roleDefinitionIdOrName": "Reader"
             },
             {
               "principalId": "<principalId>",
@@ -720,7 +724,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
             {
               "principalId": "<principalId>",
               "principalType": "ServicePrincipal",
-              "roleDefinitionIdOrName": "Owner"
+              "roleDefinitionIdOrName": "Reader"
             },
             {
               "principalId": "<principalId>",
@@ -754,7 +758,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
           "name": "b50cc72e-a2f2-4c4c-a3ad-86a43feb6ab8",
           "principalId": "<principalId>",
           "principalType": "ServicePrincipal",
-          "roleDefinitionIdOrName": "Owner"
+          "roleDefinitionIdOrName": "Reader"
         },
         {
           "name": "<name>",
@@ -776,13 +780,13 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
             "exp": 1725109032,
             "nbf": 10000
           },
-          "contentType": "Something",
+          "contentType": "<contentType>",
           "name": "secretName",
           "roleAssignments": [
             {
               "principalId": "<principalId>",
               "principalType": "ServicePrincipal",
-              "roleDefinitionIdOrName": "Owner"
+              "roleDefinitionIdOrName": "Reader"
             },
             {
               "principalId": "<principalId>",
@@ -890,7 +894,7 @@ param keys = [
       {
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         principalId: '<principalId>'
@@ -979,7 +983,7 @@ param privateEndpoints = [
       {
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         principalId: '<principalId>'
@@ -1011,7 +1015,7 @@ param roleAssignments = [
     name: 'b50cc72e-a2f2-4c4c-a3ad-86a43feb6ab8'
     principalId: '<principalId>'
     principalType: 'ServicePrincipal'
-    roleDefinitionIdOrName: 'Owner'
+    roleDefinitionIdOrName: 'Reader'
   }
   {
     name: '<name>'
@@ -1031,13 +1035,13 @@ param secrets = [
       exp: 1725109032
       nbf: 10000
     }
-    contentType: 'Something'
+    contentType: '<contentType>'
     name: 'secretName'
     roleAssignments: [
       {
         principalId: '<principalId>'
         principalType: 'ServicePrincipal'
-        roleDefinitionIdOrName: 'Owner'
+        roleDefinitionIdOrName: 'Reader'
       }
       {
         principalId: '<principalId>'
@@ -1132,9 +1136,11 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    // Required parameters
     "name": {
       "value": "kvvrsa002"
     },
+    // Non-required parameters
     "enablePurgeProtection": {
       "value": false
     },
@@ -1318,7 +1324,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
           exp: 1702648632
           nbf: 10000
         }
-        contentType: 'Something'
+        contentType: '<contentType>'
         name: 'secretName'
         value: 'secretValue'
       }
@@ -1345,9 +1351,11 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    // Required parameters
     "name": {
       "value": "kvvwaf002"
     },
+    // Non-required parameters
     "diagnosticSettings": {
       "value": [
         {
@@ -1429,7 +1437,7 @@ module vault 'br/public:avm/res/key-vault/vault:<version>' = {
             "exp": 1702648632,
             "nbf": 10000
           },
-          "contentType": "Something",
+          "contentType": "<contentType>",
           "name": "secretName",
           "value": "secretValue"
         }
@@ -1530,7 +1538,7 @@ param secrets = [
       exp: 1702648632
       nbf: 10000
     }
-    contentType: 'Something'
+    contentType: '<contentType>'
     name: 'secretName'
     value: 'secretValue'
   }
@@ -1573,7 +1581,7 @@ param tags = {
 | [`lock`](#parameter-lock) | object | The lock settings of the service. |
 | [`networkAcls`](#parameter-networkacls) | object | Rules governing the accessibility of the resource from specific network locations. |
 | [`privateEndpoints`](#parameter-privateendpoints) | array | Configuration details for private endpoints. For security reasons, it is recommended to use private endpoints whenever possible. |
-| [`publicNetworkAccess`](#parameter-publicnetworkaccess) | string | Whether or not public network access is allowed for this resource. For security reasons it should be disabled. If not specified, it will be disabled by default if private endpoints are set and networkAcls are not set. |
+| [`publicNetworkAccess`](#parameter-publicnetworkaccess) | string | Whether or not public network access is allowed for this resource. For security reasons it should be disabled. If not specified, it will be disabled by default if private endpoints are set and networkAcls are not set. When secured by an associated network security perimeter, trusted services require explicit perimeter access rules. |
 | [`roleAssignments`](#parameter-roleassignments) | array | Array of role assignments to create. |
 | [`secrets`](#parameter-secrets) | array | All secrets to create. |
 | [`sku`](#parameter-sku) | string | Specifies the SKU for the vault. |
@@ -2926,7 +2934,7 @@ Tags to be applied on all resources/Resource Groups in this deployment.
 
 ### Parameter: `publicNetworkAccess`
 
-Whether or not public network access is allowed for this resource. For security reasons it should be disabled. If not specified, it will be disabled by default if private endpoints are set and networkAcls are not set.
+Whether or not public network access is allowed for this resource. For security reasons it should be disabled. If not specified, it will be disabled by default if private endpoints are set and networkAcls are not set. When secured by an associated network security perimeter, trusted services require explicit perimeter access rules.
 
 - Required: No
 - Type: string
@@ -2937,6 +2945,7 @@ Whether or not public network access is allowed for this resource. For security 
     ''
     'Disabled'
     'Enabled'
+    'SecuredByPerimeter'
   ]
   ```
 
@@ -3072,7 +3081,7 @@ All secrets to create.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`attributes`](#parameter-secretsattributes) | object | Contains attributes of the secret. |
-| [`contentType`](#parameter-secretscontenttype) | string | The content type of the secret. |
+| [`contentType`](#parameter-secretscontenttype) | securestring | The content type of the secret. |
 | [`roleAssignments`](#parameter-secretsroleassignments) | array | Array of role assignments to create. |
 | [`tags`](#parameter-secretstags) | object | Resource tags. |
 
@@ -3131,7 +3140,7 @@ If set, defines the date from which onwards the secret becomes valid. Defined in
 The content type of the secret.
 
 - Required: No
-- Type: string
+- Type: securestring
 
 ### Parameter: `secrets.roleAssignments`
 

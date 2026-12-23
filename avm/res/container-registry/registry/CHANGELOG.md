@@ -2,6 +2,37 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/container-registry/registry/CHANGELOG.md).
 
+## 0.13.3
+
+### Changes
+
+- Marked `serviceUri` as secure in `webhookType`, matching the webhook child module.
+
+### Breaking Changes
+
+- None
+
+## 0.13.2
+
+### Changes
+
+- Regenerated the compiled template with Bicep CLI 0.48.1 to refresh compiler provenance; no resource behavior or API version changes.
+
+### Breaking Changes
+
+- None
+
+## 0.13.1
+
+### Changes
+
+- Added the customer-managed key's user-assigned identity to the resource's managed identities.
+- Updated the Key Vault API version used for customer-managed key references.
+
+### Breaking Changes
+
+- None
+
 ## 0.13.0
 
 ### Changes

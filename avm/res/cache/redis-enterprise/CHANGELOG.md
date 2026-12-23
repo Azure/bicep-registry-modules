@@ -2,6 +2,32 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/cache/redis-enterprise/CHANGELOG.md).
 
+## 0.6.0
+
+### Changes
+
+- Updated `Microsoft.Cache/redisEnterprise` API versions to `2026-09-01`
+- Added `maintenanceConfiguration` parameter to configure custom maintenance windows
+- Added `notifyKeyspaceEvents` property to the `database` parameter to configure keyspace notifications
+- Fixed deployment failure when `name` is omitted from `database.accessPolicyAssignments` entries. The name now defaults to the user object ID without hyphens
+- Access policy assignments are now deployed sequentially to avoid conflicting concurrent operations
+- Updated `avm-common-types` to `0.7.0` and `private-endpoint` module to `0.12.2`
+
+### Breaking Changes
+
+- None
+
+## 0.5.2
+
+### Changes
+
+- Added the customer-managed key's user-assigned identity to the resource's managed identities.
+- Updated the Key Vault API version used for customer-managed key references.
+
+### Breaking Changes
+
+- None
+
 ## 0.5.1
 
 ### Changes

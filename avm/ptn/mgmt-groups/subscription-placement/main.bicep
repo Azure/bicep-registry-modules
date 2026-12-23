@@ -16,9 +16,11 @@ param location string = deployment().location
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.ptn.mgmtgroup-subplacement.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   location: location
   properties: {
     mode: 'Incremental'
@@ -37,7 +39,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
 }
 
 module customSubscriptionPlacement './modules/helper.bicep' = [
-  for (subscriptionPlacement, index) in parSubscriptionPlacement: if (subscriptionPlacement.?disableSubscriptionPlacement == true) {
+  for (subscriptionPlacement, index) in parSubscriptionPlacement: if (!(subscriptionPlacement.?disableSubscriptionPlacement ?? false)) {
     name: 'subPlacment-${uniqueString(subscriptionPlacement.managementGroupId)}${index}'
     scope: managementGroup(subscriptionPlacement.managementGroupId)
     params: {

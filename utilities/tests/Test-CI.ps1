@@ -64,6 +64,9 @@ function Test-CI {
         return
     }
 
+    . (Join-Path $RepoRootPath 'utilities' 'pipelines' 'sharedScripts' 'Initialize-AvmPester.ps1')
+    Initialize-AvmPester -RepoRootPath $RepoRootPath
+
     # ------------------- #
     # Invoke Pester tests #
     # ------------------- #
@@ -90,11 +93,12 @@ function Test-CI {
         # ----------------------------------------- #
 
         $functionInput = @{
-            RepoRootPath      = $RepoRootPath
-            PesterTestResults = $testResults
-            OutputFilePath    = Join-Path $RepoRootPath 'utilities' 'tests' 'Pester-output.md'
-            GitHubRepository  = $GitHubRepository
-            BranchName        = $BranchName
+            RepoRootPath       = $RepoRootPath
+            PesterTestResults  = $testResults
+            OutputFilePath     = Join-Path $RepoRootPath 'utilities' 'tests' 'Pester-output.md'
+            GitHubRepository   = $GitHubRepository
+            BranchName         = $BranchName
+            ExcludePassedTests = $true
         }
 
         Write-Verbose 'Invoke Pester formatting function with' -Verbose

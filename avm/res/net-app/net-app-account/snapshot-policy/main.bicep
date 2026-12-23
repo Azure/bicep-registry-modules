@@ -10,6 +10,9 @@ param name string = 'snapshotPolicy'
 @description('Optional. The location of the snapshot policy.')
 param location string = resourceGroup().location
 
+@description('Optional. Tags of the resource.')
+param tags resourceInput<'Microsoft.NetApp/netAppAccounts/snapshotPolicies@2025-01-01'>.tags?
+
 @description('Optional. Schedule for hourly snapshots.')
 param hourlySchedule hourlyScheduleType?
 
@@ -28,9 +31,11 @@ param snapEnabled bool = false
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
 
+var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
+
 #disable-next-line no-deployments-resources
 resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
-  name: '46d3xbcp.res.netapp-netappaccount-snapshotpolicy.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
+  name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
     template: {
@@ -55,6 +60,7 @@ resource snapshotPolicies 'Microsoft.NetApp/netAppAccounts/snapshotPolicies@2025
   name: name
   parent: netAppAccount
   location: location
+  tags: tags
   properties: {
     enabled: snapEnabled
     dailySchedule: dailySchedule
@@ -72,6 +78,9 @@ output name string = snapshotPolicies.name
 
 @description('The name of the Resource Group the Snapshot was created in.')
 output resourceGroupName string = resourceGroup().name
+
+@description('The location of the snapshot policy.')
+output location string = snapshotPolicies.location
 
 // ================ //
 // Definitions      //
