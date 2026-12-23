@@ -2,7 +2,7 @@ BeforeAll {
     $modulePath = Join-Path $PSScriptRoot '..' '..'
     $fixturePath = Join-Path $modulePath 'tests' 'e2e' 'data-authorization' 'main.test.bicep'
     $fixtureOutput = Join-Path $TestDrive 'data-authorization.json'
-    $diagnostics = bicep build $fixturePath --no-restore --outfile $fixtureOutput 2>&1
+    $diagnostics = bicep build $fixturePath --outfile $fixtureOutput 2>&1
     if ($LASTEXITCODE -ne 0) { throw ($diagnostics | Out-String) }
     $fixture = Get-Content -LiteralPath $fixtureOutput -Raw | ConvertFrom-Json -AsHashtable -Depth 100
     $resources = $fixture.resources -is [System.Collections.IDictionary] ? @($fixture.resources.Values) : @($fixture.resources)
