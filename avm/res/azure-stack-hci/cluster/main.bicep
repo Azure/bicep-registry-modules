@@ -112,6 +112,9 @@ param operationType string = 'ClusterProvisioning'
 @description('Optional. Set to false to skip creating built-in role assignments for the HCI resource provider and Arc nodes when RBAC is pre-configured.')
 param createBuiltInRoleAssignments bool = true
 
+@description('Optional. The Arc extensions to install on the cluster. Extensions are only installed when `deploymentOperations` contains `Deploy`, after the cluster deployment completes. A failed extension fails the module deployment, even if the cluster deployment succeeded.')
+param arcSettingExtensions arcSettingExtensionType[]?
+
 // ============= //
 //   Variables   //
 // ============= //
@@ -162,6 +165,8 @@ var azureStackHCIDeviceManagementRole = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   '865ae368-6a45-4bd1-8fbf-0d5151f56fc1'
 )
+
+var enableReferencedModulesTelemetry = false
 
 resource spConnectedMachineResourceManagerRolePermissions 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (createBuiltInRoleAssignments) {
   name: guid(
@@ -468,6 +473,29 @@ resource cluster_roleAssignments 'Microsoft.Authorization/roleAssignments@2022-0
   }
 ]
 
+// Extensions are installed on the cluster nodes, so they wait until the deployment script completed the Deploy operation
+module cluster_arcSettingExtensions 'arc-setting/extension/main.bicep' = [
+  for (arcSettingExtension, index) in (arcSettingExtensions ?? []): if (contains(deploymentOperations, 'Deploy')) {
+    name: '${uniqueString(cluster.id, location)}-Cluster-ArcSettingExtension-${index}'
+    params: {
+      clusterName: cluster.name
+      name: arcSettingExtension.name
+      publisher: arcSettingExtension.publisher
+      type: arcSettingExtension.type
+      typeHandlerVersion: arcSettingExtension.?typeHandlerVersion
+      autoUpgradeMinorVersion: arcSettingExtension.?autoUpgradeMinorVersion
+      enableAutomaticUpgrade: arcSettingExtension.?enableAutomaticUpgrade
+      forceUpdateTag: arcSettingExtension.?forceUpdateTag
+      settings: arcSettingExtension.?settings
+      protectedSettings: arcSettingExtension.?protectedSettings
+      enableTelemetry: enableReferencedModulesTelemetry
+    }
+    dependsOn: [
+      deploymentScript
+    ]
+  }
+]
+
 var managementNetworks = filter(deploymentSettings.networkIntents, n => contains(n.trafficType, 'Management'))
 var managementIntentName = length(managementNetworks) > 0 ? managementNetworks[0].name : ''
 
@@ -746,4 +774,36 @@ type deploymentSettingsType = {
 
   @description('Optional. Solution builder extension (SBE) partner credential properties.')
   partnerCredentialList: array?
+}
+
+@export()
+@description('The type of an Arc extension to install on the cluster.')
+type arcSettingExtensionType = {
+  @description('Required. The name of the extension, for example `AzureMonitorWindowsAgent`.')
+  name: string
+
+  @description('Required. The name of the extension handler publisher, for example `Microsoft.Azure.Monitor`.')
+  publisher: string
+
+  @description('Required. The type of the extension, for example `AzureMonitorWindowsAgent`.')
+  type: string
+
+  @description('Optional. The version of the extension handler. The latest version is used if not specified.')
+  typeHandlerVersion: string?
+
+  @description('Optional. Indicates whether the extension should use a newer minor version if one is available at deployment time. Once deployed, the extension will not upgrade minor versions unless redeployed, even with this property set to true.')
+  autoUpgradeMinorVersion: bool?
+
+  @description('Optional. Indicates whether the extension should be automatically upgraded by the platform if there is a newer version available.')
+  enableAutomaticUpgrade: bool?
+
+  @description('Optional. How the extension handler should be forced to update even if the extension configuration has not changed.')
+  forceUpdateTag: string?
+
+  @description('Optional. The JSON formatted public settings for the extension.')
+  settings: resourceInput<'Microsoft.AzureStackHCI/clusters/arcSettings/extensions@2026-10-01'>.properties.extensionParameters.settings?
+
+  @description('Optional. The JSON formatted protected settings for the extension.')
+  @secure()
+  protectedSettings: object?
 }

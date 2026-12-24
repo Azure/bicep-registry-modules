@@ -26,6 +26,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | :-- | :-- | :-- |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
 | `Microsoft.AzureStackHCI/clusters` | 2026-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.azurestackhci_clusters.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.AzureStackHCI/2026-10-01/clusters)</li></ul> |
+| `Microsoft.AzureStackHCI/clusters/arcSettings/extensions` | 2026-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.azurestackhci_clusters_arcsettings_extensions.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.AzureStackHCI/2026-10-01/clusters/arcSettings/extensions)</li></ul> |
 | `Microsoft.AzureStackHCI/edgeDevices` | 2026-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.azurestackhci_edgedevices.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.AzureStackHCI/2026-10-01/edgeDevices)</li></ul> |
 | `Microsoft.KeyVault/vaults/secrets` | 2026-02-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.keyvault_vaults_secrets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.KeyVault/2026-02-01/vaults/secrets)</li></ul> |
 | `Microsoft.ManagedIdentity/userAssignedIdentities` | 2024-11-30 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.managedidentity_userassignedidentities.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ManagedIdentity/2024-11-30/userAssignedIdentities)</li></ul> |
@@ -519,6 +520,14 @@ module cluster 'br/public:avm/res/azure-stack-hci/cluster:<version>' = {
     hciResourceProviderObjectId: '<hciResourceProviderObjectId>'
     name: '<name>'
     // Non-required parameters
+    arcSettingExtensions: [
+      {
+        enableAutomaticUpgrade: true
+        name: 'AzureMonitorWindowsAgent'
+        publisher: 'Microsoft.Azure.Monitor'
+        type: 'AzureMonitorWindowsAgent'
+      }
+    ]
     deploymentUser: 'deployUser'
     deploymentUserPassword: '<deploymentUserPassword>'
     localAdminPassword: '<localAdminPassword>'
@@ -649,6 +658,16 @@ module cluster 'br/public:avm/res/azure-stack-hci/cluster:<version>' = {
       "value": "<name>"
     },
     // Non-required parameters
+    "arcSettingExtensions": {
+      "value": [
+        {
+          "enableAutomaticUpgrade": true,
+          "name": "AzureMonitorWindowsAgent",
+          "publisher": "Microsoft.Azure.Monitor",
+          "type": "AzureMonitorWindowsAgent"
+        }
+      ]
+    },
     "deploymentUser": {
       "value": "deployUser"
     },
@@ -785,6 +804,14 @@ param deploymentSettings = {
 param hciResourceProviderObjectId = '<hciResourceProviderObjectId>'
 param name = '<name>'
 // Non-required parameters
+param arcSettingExtensions = [
+  {
+    enableAutomaticUpgrade: true
+    name: 'AzureMonitorWindowsAgent'
+    publisher: 'Microsoft.Azure.Monitor'
+    type: 'AzureMonitorWindowsAgent'
+  }
+]
 param deploymentUser = 'deployUser'
 param deploymentUserPassword = '<deploymentUserPassword>'
 param localAdminPassword = '<localAdminPassword>'
@@ -826,6 +853,7 @@ param tags = {
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
+| [`arcSettingExtensions`](#parameter-arcsettingextensions) | array | The Arc extensions to install on the cluster. Extensions are only installed when `deploymentOperations` contains `Deploy`, after the cluster deployment completes. A failed extension fails the module deployment, even if the cluster deployment succeeded. |
 | [`azureStackLCMUserCredentialContentType`](#parameter-azurestacklcmusercredentialcontenttype) | string | Content type of the azure stack lcm user credential. |
 | [`azureStackLCMUserCredentialTags`](#parameter-azurestacklcmusercredentialtags) | object | Tags of azure stack LCM user credential. |
 | [`clusterADName`](#parameter-clusteradname) | string | The name of the Azure Stack HCI cluster - this must be a valid Active Directory computer name. |
@@ -1553,6 +1581,95 @@ The service principal secret for ARB. Required if useSharedKeyVault is true and 
 
 - Required: No
 - Type: securestring
+
+### Parameter: `arcSettingExtensions`
+
+The Arc extensions to install on the cluster. Extensions are only installed when `deploymentOperations` contains `Deploy`, after the cluster deployment completes. A failed extension fails the module deployment, even if the cluster deployment succeeded.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`name`](#parameter-arcsettingextensionsname) | string | The name of the extension, for example `AzureMonitorWindowsAgent`. |
+| [`publisher`](#parameter-arcsettingextensionspublisher) | string | The name of the extension handler publisher, for example `Microsoft.Azure.Monitor`. |
+| [`type`](#parameter-arcsettingextensionstype) | string | The type of the extension, for example `AzureMonitorWindowsAgent`. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`autoUpgradeMinorVersion`](#parameter-arcsettingextensionsautoupgrademinorversion) | bool | Indicates whether the extension should use a newer minor version if one is available at deployment time. Once deployed, the extension will not upgrade minor versions unless redeployed, even with this property set to true. |
+| [`enableAutomaticUpgrade`](#parameter-arcsettingextensionsenableautomaticupgrade) | bool | Indicates whether the extension should be automatically upgraded by the platform if there is a newer version available. |
+| [`forceUpdateTag`](#parameter-arcsettingextensionsforceupdatetag) | string | How the extension handler should be forced to update even if the extension configuration has not changed. |
+| [`protectedSettings`](#parameter-arcsettingextensionsprotectedsettings) | secureObject | The JSON formatted protected settings for the extension. |
+| [`settings`](#parameter-arcsettingextensionssettings) |  | The JSON formatted public settings for the extension. |
+| [`typeHandlerVersion`](#parameter-arcsettingextensionstypehandlerversion) | string | The version of the extension handler. The latest version is used if not specified. |
+
+### Parameter: `arcSettingExtensions.name`
+
+The name of the extension, for example `AzureMonitorWindowsAgent`.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `arcSettingExtensions.publisher`
+
+The name of the extension handler publisher, for example `Microsoft.Azure.Monitor`.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `arcSettingExtensions.type`
+
+The type of the extension, for example `AzureMonitorWindowsAgent`.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `arcSettingExtensions.autoUpgradeMinorVersion`
+
+Indicates whether the extension should use a newer minor version if one is available at deployment time. Once deployed, the extension will not upgrade minor versions unless redeployed, even with this property set to true.
+
+- Required: No
+- Type: bool
+
+### Parameter: `arcSettingExtensions.enableAutomaticUpgrade`
+
+Indicates whether the extension should be automatically upgraded by the platform if there is a newer version available.
+
+- Required: No
+- Type: bool
+
+### Parameter: `arcSettingExtensions.forceUpdateTag`
+
+How the extension handler should be forced to update even if the extension configuration has not changed.
+
+- Required: No
+- Type: string
+
+### Parameter: `arcSettingExtensions.protectedSettings`
+
+The JSON formatted protected settings for the extension.
+
+- Required: No
+- Type: secureObject
+
+### Parameter: `arcSettingExtensions.settings`
+
+The JSON formatted public settings for the extension.
+
+- Required: No
+- Type: 
+
+### Parameter: `arcSettingExtensions.typeHandlerVersion`
+
+The version of the extension handler. The latest version is used if not specified.
+
+- Required: No
+- Type: string
 
 ### Parameter: `azureStackLCMUserCredentialContentType`
 

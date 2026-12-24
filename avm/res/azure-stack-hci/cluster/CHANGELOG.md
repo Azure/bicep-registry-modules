@@ -2,6 +2,18 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/azure-stack-hci/cluster/CHANGELOG.md).
 
+## 0.7.0
+
+### Changes
+
+- Added the `arcSettingExtensions` parameter to install Arc extensions on the cluster after it is deployed. Extensions are only installed when `deploymentOperations` contains `Deploy`.
+- Publishing child module `avm/res/azure-stack-hci/cluster/arc-setting/extension`.
+- Added the Azure Monitor Agent extension to the `waf-aligned` test.
+
+### Breaking Changes
+
+- None
+
 ## 0.6.0
 
 ### Changes

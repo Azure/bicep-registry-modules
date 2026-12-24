@@ -1,0 +1,167 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "11139760105244885199"
+    },
+    "name": "Azure Stack HCI Cluster Arc Setting Extension",
+    "description": "This module deploys an Arc extension on a deployed Azure Stack HCI cluster. The extension is installed on every node of the cluster."
+  },
+  "parameters": {
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "Required. The name of the extension, for example `AzureMonitorWindowsAgent`."
+      }
+    },
+    "clusterName": {
+      "type": "string",
+      "metadata": {
+        "description": "Conditional. The name of the parent Azure Stack HCI cluster. Required if the template is used in a standalone deployment."
+      }
+    },
+    "arcSettingName": {
+      "type": "string",
+      "defaultValue": "default",
+      "metadata": {
+        "description": "Optional. The name of the parent Arc setting. Azure creates the Arc setting `default` for the cluster."
+      }
+    },
+    "publisher": {
+      "type": "string",
+      "metadata": {
+        "description": "Required. The name of the extension handler publisher, for example `Microsoft.Azure.Monitor`."
+      }
+    },
+    "type": {
+      "type": "string",
+      "metadata": {
+        "description": "Required. The type of the extension, for example `AzureMonitorWindowsAgent`."
+      }
+    },
+    "typeHandlerVersion": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The version of the extension handler. The latest version is used if not specified."
+      }
+    },
+    "autoUpgradeMinorVersion": {
+      "type": "bool",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Indicates whether the extension should use a newer minor version if one is available at deployment time. Once deployed, the extension will not upgrade minor versions unless redeployed, even with this property set to true."
+      }
+    },
+    "enableAutomaticUpgrade": {
+      "type": "bool",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. Indicates whether the extension should be automatically upgraded by the platform if there is a newer version available."
+      }
+    },
+    "forceUpdateTag": {
+      "type": "string",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. How the extension handler should be forced to update even if the extension configuration has not changed."
+      }
+    },
+    "settings": {
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.AzureStackHCI/clusters/arcSettings/extensions@2026-10-01#properties/properties/properties/extensionParameters/properties/settings"
+        },
+        "description": "Optional. The JSON formatted public settings for the extension."
+      },
+      "nullable": true
+    },
+    "protectedSettings": {
+      "type": "secureObject",
+      "nullable": true,
+      "metadata": {
+        "description": "Optional. The JSON formatted protected settings for the extension."
+      }
+    },
+    "enableTelemetry": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Optional. Enable/Disable usage telemetry for module."
+      }
+    }
+  },
+  "variables": {
+    "$fxv#0": "46d3xbcp.res.756292c",
+    "telemetryIdPrefix": "[variables('$fxv#0')]"
+  },
+  "resources": {
+    "cluster::arcSetting": {
+      "existing": true,
+      "type": "Microsoft.AzureStackHCI/clusters/arcSettings",
+      "apiVersion": "2026-10-01",
+      "name": "[format('{0}/{1}', parameters('clusterName'), parameters('arcSettingName'))]"
+    },
+    "avmTelemetry": {
+      "condition": "[parameters('enableTelemetry')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name), 0, 4))]",
+      "properties": {
+        "mode": "Incremental",
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "resources": [],
+          "outputs": {
+            "telemetry": {
+              "type": "String",
+              "value": "For more information, see https://aka.ms/avm/TelemetryInfo"
+            }
+          }
+        }
+      }
+    },
+    "cluster": {
+      "existing": true,
+      "type": "Microsoft.AzureStackHCI/clusters",
+      "apiVersion": "2026-10-01",
+      "name": "[parameters('clusterName')]"
+    },
+    "extension": {
+      "type": "Microsoft.AzureStackHCI/clusters/arcSettings/extensions",
+      "apiVersion": "2026-10-01",
+      "name": "[format('{0}/{1}/{2}', parameters('clusterName'), parameters('arcSettingName'), parameters('name'))]",
+      "properties": {
+        "extensionParameters": "[union(createObject('publisher', parameters('publisher'), 'type', parameters('type')), if(not(equals(parameters('typeHandlerVersion'), null())), createObject('typeHandlerVersion', parameters('typeHandlerVersion')), createObject()), if(not(equals(parameters('autoUpgradeMinorVersion'), null())), createObject('autoUpgradeMinorVersion', parameters('autoUpgradeMinorVersion')), createObject()), if(not(equals(parameters('enableAutomaticUpgrade'), null())), createObject('enableAutomaticUpgrade', parameters('enableAutomaticUpgrade')), createObject()), if(not(equals(parameters('forceUpdateTag'), null())), createObject('forceUpdateTag', parameters('forceUpdateTag')), createObject()), if(not(equals(parameters('settings'), null())), createObject('settings', parameters('settings')), createObject()), if(not(equals(parameters('protectedSettings'), null())), createObject('protectedSettings', parameters('protectedSettings')), createObject()))]"
+      }
+    }
+  },
+  "outputs": {
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the extension."
+      },
+      "value": "[parameters('name')]"
+    },
+    "resourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the extension."
+      },
+      "value": "[resourceId('Microsoft.AzureStackHCI/clusters/arcSettings/extensions', parameters('clusterName'), parameters('arcSettingName'), parameters('name'))]"
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the resource group the extension was deployed into."
+      },
+      "value": "[resourceGroup().name]"
+    }
+  }
+}
