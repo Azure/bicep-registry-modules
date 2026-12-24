@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "7833260494047841583"
+      "templateHash": "14244690120959341043"
     },
     "name": "Azure Container Registries (ACR)",
     "description": "This module deploys an Azure Container Registry (ACR)."
@@ -432,7 +432,7 @@
           "nullable": true
         },
         "customHeaders": {
-          "type": "object",
+          "type": "secureObject",
           "metadata": {
             "__bicep_resource_derived_type!": {
               "source": "Microsoft.ContainerRegistry/registries/webhooks@2025-03-01-preview#properties/properties/properties/customHeaders"
@@ -2885,7 +2885,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "17274310596485683919"
+              "templateHash": "14188068650252034513"
             },
             "name": "Azure Container Registry (ACR) Webhooks",
             "description": "This module deploys an Azure Container Registry (ACR) Webhook."
@@ -2957,7 +2957,7 @@
               "nullable": true
             },
             "customHeaders": {
-              "type": "object",
+              "type": "secureObject",
               "nullable": true,
               "metadata": {
                 "description": "Optional. Custom headers that will be added to the webhook notifications."

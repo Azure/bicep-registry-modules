@@ -42,7 +42,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`action`](#parameter-action) | array | The list of actions that trigger the webhook to post notifications. |
-| [`customHeaders`](#parameter-customheaders) | object | Custom headers that will be added to the webhook notifications. |
+| [`customHeaders`](#parameter-customheaders) | secureObject | Custom headers that will be added to the webhook notifications. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`location`](#parameter-location) | string | Location for all resources. |
 | [`name`](#parameter-name) | string | The name of the registry webhook. |
@@ -86,7 +86,7 @@ The list of actions that trigger the webhook to post notifications.
 Custom headers that will be added to the webhook notifications.
 
 - Required: No
-- Type: object
+- Type: secureObject
 
 ### Parameter: `enableTelemetry`
 

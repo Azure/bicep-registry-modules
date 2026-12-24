@@ -2750,7 +2750,7 @@ All webhooks to create.
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
 | [`action`](#parameter-webhooksaction) | array | The list of actions that trigger the webhook to post notifications. |
-| [`customHeaders`](#parameter-webhookscustomheaders) | object | Custom headers that will be added to the webhook notifications. |
+| [`customHeaders`](#parameter-webhookscustomheaders) | secureObject | Custom headers that will be added to the webhook notifications. |
 | [`location`](#parameter-webhookslocation) | string | Location for all resources. |
 | [`name`](#parameter-webhooksname) | string | The name of the registry webhook. |
 | [`scope`](#parameter-webhooksscope) | string | The scope of repositories where the event can be triggered. For example, 'foo:*' means events for all tags under repository 'foo'. 'foo:bar' means events for 'foo:bar' only. 'foo' is equivalent to 'foo:latest'. Empty means all events. |
@@ -2776,7 +2776,7 @@ The list of actions that trigger the webhook to post notifications.
 Custom headers that will be added to the webhook notifications.
 
 - Required: No
-- Type: object
+- Type: secureObject
 
 ### Parameter: `webhooks.location`
 
