@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.49.2.45890",
-      "templateHash": "5012508405646200669"
+      "version": "0.50.24.23643",
+      "templateHash": "4859966643968600004"
     },
     "name": "Azure Databricks Workspaces",
     "description": "This module deploys an Azure Databricks Workspace."
@@ -1098,8 +1098,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.49.2.45890",
-              "templateHash": "10482547787148942817"
+              "version": "0.50.24.23643",
+              "templateHash": "16454374664772560934"
             }
           },
           "parameters": {
@@ -1169,8 +1169,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.49.2.45890",
-              "templateHash": "10482547787148942817"
+              "version": "0.50.24.23643",
+              "templateHash": "16454374664772560934"
             }
           },
           "parameters": {
@@ -2632,7 +2632,8 @@
         }
       },
       "dependsOn": [
-        "workspace"
+        "workspace",
+        "workspace_privateEndpoints"
       ]
     }
   },
