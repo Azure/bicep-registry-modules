@@ -574,9 +574,6 @@ module storageAccount_storageAccountPrivateEndpoints 'br/public:avm/res/network/
       applicationSecurityGroupResourceIds: privateEndpoint.?applicationSecurityGroupResourceIds
       customNetworkInterfaceName: privateEndpoint.?customNetworkInterfaceName
     }
-    dependsOn: [
-      workspace_privateEndpoints
-    ]
   }
 ]
 
