@@ -2,7 +2,7 @@
 param location string = resourceGroup().location
 
 @description('Required. The object ID of the Databricks Enterprise Application. Required for Customer-Managed-Keys.')
-param databricksApplicationObjectId string
+param azureDatabricksEnterpriseApplicationObjectId string
 
 @description('Required. The prefix name of the Deployment Script to configure the HSM Key permissions. The complete name will include instance counter depending on if the secondaryHSMKeyName is also passed.')
 param deploymentScriptNamePrefix string
@@ -28,7 +28,7 @@ module allowHsmAccess 'br/public:avm/res/resources/deployment-script:0.5.2' = [
       name: '${deploymentScriptNamePrefix}${index}'
       kind: 'AzureCLI'
       azCliVersion: '2.67.0'
-      arguments: '"${last(split(managedHSMResourceId, '/'))}" "${key}" "${databricksApplicationObjectId}"'
+      arguments: '"${last(split(managedHSMResourceId, '/'))}" "${key}" "${azureDatabricksEnterpriseApplicationObjectId}"'
       scriptContent: loadTextContent('../../../../../../../utilities/e2e-template-assets/scripts/Set-mHSMKeyConfig.sh')
       retentionInterval: 'P1D'
       managedIdentities: {
