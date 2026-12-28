@@ -519,6 +519,23 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           rateLimitThreshold: 10
           ruleType: 'MatchRule'
         }
+        {
+          action: 'Block'
+          enabledState: 'Enabled'
+          matchConditions: [
+            {
+              matchValue: [
+                'ZZ'
+              ]
+              matchVariable: 'RemoteAddr'
+              negateCondition: false
+              operator: 'GeoMatch'
+            }
+          ]
+          name: 'ApplyGeoFilter'
+          priority: 100
+          ruleType: 'MatchRule'
+        }
       ]
     }
     location: '<location>'
@@ -608,6 +625,23 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             "priority": 2,
             "rateLimitDurationInMinutes": 1,
             "rateLimitThreshold": 10,
+            "ruleType": "MatchRule"
+          },
+          {
+            "action": "Block",
+            "enabledState": "Enabled",
+            "matchConditions": [
+              {
+                "matchValue": [
+                  "ZZ"
+                ],
+                "matchVariable": "RemoteAddr",
+                "negateCondition": false,
+                "operator": "GeoMatch"
+              }
+            ],
+            "name": "ApplyGeoFilter",
+            "priority": 100,
             "ruleType": "MatchRule"
           }
         ]
@@ -707,6 +741,23 @@ param customRules = {
       rateLimitThreshold: 10
       ruleType: 'MatchRule'
     }
+    {
+      action: 'Block'
+      enabledState: 'Enabled'
+      matchConditions: [
+        {
+          matchValue: [
+            'ZZ'
+          ]
+          matchVariable: 'RemoteAddr'
+          negateCondition: false
+          operator: 'GeoMatch'
+        }
+      ]
+      name: 'ApplyGeoFilter'
+      priority: 100
+      ruleType: 'MatchRule'
+    }
   ]
 }
 param location = '<location>'
@@ -773,25 +824,7 @@ The custom rules inside the policy.
 - Default:
   ```Bicep
   {
-      rules: [
-        {
-          action: 'Block'
-          enabledState: 'Enabled'
-          matchConditions: [
-            {
-              matchValue: [
-                'ZZ'
-              ]
-              matchVariable: 'RemoteAddr'
-              negateCondition: true
-              operator: 'GeoMatch'
-            }
-          ]
-          name: 'ApplyGeoFilter'
-          priority: 100
-          ruleType: 'MatchRule'
-        }
-      ]
+      rules: []
   }
   ```
 

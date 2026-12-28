@@ -96,6 +96,23 @@ module testDeployment '../../../main.bicep' = [
               }
             ]
           }
+          {
+            name: 'ApplyGeoFilter'
+            priority: 100
+            enabledState: 'Enabled'
+            ruleType: 'MatchRule'
+            action: 'Block'
+            matchConditions: [
+              {
+                matchVariable: 'RemoteAddr'
+                operator: 'GeoMatch'
+                negateCondition: false
+                matchValue: [
+                  'ZZ'
+                ]
+              }
+            ]
+          }
         ]
       }
       managedRules: {

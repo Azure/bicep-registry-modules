@@ -43,23 +43,7 @@ param managedRules managedRulesType = {
 
 @description('Optional. The custom rules inside the policy.')
 param customRules customRulesType = {
-  rules: [
-    {
-      name: 'ApplyGeoFilter'
-      priority: 100
-      enabledState: 'Enabled'
-      ruleType: 'MatchRule'
-      action: 'Block'
-      matchConditions: [
-        {
-          matchVariable: 'RemoteAddr'
-          operator: 'GeoMatch'
-          negateCondition: true
-          matchValue: ['ZZ']
-        }
-      ]
-    }
-  ]
+  rules: []
 }
 
 @description('Optional. The PolicySettings for policy.')

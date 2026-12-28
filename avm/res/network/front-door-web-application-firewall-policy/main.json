@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "17674022524561413956"
+      "version": "0.49.2.45890",
+      "templateHash": "13110941039826577759"
     },
     "name": "Front Door Web Application Firewall (WAF) Policies",
     "description": "This module deploys a Front Door Web Application Firewall (WAF) Policy."
@@ -353,25 +353,7 @@
     "customRules": {
       "$ref": "#/definitions/customRulesType",
       "defaultValue": {
-        "rules": [
-          {
-            "name": "ApplyGeoFilter",
-            "priority": 100,
-            "enabledState": "Enabled",
-            "ruleType": "MatchRule",
-            "action": "Block",
-            "matchConditions": [
-              {
-                "matchVariable": "RemoteAddr",
-                "operator": "GeoMatch",
-                "negateCondition": true,
-                "matchValue": [
-                  "ZZ"
-                ]
-              }
-            ]
-          }
-        ]
+        "rules": []
       },
       "metadata": {
         "description": "Optional. The custom rules inside the policy."
