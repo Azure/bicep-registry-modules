@@ -8,6 +8,8 @@ If owner access is excessive, the following rights roles will grant enough right
 - **Automation Job Operator** at **tenant** level (scope '/')
 - **Management Group Contributor** at the top management group that needs to be managed
 
+When using `subscriptionIds`, the deploying identity must also be authorized to move each subscription into the management group. See [Move management groups and subscriptions](https://learn.microsoft.com/en-us/azure/governance/management-groups/manage#move-management-groups-and-subscriptions) for the required permissions.
+
 Consider using the following script:
 
 ```powershell

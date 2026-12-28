@@ -30,6 +30,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | :-- | :-- | :-- |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
 | `Microsoft.Management/managementGroups` | 2023-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.management_managementgroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Management/2023-04-01/managementGroups)</li></ul> |
+| `Microsoft.Management/managementGroups/subscriptions` | 2023-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.management_managementgroups_subscriptions.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Management/2023-04-01/managementGroups/subscriptions)</li></ul> |
 
 ## Usage examples
 
@@ -319,6 +320,7 @@ param parentId = '<parentId>'
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`location`](#parameter-location) | string | Location deployment metadata. |
 | [`parentId`](#parameter-parentid) | string | The management group parent ID. Defaults to current scope. |
+| [`subscriptionIds`](#parameter-subscriptionids) | array | The IDs of existing subscriptions to move under this management group. |
 
 ### Parameter: `name`
 
@@ -470,6 +472,14 @@ The management group parent ID. Defaults to current scope.
 - Type: string
 - Default: `[last(split(managementGroup().id, '/'))]`
 
+### Parameter: `subscriptionIds`
+
+The IDs of existing subscriptions to move under this management group.
+
+- Required: No
+- Type: array
+- Default: `[]`
+
 ## Outputs
 
 | Output | Type | Description |
@@ -495,6 +505,8 @@ If owner access is excessive, the following rights roles will grant enough right
 
 - **Automation Job Operator** at **tenant** level (scope '/')
 - **Management Group Contributor** at the top management group that needs to be managed
+
+When using `subscriptionIds`, the deploying identity must also be authorized to move each subscription into the management group. See [Move management groups and subscriptions](https://learn.microsoft.com/en-us/azure/governance/management-groups/manage#move-management-groups-and-subscriptions) for the required permissions.
 
 Consider using the following script:
 

@@ -16,6 +16,9 @@ param displayName string?
 @description('Optional. The management group parent ID. Defaults to current scope.')
 param parentId string = last(split(az.managementGroup().id, '/'))!
 
+@description('Optional. The IDs of existing subscriptions to move under this management group.')
+param subscriptionIds string[] = []
+
 @description('Optional. Location deployment metadata.')
 param location string = deployment().location
 
@@ -79,6 +82,13 @@ module managementGroup_diagnosticSettings 'modules/diagnosticSettings.bicep' = [
     dependsOn: [
       managementGroupResource
     ]
+  }
+]
+
+resource managementGroupSubscription 'Microsoft.Management/managementGroups/subscriptions@2023-04-01' = [
+  for subscriptionId in subscriptionIds: {
+    name: subscriptionId
+    parent: managementGroupResource
   }
 ]
 

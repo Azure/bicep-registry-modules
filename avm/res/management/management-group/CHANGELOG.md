@@ -7,6 +7,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 ### Changes
 
 - Added support for diagnostic settings
+- Added support for moving subscriptions into the management group.
 
 ### Breaking Changes
 

@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "2493425065654264031"
+      "templateHash": "5555846542313321656"
     },
     "name": "Management Groups",
     "description": "This template will prepare the management group structure based on the provided parameter.\n\nThis module has some known **limitations**:\n- It's not possible to change the display name of the root management group (the one that has the tenant GUID as ID)\n- It can't manage the Root (/) management group"
@@ -131,6 +131,16 @@
         "description": "Optional. The management group parent ID. Defaults to current scope."
       }
     },
+    "subscriptionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional. The IDs of existing subscriptions to move under this management group."
+      }
+    },
     "location": {
       "type": "string",
       "defaultValue": "[deployment().location]",
@@ -198,6 +208,19 @@
         "displayName": "[parameters('displayName')]",
         "details": "[if(not(empty(parameters('parentId'))), createObject('parent', createObject('id', tenantResourceId('Microsoft.Management/managementGroups', parameters('parentId')))), null())]"
       }
+    },
+    "managementGroupSubscription": {
+      "copy": {
+        "name": "managementGroupSubscription",
+        "count": "[length(parameters('subscriptionIds'))]"
+      },
+      "type": "Microsoft.Management/managementGroups/subscriptions",
+      "apiVersion": "2023-04-01",
+      "scope": "/",
+      "name": "[format('{0}/{1}', parameters('name'), parameters('subscriptionIds')[copyIndex()])]",
+      "dependsOn": [
+        "managementGroupResource"
+      ]
     },
     "managementGroup_diagnosticSettings": {
       "copy": {
