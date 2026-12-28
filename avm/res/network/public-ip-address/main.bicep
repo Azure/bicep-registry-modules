@@ -8,7 +8,7 @@ param name string
 param publicIpPrefixResourceId string?
 
 @description('Optional. The public IP address allocation method.')
-param publicIPAllocationMethod resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.publicIPAllocationMethod = 'Static'
+param publicIPAllocationMethod resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.publicIPAllocationMethod = 'Static'
 
 @description('Optional. A list of availability zones denoting the IP allocated for the resource needs to come from.')
 @allowed([
@@ -23,29 +23,32 @@ param availabilityZones int[] = [
 ]
 
 @description('Optional. IP address version.')
-param publicIPAddressVersion resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.publicIPAddressVersion = 'IPv4'
+param publicIPAddressVersion resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.publicIPAddressVersion = 'IPv4'
 
 @description('Optional. The DNS settings of the public IP address.')
-param dnsSettings resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.dnsSettings?
+param dnsSettings resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.dnsSettings?
 
 @description('Optional. The list of tags associated with the public IP address.')
-param ipTags resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.ipTags?
+param ipTags resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.ipTags?
 
 import { lockType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
 @description('Optional. The lock settings of the service.')
 param lock lockType?
 
 @description('Optional. Name of a public IP address SKU.')
-param skuName resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.sku.name = 'Standard'
+param skuName resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.sku.name = 'Standard'
 
 @description('Optional. Tier of a public IP address SKU.')
-param skuTier resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.sku.tier = 'Regional'
+param skuTier resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.sku.tier = 'Regional'
 
 @description('Optional. The DDoS protection plan configuration associated with the public IP address.')
-param ddosSettings resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.ddosSettings?
+param ddosSettings resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.ddosSettings?
 
 @description('Optional. The delete option for the public IP address.')
-param deleteOption resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.properties.deleteOption?
+param deleteOption resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.deleteOption?
+
+@description('Optional. The extended location of the public IP address.')
+param extendedLocation resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.extendedLocation?
 
 @description('Optional. Location for all resources.')
 param location string = resourceGroup().location
@@ -58,10 +61,10 @@ param roleAssignments roleAssignmentType[]?
 param enableTelemetry bool = true
 
 @description('Optional. The idle timeout of the public IP address.')
-param idleTimeoutInMinutes int = 4
+param idleTimeoutInMinutes resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.properties.idleTimeoutInMinutes = 4
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.Network/publicIPAddresses@2025-01-01'>.tags?
+param tags resourceInput<'Microsoft.Network/publicIPAddresses@2026-05-01'>.tags?
 
 import { diagnosticSettingFullType } from 'br/public:avm/utl/types/avm-common-types:0.6.1'
 @description('Optional. The diagnostic settings of the service. If neither metrics nor logs are specified, all metrics & logs are configured by default. If only one of them is specified, the other one will not be configured.')
@@ -115,7 +118,7 @@ var formattedRoleAssignments = [
 var telemetryIdPrefix = loadJsonContent('metadata.json', 'telemetryIdPrefix')
 
 #disable-next-line no-deployments-resources
-resource avmTelemetry 'Microsoft.Resources/deployments@2024-03-01' = if (enableTelemetry) {
+resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableTelemetry) {
   name: '${telemetryIdPrefix}.${replace('-..--..-', '.', '-')}.${substring(uniqueString(deployment().name, location), 0, 4)}'
   properties: {
     mode: 'Incremental'
@@ -133,9 +136,10 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2024-03-01' = if (enableT
   }
 }
 
-resource publicIpAddress 'Microsoft.Network/publicIPAddresses@2025-01-01' = {
+resource publicIpAddress 'Microsoft.Network/publicIPAddresses@2026-05-01' = {
   name: name
   location: location
+  extendedLocation: extendedLocation
   tags: tags
   sku: {
     name: skuName

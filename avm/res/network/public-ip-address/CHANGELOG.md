@@ -2,6 +2,17 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/public-ip-address/CHANGELOG.md).
 
+## 0.14.0
+
+### Changes
+
+- Updated the Public IP Address resource and resource input types to API version `2026-05-01`.
+- Added the extended location parameter and exposed new DDoS and IP tag properties through the existing typed parameters.
+
+### Breaking Changes
+
+- None
+
 ## 0.13.0
 
 ### Changes
