@@ -9,6 +9,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 - Removed the default GeoMatch custom rule and changed `customRules` to an empty list, so custom rules are only deployed when explicitly configured.
 - Updated the `Microsoft.Network/FrontDoorWebApplicationFirewallPolicies` resource and tags API from `2024-02-01`/`2025-03-01` to `2026-04-01`.
 - Added `2026-04-01` custom-rule and managed-rule-set type support, including CAPTCHA actions, JA4/ASN matching, group-by variables, and managed-rule-set exceptions.
+- Updated lock and role-assignment cross-references to AVM common-types `0.7.0`.
 
 ### Breaking Changes
 
