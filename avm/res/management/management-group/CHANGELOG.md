@@ -2,6 +2,17 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/management/management-group/CHANGELOG.md).
 
+## 0.3.0
+
+### Changes
+
+- Added support for diagnostic settings
+- Added support for moving subscriptions into the management group.
+
+### Breaking Changes
+
+- None
+
 ## 0.2.0
 
 ### Changes
