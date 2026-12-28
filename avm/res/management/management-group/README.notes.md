@@ -17,3 +17,19 @@ New-AzRoleAssignment -ObjectId $PrincipalID -Scope "/" -RoleDefinitionName "Auto
 New-AzRoleAssignment -ObjectId $PrincipalID -Scope "/providers/Microsoft.Management/managementGroups/$TopMGID" -RoleDefinitionName "Management Group Contributor"
 ```
 
+### Diagnostic log categories
+
+The [management group diagnostic settings API example](https://learn.microsoft.com/en-us/rest/api/monitor/management-group-diagnostic-settings/create-or-update?view=rest-monitor-2020-01-01-preview#examples) uses the `Administrative` and `Policy` log categories. To select these categories explicitly, provide them in `diagnosticSettings`:
+
+```bicep
+diagnosticSettings: [
+  {
+    workspaceResourceId: '<log-analytics-workspace-resource-id>'
+    logCategoriesAndGroups: [
+      { category: 'Administrative' }
+      { category: 'Policy' }
+    ]
+  }
+]
+```
+
