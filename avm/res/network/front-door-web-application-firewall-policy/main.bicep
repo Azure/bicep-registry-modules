@@ -47,7 +47,7 @@ param customRules customRulesType = {
 }
 
 @description('Optional. The PolicySettings for policy.')
-param policySettings object = {
+param policySettings resourceInput<'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01'>.properties.policySettings = {
   enabledState: 'Enabled'
   mode: 'Prevention'
 }

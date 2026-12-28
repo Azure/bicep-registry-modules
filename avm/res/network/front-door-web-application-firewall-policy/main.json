@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "18130787392137242971"
+      "templateHash": "4797651656492282181"
     },
     "name": "Front Door Web Application Firewall (WAF) Policies",
     "description": "This module deploys a Front Door Web Application Firewall (WAF) Policy."
@@ -562,12 +562,15 @@
     },
     "policySettings": {
       "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01#properties/properties/properties/policySettings"
+        },
+        "description": "Optional. The PolicySettings for policy."
+      },
       "defaultValue": {
         "enabledState": "Enabled",
         "mode": "Prevention"
-      },
-      "metadata": {
-        "description": "Optional. The PolicySettings for policy."
       }
     },
     "lock": {
