@@ -178,7 +178,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           matchConditions: [
             {
               matchValue: [
-                'test-ja4-fingerprint'
+                't13d0512h2_cfafc68803c7_6bebaf5329ac'
               ]
               matchVariable: 'JA4'
               negateCondition: false
@@ -188,7 +188,9 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           ]
           name: 'ChallengeJA4'
           priority: 3
-          ruleType: 'MatchRule'
+          rateLimitDurationInMinutes: 1
+          rateLimitThreshold: 10
+          ruleType: 'RateLimitRule'
         }
       ]
     }
@@ -316,7 +318,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             "matchConditions": [
               {
                 "matchValue": [
-                  "test-ja4-fingerprint"
+                  "t13d0512h2_cfafc68803c7_6bebaf5329ac"
                 ],
                 "matchVariable": "JA4",
                 "negateCondition": false,
@@ -326,7 +328,9 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             ],
             "name": "ChallengeJA4",
             "priority": 3,
-            "ruleType": "MatchRule"
+            "rateLimitDurationInMinutes": 1,
+            "rateLimitThreshold": 10,
+            "ruleType": "RateLimitRule"
           }
         ]
       }
@@ -464,7 +468,7 @@ param customRules = {
       matchConditions: [
         {
           matchValue: [
-            'test-ja4-fingerprint'
+            't13d0512h2_cfafc68803c7_6bebaf5329ac'
           ]
           matchVariable: 'JA4'
           negateCondition: false
@@ -474,7 +478,9 @@ param customRules = {
       ]
       name: 'ChallengeJA4'
       priority: 3
-      ruleType: 'MatchRule'
+      rateLimitDurationInMinutes: 1
+      rateLimitThreshold: 10
+      ruleType: 'RateLimitRule'
     }
   ]
 }

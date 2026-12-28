@@ -115,7 +115,9 @@ module testDeployment '../../../main.bicep' = [
             priority: 3
             enabledState: 'Enabled'
             action: 'CAPTCHA'
-            ruleType: 'MatchRule'
+            ruleType: 'RateLimitRule'
+            rateLimitDurationInMinutes: 1
+            rateLimitThreshold: 10
             groupBy: [
               {
                 variableName: 'Ja4'
@@ -128,7 +130,7 @@ module testDeployment '../../../main.bicep' = [
                 negateCondition: false
                 transforms: []
                 matchValue: [
-                  'test-ja4-fingerprint'
+                  't13d0512h2_cfafc68803c7_6bebaf5329ac'
                 ]
               }
             ]
