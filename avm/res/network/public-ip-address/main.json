@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "17942768115817454222"
+      "version": "0.50.24.23643",
+      "templateHash": "3151344390978442317"
     },
     "name": "Public IP Addresses",
     "description": "This module deploys a Public IP Address."
@@ -265,7 +265,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/publicIPAllocationMethod"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/publicIPAllocationMethod"
         },
         "description": "Optional. The public IP address allocation method."
       },
@@ -294,7 +294,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/publicIPAddressVersion"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/publicIPAddressVersion"
         },
         "description": "Optional. IP address version."
       },
@@ -304,7 +304,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/dnsSettings"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/dnsSettings"
         },
         "description": "Optional. The DNS settings of the public IP address."
       },
@@ -314,7 +314,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/ipTags"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/ipTags"
         },
         "description": "Optional. The list of tags associated with the public IP address."
       },
@@ -331,7 +331,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/sku/properties/name"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/sku/properties/name"
         },
         "description": "Optional. Name of a public IP address SKU."
       },
@@ -341,7 +341,7 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/sku/properties/tier"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/sku/properties/tier"
         },
         "description": "Optional. Tier of a public IP address SKU."
       },
@@ -351,7 +351,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/ddosSettings"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/ddosSettings"
         },
         "description": "Optional. The DDoS protection plan configuration associated with the public IP address."
       },
@@ -361,9 +361,19 @@
       "type": "string",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/properties/properties/deleteOption"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/deleteOption"
         },
         "description": "Optional. The delete option for the public IP address."
+      },
+      "nullable": true
+    },
+    "extendedLocation": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/extendedLocation"
+        },
+        "description": "Optional. The extended location of the public IP address."
       },
       "nullable": true
     },
@@ -393,16 +403,19 @@
     },
     "idleTimeoutInMinutes": {
       "type": "int",
-      "defaultValue": 4,
       "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/properties/properties/idleTimeoutInMinutes"
+        },
         "description": "Optional. The idle timeout of the public IP address."
-      }
+      },
+      "defaultValue": 4
     },
     "tags": {
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/publicIPAddresses@2025-01-01#properties/tags"
+          "source": "Microsoft.Network/publicIPAddresses@2026-05-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -465,9 +478,10 @@
     },
     "publicIpAddress": {
       "type": "Microsoft.Network/publicIPAddresses",
-      "apiVersion": "2025-01-01",
+      "apiVersion": "2026-05-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
+      "extendedLocation": "[parameters('extendedLocation')]",
       "tags": "[parameters('tags')]",
       "sku": {
         "name": "[parameters('skuName')]",
@@ -597,7 +611,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('publicIpAddress', '2025-01-01', 'full').location]"
+      "value": "[reference('publicIpAddress', '2026-05-01', 'full').location]"
     }
   }
 }

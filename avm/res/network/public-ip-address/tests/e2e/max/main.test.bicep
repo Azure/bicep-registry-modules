@@ -110,6 +110,7 @@ module testDeployment '../../../main.bicep' = [
         3
       ]
       deleteOption: 'Detach'
+      extendedLocation: null
       tags: {
         'hidden-title': 'This is visible in the resource name'
         Environment: 'Non-Prod'
@@ -127,3 +128,28 @@ module testDeployment '../../../main.bicep' = [
     }
   }
 ]
+
+// Compile-only module to type-check optional API properties that cannot be deployed by the max scenario.
+module apiPropertyTypeCoverage '../../../main.bicep' = if (false) {
+  scope: resourceGroup
+  name: '${uniqueString(deployment().name, resourceLocation)}-apiPropertyTypeCoverage'
+  params: {
+    name: '${namePrefix}${serviceShort}typecheck'
+    extendedLocation: {
+      name: 'edge-zone'
+      type: 'EdgeZone'
+    }
+    ddosSettings: {
+      ddosCustomPolicy: {
+        id: resourceId('Microsoft.Network/ddosCustomPolicies', 'policy')
+      }
+    }
+    ipTags: [
+      {
+        firstPartyServiceTagId: 'service-tag'
+        ipTagType: 'RoutingPreference'
+        tag: 'Internet'
+      }
+    ]
+  }
+}
