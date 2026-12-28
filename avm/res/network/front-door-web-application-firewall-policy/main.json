@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "17674022524561413956"
+      "version": "0.49.2.45890",
+      "templateHash": "441221908519639122"
     },
     "name": "Front Door Web Application Firewall (WAF) Policies",
     "description": "This module deploys a Front Door Web Application Firewall (WAF) Policy."
@@ -15,6 +15,13 @@
     "managedRulesType": {
       "type": "object",
       "properties": {
+        "exceptionsList": {
+          "$ref": "#/definitions/managedRuleSetExceptionListType",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. List of exceptions applied to the managed rule sets."
+          }
+        },
         "managedRuleSets": {
           "type": "array",
           "items": {
@@ -29,6 +36,165 @@
       "metadata": {
         "__bicep_export!": true,
         "description": "The type for the managed rules."
+      }
+    },
+    "managedRuleSetExceptionListType": {
+      "type": "object",
+      "properties": {
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/managedRuleSetExceptionType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. List of managed rule set exceptions."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for managed rule set exceptions."
+      }
+    },
+    "managedRuleSetExceptionType": {
+      "type": "object",
+      "properties": {
+        "matchValues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "metadata": {
+            "description": "Required. List of values to be matched with."
+          }
+        },
+        "matchVariable": {
+          "type": "string",
+          "allowedValues": [
+            "RequestHeaderNames",
+            "RequestUri",
+            "SocketAddr"
+          ],
+          "metadata": {
+            "description": "Required. The variable to be evaluated for excluding the request."
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/managedRuleSetScopeType"
+          },
+          "metadata": {
+            "description": "Required. Scope(s) of the exception."
+          }
+        },
+        "selector": {
+          "type": "string",
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Selector for collection variables."
+          }
+        },
+        "selectorMatchOperator": {
+          "type": "string",
+          "allowedValues": [
+            "Equals"
+          ],
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Comparison operator for the selector."
+          }
+        },
+        "valueMatchOperator": {
+          "type": "string",
+          "allowedValues": [
+            "Contains",
+            "EndsWith",
+            "Equals",
+            "EqualsAny",
+            "IPMatch",
+            "StartsWith"
+          ],
+          "metadata": {
+            "description": "Required. Comparison operator for the value to be matched."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for a managed rule set exception."
+      }
+    },
+    "managedRuleSetScopeType": {
+      "type": "object",
+      "properties": {
+        "ruleGroupScopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleGroupScopeType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. List of rule group scopes."
+          }
+        },
+        "ruleSetType": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The managed rule set type."
+          }
+        },
+        "ruleSetVersion": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The managed rule set version."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for a managed rule set exception scope."
+      }
+    },
+    "ruleGroupScopeType": {
+      "type": "object",
+      "properties": {
+        "ruleGroupName": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The rule group name."
+          }
+        },
+        "ruleScopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleScopeType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. The rule scopes."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for a managed rule group scope."
+      }
+    },
+    "ruleScopeType": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "metadata": {
+            "description": "Required. The rule ID."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for a managed rule scope."
       }
     },
     "managedRuleSetType": {
@@ -104,7 +270,10 @@
           "type": "string",
           "allowedValues": [
             "Allow",
+            "AnomalyScoring",
             "Block",
+            "CAPTCHA",
+            "JSChallenge",
             "Log",
             "Redirect"
           ],
@@ -120,6 +289,16 @@
           ],
           "metadata": {
             "description": "Required. Describes if the custom rule is in enabled or disabled state."
+          }
+        },
+        "groupBy": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/groupByVariableType"
+          },
+          "nullable": true,
+          "metadata": {
+            "description": "Optional. Describes variables used to group rate limit requests."
           }
         },
         "matchConditions": {
@@ -170,6 +349,28 @@
         "description": "The type for the custom rules rule."
       }
     },
+    "groupByVariableType": {
+      "type": "object",
+      "properties": {
+        "variableName": {
+          "type": "string",
+          "allowedValues": [
+            "Asn",
+            "GeoLocation",
+            "Ja4",
+            "None",
+            "SocketAddr"
+          ],
+          "metadata": {
+            "description": "Required. The variable used to group rate limit requests."
+          }
+        }
+      },
+      "metadata": {
+        "__bicep_export!": true,
+        "description": "The type for a rate limit grouping variable."
+      }
+    },
     "lockType": {
       "type": "object",
       "properties": {
@@ -203,7 +404,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a lock.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.6.0"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     },
@@ -278,7 +479,7 @@
       "metadata": {
         "description": "An AVM-aligned type for a role assignment.",
         "__bicep_imported_from!": {
-          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.5.1"
+          "sourceTemplate": "br:mcr.microsoft.com/bicep/avm/utl/types/avm-common-types:0.7.0"
         }
       }
     }
@@ -314,7 +515,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2025-03-01#properties/tags"
+          "source": "Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01#properties/tags"
         },
         "description": "Optional. Resource tags."
       },
@@ -353,25 +554,7 @@
     "customRules": {
       "$ref": "#/definitions/customRulesType",
       "defaultValue": {
-        "rules": [
-          {
-            "name": "ApplyGeoFilter",
-            "priority": 100,
-            "enabledState": "Enabled",
-            "ruleType": "MatchRule",
-            "action": "Block",
-            "matchConditions": [
-              {
-                "matchVariable": "RemoteAddr",
-                "operator": "GeoMatch",
-                "negateCondition": true,
-                "matchValue": [
-                  "ZZ"
-                ]
-              }
-            ]
-          }
-        ]
+        "rules": []
       },
       "metadata": {
         "description": "Optional. The custom rules inside the policy."
@@ -379,12 +562,15 @@
     },
     "policySettings": {
       "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01#properties/properties/properties/policySettings"
+        },
+        "description": "Optional. The PolicySettings for policy."
+      },
       "defaultValue": {
         "enabledState": "Enabled",
         "mode": "Prevention"
-      },
-      "metadata": {
-        "description": "Optional. The PolicySettings for policy."
       }
     },
     "lock": {
@@ -427,7 +613,7 @@
     "avmTelemetry": {
       "condition": "[parameters('enableTelemetry')]",
       "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2024-03-01",
+      "apiVersion": "2025-04-01",
       "name": "[format('{0}.{1}.{2}', variables('telemetryIdPrefix'), replace('-..--..-', '.', '-'), substring(uniqueString(deployment().name, parameters('location')), 0, 4))]",
       "properties": {
         "mode": "Incremental",
@@ -446,7 +632,7 @@
     },
     "frontDoorWAFPolicy": {
       "type": "Microsoft.Network/FrontDoorWebApplicationFirewallPolicies",
-      "apiVersion": "2024-02-01",
+      "apiVersion": "2026-04-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "sku": {
@@ -523,7 +709,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('frontDoorWAFPolicy', '2024-02-01', 'full').location]"
+      "value": "[reference('frontDoorWAFPolicy', '2026-04-01', 'full').location]"
     }
   }
 }

@@ -26,7 +26,7 @@ param namePrefix string = '#_namePrefix_#'
 
 // General resources
 // =================
-resource resourceGroup 'Microsoft.Resources/resourceGroups@2022-09-01' = {
+resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: resourceLocation
 }
@@ -92,6 +92,23 @@ module testDeployment '../../../main.bicep' = [
                 matchValue: [
                   '<?php'
                   '?>'
+                ]
+              }
+            ]
+          }
+          {
+            name: 'ApplyGeoFilter'
+            priority: 100
+            enabledState: 'Enabled'
+            ruleType: 'MatchRule'
+            action: 'Block'
+            matchConditions: [
+              {
+                matchVariable: 'RemoteAddr'
+                operator: 'GeoMatch'
+                negateCondition: false
+                matchValue: [
+                  'ZZ'
                 ]
               }
             ]

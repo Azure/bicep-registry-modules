@@ -25,7 +25,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | :-- | :-- | :-- |
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
-| `Microsoft.Network/FrontDoorWebApplicationFirewallPolicies` | 2024-02-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_frontdoorwebapplicationfirewallpolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-02-01/FrontDoorWebApplicationFirewallPolicies)</li></ul> |
+| `Microsoft.Network/FrontDoorWebApplicationFirewallPolicies` | 2026-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_frontdoorwebapplicationfirewallpolicies.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2026-04-01/FrontDoorWebApplicationFirewallPolicies)</li></ul> |
 
 ## Usage examples
 
@@ -167,6 +167,31 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           rateLimitThreshold: 10
           ruleType: 'MatchRule'
         }
+        {
+          action: 'CAPTCHA'
+          enabledState: 'Enabled'
+          groupBy: [
+            {
+              variableName: 'Ja4'
+            }
+          ]
+          matchConditions: [
+            {
+              matchValue: [
+                't13d0512h2_cfafc68803c7_6bebaf5329ac'
+              ]
+              matchVariable: 'JA4'
+              negateCondition: false
+              operator: 'Equal'
+              transforms: []
+            }
+          ]
+          name: 'ChallengeJA4'
+          priority: 3
+          rateLimitDurationInMinutes: 1
+          rateLimitThreshold: 10
+          ruleType: 'RateLimitRule'
+        }
       ]
     }
     location: '<location>'
@@ -183,6 +208,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
       ]
     }
     policySettings: {
+      captchaExpirationInMinutes: 30
       customBlockResponseBody: 'PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg=='
       customBlockResponseStatusCode: 200
       mode: 'Prevention'
@@ -280,6 +306,31 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             "rateLimitDurationInMinutes": 1,
             "rateLimitThreshold": 10,
             "ruleType": "MatchRule"
+          },
+          {
+            "action": "CAPTCHA",
+            "enabledState": "Enabled",
+            "groupBy": [
+              {
+                "variableName": "Ja4"
+              }
+            ],
+            "matchConditions": [
+              {
+                "matchValue": [
+                  "t13d0512h2_cfafc68803c7_6bebaf5329ac"
+                ],
+                "matchVariable": "JA4",
+                "negateCondition": false,
+                "operator": "Equal",
+                "transforms": []
+              }
+            ],
+            "name": "ChallengeJA4",
+            "priority": 3,
+            "rateLimitDurationInMinutes": 1,
+            "rateLimitThreshold": 10,
+            "ruleType": "RateLimitRule"
           }
         ]
       }
@@ -305,6 +356,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
     },
     "policySettings": {
       "value": {
+        "captchaExpirationInMinutes": 30,
         "customBlockResponseBody": "PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg==",
         "customBlockResponseStatusCode": 200,
         "mode": "Prevention",
@@ -405,6 +457,31 @@ param customRules = {
       rateLimitThreshold: 10
       ruleType: 'MatchRule'
     }
+    {
+      action: 'CAPTCHA'
+      enabledState: 'Enabled'
+      groupBy: [
+        {
+          variableName: 'Ja4'
+        }
+      ]
+      matchConditions: [
+        {
+          matchValue: [
+            't13d0512h2_cfafc68803c7_6bebaf5329ac'
+          ]
+          matchVariable: 'JA4'
+          negateCondition: false
+          operator: 'Equal'
+          transforms: []
+        }
+      ]
+      name: 'ChallengeJA4'
+      priority: 3
+      rateLimitDurationInMinutes: 1
+      rateLimitThreshold: 10
+      ruleType: 'RateLimitRule'
+    }
   ]
 }
 param location = '<location>'
@@ -421,6 +498,7 @@ param managedRules = {
   ]
 }
 param policySettings = {
+  captchaExpirationInMinutes: 30
   customBlockResponseBody: 'PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg=='
   customBlockResponseStatusCode: 200
   mode: 'Prevention'
@@ -519,6 +597,23 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           rateLimitThreshold: 10
           ruleType: 'MatchRule'
         }
+        {
+          action: 'Block'
+          enabledState: 'Enabled'
+          matchConditions: [
+            {
+              matchValue: [
+                'ZZ'
+              ]
+              matchVariable: 'RemoteAddr'
+              negateCondition: false
+              operator: 'GeoMatch'
+            }
+          ]
+          name: 'ApplyGeoFilter'
+          priority: 100
+          ruleType: 'MatchRule'
+        }
       ]
     }
     location: '<location>'
@@ -608,6 +703,23 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             "priority": 2,
             "rateLimitDurationInMinutes": 1,
             "rateLimitThreshold": 10,
+            "ruleType": "MatchRule"
+          },
+          {
+            "action": "Block",
+            "enabledState": "Enabled",
+            "matchConditions": [
+              {
+                "matchValue": [
+                  "ZZ"
+                ],
+                "matchVariable": "RemoteAddr",
+                "negateCondition": false,
+                "operator": "GeoMatch"
+              }
+            ],
+            "name": "ApplyGeoFilter",
+            "priority": 100,
             "ruleType": "MatchRule"
           }
         ]
@@ -707,6 +819,23 @@ param customRules = {
       rateLimitThreshold: 10
       ruleType: 'MatchRule'
     }
+    {
+      action: 'Block'
+      enabledState: 'Enabled'
+      matchConditions: [
+        {
+          matchValue: [
+            'ZZ'
+          ]
+          matchVariable: 'RemoteAddr'
+          negateCondition: false
+          operator: 'GeoMatch'
+        }
+      ]
+      name: 'ApplyGeoFilter'
+      priority: 100
+      ruleType: 'MatchRule'
+    }
   ]
 }
 param location = '<location>'
@@ -773,25 +902,7 @@ The custom rules inside the policy.
 - Default:
   ```Bicep
   {
-      rules: [
-        {
-          action: 'Block'
-          enabledState: 'Enabled'
-          matchConditions: [
-            {
-              matchValue: [
-                'ZZ'
-              ]
-              matchVariable: 'RemoteAddr'
-              negateCondition: true
-              operator: 'GeoMatch'
-            }
-          ]
-          name: 'ApplyGeoFilter'
-          priority: 100
-          ruleType: 'MatchRule'
-        }
-      ]
+      rules: []
   }
   ```
 
@@ -823,6 +934,7 @@ List of rules.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
+| [`groupBy`](#parameter-customrulesrulesgroupby) | array | Describes variables used to group rate limit requests. |
 | [`rateLimitDurationInMinutes`](#parameter-customrulesrulesratelimitdurationinminutes) | int | Time window for resetting the rate limit count. Default is 1 minute. |
 | [`rateLimitThreshold`](#parameter-customrulesrulesratelimitthreshold) | int | Number of allowed requests per client within the time window. |
 
@@ -836,7 +948,10 @@ Describes what action to be applied when rule matches.
   ```Bicep
   [
     'Allow'
+    'AnomalyScoring'
     'Block'
+    'CAPTCHA'
+    'JSChallenge'
     'Log'
     'Redirect'
   ]
@@ -888,6 +1003,36 @@ Describes type of rule.
   [
     'MatchRule'
     'RateLimitRule'
+  ]
+  ```
+
+### Parameter: `customRules.rules.groupBy`
+
+Describes variables used to group rate limit requests.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`variableName`](#parameter-customrulesrulesgroupbyvariablename) | string | The variable used to group rate limit requests. |
+
+### Parameter: `customRules.rules.groupBy.variableName`
+
+The variable used to group rate limit requests.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Asn'
+    'GeoLocation'
+    'Ja4'
+    'None'
+    'SocketAddr'
   ]
   ```
 
@@ -996,7 +1141,184 @@ Describes the managedRules structure.
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
+| [`exceptionsList`](#parameter-managedrulesexceptionslist) | object | List of exceptions applied to the managed rule sets. |
 | [`managedRuleSets`](#parameter-managedrulesmanagedrulesets) | array | List of rule sets. |
+
+### Parameter: `managedRules.exceptionsList`
+
+List of exceptions applied to the managed rule sets.
+
+- Required: No
+- Type: object
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`exceptions`](#parameter-managedrulesexceptionslistexceptions) | array | List of managed rule set exceptions. |
+
+### Parameter: `managedRules.exceptionsList.exceptions`
+
+List of managed rule set exceptions.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`matchValues`](#parameter-managedrulesexceptionslistexceptionsmatchvalues) | array | List of values to be matched with. |
+| [`matchVariable`](#parameter-managedrulesexceptionslistexceptionsmatchvariable) | string | The variable to be evaluated for excluding the request. |
+| [`scopes`](#parameter-managedrulesexceptionslistexceptionsscopes) | array | Scope(s) of the exception. |
+| [`valueMatchOperator`](#parameter-managedrulesexceptionslistexceptionsvaluematchoperator) | string | Comparison operator for the value to be matched. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`selector`](#parameter-managedrulesexceptionslistexceptionsselector) | string | Selector for collection variables. |
+| [`selectorMatchOperator`](#parameter-managedrulesexceptionslistexceptionsselectormatchoperator) | string | Comparison operator for the selector. |
+
+### Parameter: `managedRules.exceptionsList.exceptions.matchValues`
+
+List of values to be matched with.
+
+- Required: Yes
+- Type: array
+
+### Parameter: `managedRules.exceptionsList.exceptions.matchVariable`
+
+The variable to be evaluated for excluding the request.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'RequestHeaderNames'
+    'RequestUri'
+    'SocketAddr'
+  ]
+  ```
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes`
+
+Scope(s) of the exception.
+
+- Required: Yes
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ruleSetType`](#parameter-managedrulesexceptionslistexceptionsscopesrulesettype) | string | The managed rule set type. |
+| [`ruleSetVersion`](#parameter-managedrulesexceptionslistexceptionsscopesrulesetversion) | string | The managed rule set version. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ruleGroupScopes`](#parameter-managedrulesexceptionslistexceptionsscopesrulegroupscopes) | array | List of rule group scopes. |
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleSetType`
+
+The managed rule set type.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleSetVersion`
+
+The managed rule set version.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleGroupScopes`
+
+List of rule group scopes.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ruleGroupName`](#parameter-managedrulesexceptionslistexceptionsscopesrulegroupscopesrulegroupname) | string | The rule group name. |
+
+**Optional parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ruleScopes`](#parameter-managedrulesexceptionslistexceptionsscopesrulegroupscopesrulescopes) | array | The rule scopes. |
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleGroupScopes.ruleGroupName`
+
+The rule group name.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleGroupScopes.ruleScopes`
+
+The rule scopes.
+
+- Required: No
+- Type: array
+
+**Required parameters**
+
+| Parameter | Type | Description |
+| :-- | :-- | :-- |
+| [`ruleId`](#parameter-managedrulesexceptionslistexceptionsscopesrulegroupscopesrulescopesruleid) | string | The rule ID. |
+
+### Parameter: `managedRules.exceptionsList.exceptions.scopes.ruleGroupScopes.ruleScopes.ruleId`
+
+The rule ID.
+
+- Required: Yes
+- Type: string
+
+### Parameter: `managedRules.exceptionsList.exceptions.valueMatchOperator`
+
+Comparison operator for the value to be matched.
+
+- Required: Yes
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Contains'
+    'EndsWith'
+    'Equals'
+    'EqualsAny'
+    'IPMatch'
+    'StartsWith'
+  ]
+  ```
+
+### Parameter: `managedRules.exceptionsList.exceptions.selector`
+
+Selector for collection variables.
+
+- Required: No
+- Type: string
+
+### Parameter: `managedRules.exceptionsList.exceptions.selectorMatchOperator`
+
+Comparison operator for the selector.
+
+- Required: No
+- Type: string
+- Allowed:
+  ```Bicep
+  [
+    'Equals'
+  ]
+  ```
 
 ### Parameter: `managedRules.managedRuleSets`
 
@@ -1217,8 +1539,7 @@ This section gives you an overview of all local-referenced module files (i.e., o
 
 | Reference | Type |
 | :-- | :-- |
-| `br/public:avm/utl/types/avm-common-types:0.5.1` | Remote reference |
-| `br/public:avm/utl/types/avm-common-types:0.6.0` | Remote reference |
+| `br/public:avm/utl/types/avm-common-types:0.7.0` | Remote reference |
 
 ## Data Collection
 
