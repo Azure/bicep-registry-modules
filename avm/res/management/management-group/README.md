@@ -8,7 +8,7 @@ This module has some known **limitations**:
 
 You can reference the module as follows:
 ```bicep
-module managementGroup 'br/public:avm/res/management/management-group/:<version>' = {
+module managementGroup 'br/public:avm/res/management/management-group:<version>' = {
   params: { (...) }
 }
 ```
@@ -38,7 +38,7 @@ The following section provides usage examples for the module, which were used to
 
 >**Note**: Each example lists all the required parameters first, followed by the rest - each in alphabetical order.
 
->**Note**: To reference the module, please use the following syntax `br/public:avm/res/management/management-group/:<version>`.
+>**Note**: To reference the module, please use the following syntax `br/public:avm/res/management/management-group:<version>`.
 
 - [Using only defaults](#example-1-using-only-defaults)
 - [Using large parameter set](#example-2-using-large-parameter-set)
@@ -56,7 +56,7 @@ You can find the full example and the setup of its dependencies in the deploymen
 <summary>via Bicep module</summary>
 
 ```bicep
-module managementGroup 'br/public:avm/res/management/management-group/:<version>' = {
+module managementGroup 'br/public:avm/res/management/management-group:<version>' = {
   params: {
     // Required parameters
     name: 'mmgmin001'
@@ -98,7 +98,7 @@ module managementGroup 'br/public:avm/res/management/management-group/:<version>
 <summary>via Bicep parameters file</summary>
 
 ```bicep-params
-using 'br/public:avm/res/management/management-group/:<version>'
+using 'br/public:avm/res/management/management-group:<version>'
 
 // Required parameters
 param name = 'mmgmin001'
@@ -121,7 +121,7 @@ You can find the full example and the setup of its dependencies in the deploymen
 <summary>via Bicep module</summary>
 
 ```bicep
-module managementGroup 'br/public:avm/res/management/management-group/:<version>' = {
+module managementGroup 'br/public:avm/res/management/management-group:<version>' = {
   params: {
     // Required parameters
     name: 'mmgmax001'
@@ -201,7 +201,7 @@ module managementGroup 'br/public:avm/res/management/management-group/:<version>
 <summary>via Bicep parameters file</summary>
 
 ```bicep-params
-using 'br/public:avm/res/management/management-group/:<version>'
+using 'br/public:avm/res/management/management-group:<version>'
 
 // Required parameters
 param name = 'mmgmax001'
@@ -240,7 +240,7 @@ You can find the full example and the setup of its dependencies in the deploymen
 <summary>via Bicep module</summary>
 
 ```bicep
-module managementGroup 'br/public:avm/res/management/management-group/:<version>' = {
+module managementGroup 'br/public:avm/res/management/management-group:<version>' = {
   params: {
     // Required parameters
     name: 'mmgwaf001'
@@ -290,7 +290,7 @@ module managementGroup 'br/public:avm/res/management/management-group/:<version>
 <summary>via Bicep parameters file</summary>
 
 ```bicep-params
-using 'br/public:avm/res/management/management-group/:<version>'
+using 'br/public:avm/res/management/management-group:<version>'
 
 // Required parameters
 param name = 'mmgwaf001'
