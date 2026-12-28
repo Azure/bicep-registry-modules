@@ -167,6 +167,29 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
           rateLimitThreshold: 10
           ruleType: 'MatchRule'
         }
+        {
+          action: 'CAPTCHA'
+          enabledState: 'Enabled'
+          groupBy: [
+            {
+              variableName: 'Ja4'
+            }
+          ]
+          matchConditions: [
+            {
+              matchValue: [
+                'test-ja4-fingerprint'
+              ]
+              matchVariable: 'JA4'
+              negateCondition: false
+              operator: 'Equal'
+              transforms: []
+            }
+          ]
+          name: 'ChallengeJA4'
+          priority: 3
+          ruleType: 'MatchRule'
+        }
       ]
     }
     location: '<location>'
@@ -183,6 +206,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
       ]
     }
     policySettings: {
+      captchaExpirationInMinutes: 30
       customBlockResponseBody: 'PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg=='
       customBlockResponseStatusCode: 200
       mode: 'Prevention'
@@ -280,6 +304,29 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
             "rateLimitDurationInMinutes": 1,
             "rateLimitThreshold": 10,
             "ruleType": "MatchRule"
+          },
+          {
+            "action": "CAPTCHA",
+            "enabledState": "Enabled",
+            "groupBy": [
+              {
+                "variableName": "Ja4"
+              }
+            ],
+            "matchConditions": [
+              {
+                "matchValue": [
+                  "test-ja4-fingerprint"
+                ],
+                "matchVariable": "JA4",
+                "negateCondition": false,
+                "operator": "Equal",
+                "transforms": []
+              }
+            ],
+            "name": "ChallengeJA4",
+            "priority": 3,
+            "ruleType": "MatchRule"
           }
         ]
       }
@@ -305,6 +352,7 @@ module frontDoorWebApplicationFirewallPolicy 'br/public:avm/res/network/front-do
     },
     "policySettings": {
       "value": {
+        "captchaExpirationInMinutes": 30,
         "customBlockResponseBody": "PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg==",
         "customBlockResponseStatusCode": 200,
         "mode": "Prevention",
@@ -405,6 +453,29 @@ param customRules = {
       rateLimitThreshold: 10
       ruleType: 'MatchRule'
     }
+    {
+      action: 'CAPTCHA'
+      enabledState: 'Enabled'
+      groupBy: [
+        {
+          variableName: 'Ja4'
+        }
+      ]
+      matchConditions: [
+        {
+          matchValue: [
+            'test-ja4-fingerprint'
+          ]
+          matchVariable: 'JA4'
+          negateCondition: false
+          operator: 'Equal'
+          transforms: []
+        }
+      ]
+      name: 'ChallengeJA4'
+      priority: 3
+      ruleType: 'MatchRule'
+    }
   ]
 }
 param location = '<location>'
@@ -421,6 +492,7 @@ param managedRules = {
   ]
 }
 param policySettings = {
+  captchaExpirationInMinutes: 30
   customBlockResponseBody: 'PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg=='
   customBlockResponseStatusCode: 200
   mode: 'Prevention'

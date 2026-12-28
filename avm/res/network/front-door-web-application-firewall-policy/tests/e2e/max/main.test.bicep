@@ -26,7 +26,7 @@ param namePrefix string = '#_namePrefix_#'
 
 // General resources
 // =================
-resource resourceGroup 'Microsoft.Resources/resourceGroups@2022-09-01' = {
+resource resourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: resourceLocation
 }
@@ -62,6 +62,7 @@ module testDeployment '../../../main.bicep' = [
         redirectUrl: 'http://www.bing.com'
         customBlockResponseStatusCode: 200
         customBlockResponseBody: 'PGh0bWw+CjxoZWFkZXI+PHRpdGxlPkhlbGxvPC90aXRsZT48L2hlYWRlcj4KPGJvZHk+CkhlbGxvIHdvcmxkCjwvYm9keT4KPC9odG1sPg=='
+        captchaExpirationInMinutes: 30
       }
       customRules: {
         rules: [
@@ -105,6 +106,29 @@ module testDeployment '../../../main.bicep' = [
                 matchValue: [
                   '<?php'
                   '?>'
+                ]
+              }
+            ]
+          }
+          {
+            name: 'ChallengeJA4'
+            priority: 3
+            enabledState: 'Enabled'
+            action: 'CAPTCHA'
+            ruleType: 'MatchRule'
+            groupBy: [
+              {
+                variableName: 'Ja4'
+              }
+            ]
+            matchConditions: [
+              {
+                matchVariable: 'JA4'
+                operator: 'Equal'
+                negateCondition: false
+                transforms: []
+                matchValue: [
+                  'test-ja4-fingerprint'
                 ]
               }
             ]
