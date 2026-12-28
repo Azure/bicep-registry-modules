@@ -17,7 +17,7 @@ param location string = 'global'
 param sku string = 'Standard_AzureFrontDoor'
 
 @description('Optional. Resource tags.')
-param tags resourceInput<'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2025-03-01'>.tags?
+param tags resourceInput<'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01'>.tags?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -106,7 +106,7 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource frontDoorWAFPolicy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = {
+resource frontDoorWAFPolicy 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2026-04-01' = {
   name: name
   location: location
   sku: {
@@ -170,8 +170,70 @@ output location string = frontDoorWAFPolicy.location
 @export()
 @description('The type for the managed rules.')
 type managedRulesType = {
+  @description('Optional. List of exceptions applied to the managed rule sets.')
+  exceptionsList: managedRuleSetExceptionListType?
+
   @description('Optional. List of rule sets.')
   managedRuleSets: managedRuleSetType[]?
+}
+
+@export()
+@description('The type for managed rule set exceptions.')
+type managedRuleSetExceptionListType = {
+  @description('Optional. List of managed rule set exceptions.')
+  exceptions: managedRuleSetExceptionType[]?
+}
+
+@export()
+@description('The type for a managed rule set exception.')
+type managedRuleSetExceptionType = {
+  @description('Required. List of values to be matched with.')
+  matchValues: string[]
+
+  @description('Required. The variable to be evaluated for excluding the request.')
+  matchVariable: 'RequestUri' | 'SocketAddr' | 'RequestHeaderNames'
+
+  @description('Required. Scope(s) of the exception.')
+  scopes: managedRuleSetScopeType[]
+
+  @description('Optional. Selector for collection variables.')
+  selector: string?
+
+  @description('Optional. Comparison operator for the selector.')
+  selectorMatchOperator: 'Equals'?
+
+  @description('Required. Comparison operator for the value to be matched.')
+  valueMatchOperator: 'Equals' | 'Contains' | 'StartsWith' | 'EndsWith' | 'EqualsAny' | 'IPMatch'
+}
+
+@export()
+@description('The type for a managed rule set exception scope.')
+type managedRuleSetScopeType = {
+  @description('Optional. List of rule group scopes.')
+  ruleGroupScopes: ruleGroupScopeType[]?
+
+  @description('Required. The managed rule set type.')
+  ruleSetType: string
+
+  @description('Required. The managed rule set version.')
+  ruleSetVersion: string
+}
+
+@export()
+@description('The type for a managed rule group scope.')
+type ruleGroupScopeType = {
+  @description('Required. The rule group name.')
+  ruleGroupName: string
+
+  @description('Optional. The rule scopes.')
+  ruleScopes: ruleScopeType[]?
+}
+
+@export()
+@description('The type for a managed rule scope.')
+type ruleScopeType = {
+  @description('Required. The rule ID.')
+  ruleId: string
 }
 
 @export()
@@ -204,10 +266,13 @@ type customRulesType = {
 @description('The type for the custom rules rule.')
 type customRulesRuleType = {
   @description('Required. Describes what action to be applied when rule matches.')
-  action: 'Allow' | 'Block' | 'Log' | 'Redirect'
+  action: 'Allow' | 'Block' | 'Log' | 'Redirect' | 'AnomalyScoring' | 'JSChallenge' | 'CAPTCHA'
 
   @description('Required. Describes if the custom rule is in enabled or disabled state.')
   enabledState: 'Enabled' | 'Disabled'
+
+  @description('Optional. Describes variables used to group rate limit requests.')
+  groupBy: groupByVariableType[]?
 
   @description('Required. List of match conditions. See https://learn.microsoft.com/en-us/azure/templates/microsoft.network/frontdoorwebapplicationfirewallpolicies#matchcondition for details.')
   matchConditions: array
@@ -226,4 +291,11 @@ type customRulesRuleType = {
 
   @description('Required. Describes type of rule.')
   ruleType: 'MatchRule' | 'RateLimitRule'
+}
+
+@export()
+@description('The type for a rate limit grouping variable.')
+type groupByVariableType = {
+  @description('Required. The variable used to group rate limit requests.')
+  variableName: 'SocketAddr' | 'GeoLocation' | 'None' | 'Asn' | 'Ja4'
 }
