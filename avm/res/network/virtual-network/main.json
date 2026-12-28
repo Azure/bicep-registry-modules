@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "16484112468067928777"
+      "templateHash": "9276332454590372319"
     },
     "name": "Virtual Networks",
     "description": "This module deploys a Virtual Network (vNet)."
@@ -537,6 +537,16 @@
         "description": "Required. The name of the Virtual Network (vNet)."
       }
     },
+    "extendedLocation": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/extendedLocation"
+        },
+        "description": "Optional. The extended location of the virtual network."
+      },
+      "nullable": true
+    },
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
@@ -772,6 +782,7 @@
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
+      "extendedLocation": "[parameters('extendedLocation')]",
       "properties": {
         "ipAllocations": "[parameters('ipAllocations')]",
         "addressSpace": {

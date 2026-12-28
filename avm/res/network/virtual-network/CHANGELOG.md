@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/virtual-network/CHANGELOG.md).
 
+## 0.12.0
+
+### Changes
+
+- Added support for configuring the virtual network `extendedLocation` property.
+
+### Breaking Changes
+
+- None
+
 ## 0.11.0
 
 ### Changes

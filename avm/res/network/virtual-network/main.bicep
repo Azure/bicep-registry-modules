@@ -4,6 +4,9 @@ metadata description = 'This module deploys a Virtual Network (vNet).'
 @description('Required. The name of the Virtual Network (vNet).')
 param name string
 
+@description('Optional. The extended location of the virtual network.')
+param extendedLocation resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.extendedLocation?
+
 @description('Optional. Location for all resources.')
 param location string = resourceGroup().location
 
@@ -145,6 +148,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-07-01' = {
   name: name
   location: location
   tags: tags
+  extendedLocation: extendedLocation
   properties: {
     ipAllocations: ipAllocations
     addressSpace: {
