@@ -230,6 +230,7 @@ module virtualNetwork_peering_local 'virtual-network-peering/main.bicep' = [
     // TODO: https://github.com/Azure/bicep/issues/1013 would be a better solution
     dependsOn: [
       virtualNetwork_subnets
+      virtualNetwork_peering_remoteFirst[index]
     ]
     params: {
       localVnetName: virtualNetwork.name
@@ -248,10 +249,36 @@ module virtualNetwork_peering_local 'virtual-network-peering/main.bicep' = [
 
 // Remote to local peering (reverse)
 module virtualNetwork_peering_remote 'virtual-network-peering/main.bicep' = [
-  for (peering, index) in (peerings ?? []): if (peering.?remotePeeringEnabled ?? false) {
+  for (peering, index) in (peerings ?? []): if ((peering.?remotePeeringEnabled ?? false) && !(peering.?remotePeeringFirst ?? false)) {
     name: '${uniqueString(subscription().id, resourceGroup().id, location, name)}-virtualNetworkPeering-remote-${index}'
     // This is a workaround for an error in which the peering is deployed whilst the subnet creation is still taking place
     // TODO: https://github.com/Azure/bicep/issues/1013 would be a better solution
+    dependsOn: [
+      virtualNetwork_subnets
+    ]
+    scope: resourceGroup(
+      split(peering.remoteVirtualNetworkResourceId, '/')[2],
+      split(peering.remoteVirtualNetworkResourceId, '/')[4]
+    )
+    params: {
+      localVnetName: last(split(peering.remoteVirtualNetworkResourceId, '/'))
+      remoteVirtualNetworkResourceId: virtualNetwork.id
+      name: peering.?remotePeeringName
+      allowForwardedTraffic: peering.?remotePeeringAllowForwardedTraffic
+      allowGatewayTransit: peering.?remotePeeringAllowGatewayTransit
+      allowVirtualNetworkAccess: peering.?remotePeeringAllowVirtualNetworkAccess
+      doNotVerifyRemoteGateways: peering.?remotePeeringDoNotVerifyRemoteGateways
+      useRemoteGateways: peering.?remotePeeringUseRemoteGateways
+      enableOnlyIPv6Peering: peering.?enableOnlyIPv6Peering
+      enableTelemetry: enableReferencedModulesTelemetry
+    }
+  }
+]
+
+// Deploy the remote peering first only when explicitly requested.
+module virtualNetwork_peering_remoteFirst 'virtual-network-peering/main.bicep' = [
+  for (peering, index) in (peerings ?? []): if ((peering.?remotePeeringEnabled ?? false) && (peering.?remotePeeringFirst ?? false)) {
+    name: '${uniqueString(subscription().id, resourceGroup().id, location, name)}-virtualNetworkPeering-remoteFirst-${index}'
     dependsOn: [
       virtualNetwork_subnets
     ]
@@ -383,6 +410,9 @@ type peeringType = {
 
   @description('Optional. Deploy the outbound and the inbound peering.')
   remotePeeringEnabled: bool?
+
+  @description('Optional. Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false.')
+  remotePeeringFirst: bool?
 
   @description('Optional. The name of the VNET Peering resource in the remove Virtual Network. If not provided, default value will be peer-remoteVnetName-localVnetName.')
   remotePeeringName: string?

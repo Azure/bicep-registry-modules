@@ -45,7 +45,8 @@ The following section provides usage examples for the module, which were used to
 - [Using an IPv6 address space](#example-4-using-an-ipv6-address-space)
 - [Using large parameter set](#example-5-using-large-parameter-set)
 - [Deploying a bi-directional peering](#example-6-deploying-a-bi-directional-peering)
-- [WAF-aligned](#example-7-waf-aligned)
+- [Deploying the remote peering first](#example-7-deploying-the-remote-peering-first)
+- [WAF-aligned](#example-8-waf-aligned)
 
 ### Example 1: _Using only defaults_
 
@@ -1134,7 +1135,113 @@ param tags = {
 </details>
 <p>
 
-### Example 7: _WAF-aligned_
+### Example 7: _Deploying the remote peering first_
+
+This instance deploys the remote virtual network peering before the local peering.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/vnetPeeringRemoteFirst]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module virtualNetwork 'br/public:avm/res/network/virtual-network:<version>' = {
+  params: {
+    // Required parameters
+    name: 'nvnpeerfirst001'
+    // Non-required parameters
+    addressPrefixes: [
+      '10.1.0.0/24'
+    ]
+    peerings: [
+      {
+        allowForwardedTraffic: true
+        name: 'to-remote'
+        remotePeeringAllowForwardedTraffic: false
+        remotePeeringEnabled: true
+        remotePeeringFirst: true
+        remotePeeringName: 'to-local'
+        remoteVirtualNetworkResourceId: '<remoteVirtualNetworkResourceId>'
+      }
+    ]
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "nvnpeerfirst001"
+    },
+    // Non-required parameters
+    "addressPrefixes": {
+      "value": [
+        "10.1.0.0/24"
+      ]
+    },
+    "peerings": {
+      "value": [
+        {
+          "allowForwardedTraffic": true,
+          "name": "to-remote",
+          "remotePeeringAllowForwardedTraffic": false,
+          "remotePeeringEnabled": true,
+          "remotePeeringFirst": true,
+          "remotePeeringName": "to-local",
+          "remoteVirtualNetworkResourceId": "<remoteVirtualNetworkResourceId>"
+        }
+      ]
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/network/virtual-network:<version>'
+
+// Required parameters
+param name = 'nvnpeerfirst001'
+// Non-required parameters
+param addressPrefixes = [
+  '10.1.0.0/24'
+]
+param peerings = [
+  {
+    allowForwardedTraffic: true
+    name: 'to-remote'
+    remotePeeringAllowForwardedTraffic: false
+    remotePeeringEnabled: true
+    remotePeeringFirst: true
+    remotePeeringName: 'to-local'
+    remoteVirtualNetworkResourceId: '<remoteVirtualNetworkResourceId>'
+  }
+]
+```
+
+</details>
+<p>
+
+### Example 8: _WAF-aligned_
 
 This instance deploys the module in alignment with the best-practices of the Well-Architected Framework.
 
@@ -1792,6 +1899,7 @@ Virtual Network Peering configurations.
 | [`remotePeeringAllowVirtualNetworkAccess`](#parameter-peeringsremotepeeringallowvirtualnetworkaccess) | bool | Whether the VMs in the local virtual network space would be able to access the VMs in remote virtual network space. Default is true. |
 | [`remotePeeringDoNotVerifyRemoteGateways`](#parameter-peeringsremotepeeringdonotverifyremotegateways) | bool | Do not verify the provisioning state of the remote gateway. Default is true. |
 | [`remotePeeringEnabled`](#parameter-peeringsremotepeeringenabled) | bool | Deploy the outbound and the inbound peering. |
+| [`remotePeeringFirst`](#parameter-peeringsremotepeeringfirst) | bool | Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false. |
 | [`remotePeeringName`](#parameter-peeringsremotepeeringname) | string | The name of the VNET Peering resource in the remove Virtual Network. If not provided, default value will be peer-remoteVnetName-localVnetName. |
 | [`remotePeeringUseRemoteGateways`](#parameter-peeringsremotepeeringuseremotegateways) | bool | If remote gateways can be used on this virtual network. If the flag is set to true, and allowGatewayTransit on remote peering is also true, virtual network will use gateways of remote virtual network for transit. Only one peering can have this flag set to true. This flag cannot be set if virtual network already has a gateway. Default is false. |
 | [`useRemoteGateways`](#parameter-peeringsuseremotegateways) | bool | If remote gateways can be used on this virtual network. If the flag is set to true, and allowGatewayTransit on remote peering is also true, virtual network will use gateways of remote virtual network for transit. Only one peering can have this flag set to true. This flag cannot be set if virtual network already has a gateway. Default is false. |
@@ -1876,6 +1984,13 @@ Do not verify the provisioning state of the remote gateway. Default is true.
 ### Parameter: `peerings.remotePeeringEnabled`
 
 Deploy the outbound and the inbound peering.
+
+- Required: No
+- Type: bool
+
+### Parameter: `peerings.remotePeeringFirst`
+
+Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false.
 
 - Required: No
 - Type: bool
