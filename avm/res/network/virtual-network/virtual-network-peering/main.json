@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "16851031705100448563"
+      "version": "0.49.2.45890",
+      "templateHash": "18085993542084133467"
     },
     "name": "Virtual Network Peerings",
     "description": "This module deploys a Virtual Network Peering."
@@ -107,7 +107,7 @@
     },
     {
       "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
-      "apiVersion": "2025-05-01",
+      "apiVersion": "2026-03-01",
       "name": "[format('{0}/{1}', parameters('localVnetName'), parameters('name'))]",
       "properties": {
         "allowForwardedTraffic": "[parameters('allowForwardedTraffic')]",

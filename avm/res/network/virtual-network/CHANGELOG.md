@@ -2,6 +2,18 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/res/network/virtual-network/CHANGELOG.md).
 
+## 0.12.0
+
+### Changes
+
+- Added support for configuring the virtual network `extendedLocation` property.
+- Added an opt-in setting to deploy the remote virtual network peering before the local peering.
+- Updated the virtual network, subnet, and virtual network peering API versions to `2026-03-01`.
+
+### Breaking Changes
+
+- None
+
 ## 0.11.0
 
 ### Changes

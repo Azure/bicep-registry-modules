@@ -11,7 +11,7 @@ param virtualNetworkName string
 param addressPrefix string?
 
 @description('Conditional. The address space for the subnet, deployed from IPAM Pool. Required if `addressPrefixes` and `addressPrefix` is empty.')
-param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.ipamPoolPrefixAllocations?
+param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.ipamPoolPrefixAllocations?
 
 @description('Optional. The resource ID of the network security group to assign to the subnet.')
 param networkSecurityGroupResourceId string?
@@ -54,16 +54,16 @@ param defaultOutboundAccess bool?
 param sharingScope ('DelegatedServices' | 'Tenant')?
 
 @description('Optional. Application gateway IP configurations of virtual network resource.')
-param applicationGatewayIPConfigurations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.applicationGatewayIPConfigurations?
+param applicationGatewayIPConfigurations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.applicationGatewayIPConfigurations?
 
 @description('Optional. An array of service endpoint policies.')
-param serviceEndpointPolicies resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.serviceEndpointPolicies?
+param serviceEndpointPolicies resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.serviceEndpointPolicies?
 
 @description('Optional. Array of IpAllocation which reference this subnet.')
-param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.ipAllocations?
+param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.ipAllocations?
 
 @description('Optional. Reference to an existing service gateway.')
-param serviceGateway resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.serviceGateway?
+param serviceGateway resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.serviceGateway?
 
 import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.7.0'
 @description('Optional. Array of role assignments to create.')
@@ -122,11 +122,11 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-05-01' existing = {
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2026-03-01' existing = {
   name: virtualNetworkName
 }
 
-resource subnet 'Microsoft.Network/virtualNetworks/subnets@2025-05-01' = {
+resource subnet 'Microsoft.Network/virtualNetworks/subnets@2026-03-01' = {
   name: name
   parent: virtualNetwork
   properties: {

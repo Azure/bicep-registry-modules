@@ -27,9 +27,9 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.Authorization/locks` | 2020-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_locks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2020-05-01/locks)</li></ul> |
 | `Microsoft.Authorization/roleAssignments` | 2022-04-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.authorization_roleassignments.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Authorization/2022-04-01/roleAssignments)</li></ul> |
 | `Microsoft.Insights/diagnosticSettings` | 2021-05-01-preview | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.insights_diagnosticsettings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Insights/2021-05-01-preview/diagnosticSettings)</li></ul> |
-| `Microsoft.Network/virtualNetworks` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-07-01/virtualNetworks)</li></ul> |
-| `Microsoft.Network/virtualNetworks/subnets` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/subnets)</li></ul> |
-| `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
+| `Microsoft.Network/virtualNetworks` | 2026-03-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2026-03-01/virtualNetworks)</li></ul> |
+| `Microsoft.Network/virtualNetworks/subnets` | 2026-03-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2026-03-01/virtualNetworks/subnets)</li></ul> |
+| `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2026-03-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2026-03-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
 
 ## Usage examples
 
@@ -40,11 +40,13 @@ The following section provides usage examples for the module, which were used to
 >**Note**: To reference the module, please use the following syntax `br/public:avm/res/network/virtual-network:<version>`.
 
 - [Using only defaults](#example-1-using-only-defaults)
-- [Using IPAM Pool Prefix Allocations](#example-2-using-ipam-pool-prefix-allocations)
-- [Using an IPv6 address space](#example-3-using-an-ipv6-address-space)
-- [Using large parameter set](#example-4-using-large-parameter-set)
-- [Deploying a bi-directional peering](#example-5-deploying-a-bi-directional-peering)
-- [WAF-aligned](#example-6-waf-aligned)
+- [Using extended zones](#example-2-using-extended-zones)
+- [Using IPAM Pool Prefix Allocations](#example-3-using-ipam-pool-prefix-allocations)
+- [Using an IPv6 address space](#example-4-using-an-ipv6-address-space)
+- [Using large parameter set](#example-5-using-large-parameter-set)
+- [Deploying a bi-directional peering](#example-6-deploying-a-bi-directional-peering)
+- [Deploying the remote peering first](#example-7-deploying-the-remote-peering-first)
+- [WAF-aligned](#example-8-waf-aligned)
 
 ### Example 1: _Using only defaults_
 
@@ -117,7 +119,105 @@ param addressPrefixes = [
 </details>
 <p>
 
-### Example 2: _Using IPAM Pool Prefix Allocations_
+### Example 2: _Using extended zones_
+
+This instance deploys the module within an Azure Extended Zone.
+
+> Note: To run a deployment with an extended location, the subscription must be registered for the feature. For example:
+> ```pwsh
+> az provider register --namespace 'Microsoft.EdgeZones'
+> az edge-zones extended-zone register --extended-zone-name 'losangeles'
+> ```
+> Please refer to the [documentation](https://learn.microsoft.com/en-us/azure/extended-zones/request-access) for more information.
+
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/extended-location]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module virtualNetwork 'br/public:avm/res/network/virtual-network:<version>' = {
+  params: {
+    // Required parameters
+    name: 'nvnexzn001'
+    // Non-required parameters
+    addressPrefixes: [
+      '10.0.0.0/16'
+    ]
+    extendedLocation: {
+      name: '<name>'
+      type: 'EdgeZone'
+    }
+    location: '<location>'
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "nvnexzn001"
+    },
+    // Non-required parameters
+    "addressPrefixes": {
+      "value": [
+        "10.0.0.0/16"
+      ]
+    },
+    "extendedLocation": {
+      "value": {
+        "name": "<name>",
+        "type": "EdgeZone"
+      }
+    },
+    "location": {
+      "value": "<location>"
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/network/virtual-network:<version>'
+
+// Required parameters
+param name = 'nvnexzn001'
+// Non-required parameters
+param addressPrefixes = [
+  '10.0.0.0/16'
+]
+param extendedLocation = {
+  name: '<name>'
+  type: 'EdgeZone'
+}
+param location = '<location>'
+```
+
+</details>
+<p>
+
+### Example 3: _Using IPAM Pool Prefix Allocations_
 
 This instance deploys the module with IP Addresses allocated from the IPAM Pool
 
@@ -310,7 +410,7 @@ param subnets = [
 </details>
 <p>
 
-### Example 3: _Using an IPv6 address space_
+### Example 4: _Using an IPv6 address space_
 
 This instance deploys the module using an IPv6 address space.
 
@@ -413,7 +513,7 @@ param subnets = [
 </details>
 <p>
 
-### Example 4: _Using large parameter set_
+### Example 5: _Using large parameter set_
 
 This instance deploys the module with most of its features enabled.
 
@@ -859,7 +959,7 @@ param tags = {
 </details>
 <p>
 
-### Example 5: _Deploying a bi-directional peering_
+### Example 6: _Deploying a bi-directional peering_
 
 This instance deploys the module with both an inbound and outbound peering.
 
@@ -1035,7 +1135,113 @@ param tags = {
 </details>
 <p>
 
-### Example 6: _WAF-aligned_
+### Example 7: _Deploying the remote peering first_
+
+This instance deploys the remote virtual network peering before the local peering.
+
+You can find the full example and the setup of its dependencies in the deployment test folder path [/tests/e2e/vnetPeeringRemoteFirst]
+
+
+<details>
+
+<summary>via Bicep module</summary>
+
+```bicep
+module virtualNetwork 'br/public:avm/res/network/virtual-network:<version>' = {
+  params: {
+    // Required parameters
+    name: 'nvnpeerfirst001'
+    // Non-required parameters
+    addressPrefixes: [
+      '10.1.0.0/24'
+    ]
+    peerings: [
+      {
+        allowForwardedTraffic: true
+        name: 'to-remote'
+        remotePeeringAllowForwardedTraffic: false
+        remotePeeringEnabled: true
+        remotePeeringFirst: true
+        remotePeeringName: 'to-local'
+        remoteVirtualNetworkResourceId: '<remoteVirtualNetworkResourceId>'
+      }
+    ]
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via JSON parameters file</summary>
+
+```json
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    // Required parameters
+    "name": {
+      "value": "nvnpeerfirst001"
+    },
+    // Non-required parameters
+    "addressPrefixes": {
+      "value": [
+        "10.1.0.0/24"
+      ]
+    },
+    "peerings": {
+      "value": [
+        {
+          "allowForwardedTraffic": true,
+          "name": "to-remote",
+          "remotePeeringAllowForwardedTraffic": false,
+          "remotePeeringEnabled": true,
+          "remotePeeringFirst": true,
+          "remotePeeringName": "to-local",
+          "remoteVirtualNetworkResourceId": "<remoteVirtualNetworkResourceId>"
+        }
+      ]
+    }
+  }
+}
+```
+
+</details>
+<p>
+
+<details>
+
+<summary>via Bicep parameters file</summary>
+
+```bicep-params
+using 'br/public:avm/res/network/virtual-network:<version>'
+
+// Required parameters
+param name = 'nvnpeerfirst001'
+// Non-required parameters
+param addressPrefixes = [
+  '10.1.0.0/24'
+]
+param peerings = [
+  {
+    allowForwardedTraffic: true
+    name: 'to-remote'
+    remotePeeringAllowForwardedTraffic: false
+    remotePeeringEnabled: true
+    remotePeeringFirst: true
+    remotePeeringName: 'to-local'
+    remoteVirtualNetworkResourceId: '<remoteVirtualNetworkResourceId>'
+  }
+]
+```
+
+</details>
+<p>
+
+### Example 8: _WAF-aligned_
 
 This instance deploys the module in alignment with the best-practices of the Well-Architected Framework.
 
@@ -1357,6 +1563,7 @@ param tags = {
 | [`enablePrivateEndpointVNetPolicies`](#parameter-enableprivateendpointvnetpolicies) | string | Enables high scale private endpoints for the virtual network. This is necessary if the virtual network requires more than 1000 private endpoints or is peered to virtual networks with a total of more than 4000 private endpoints. |
 | [`enableTelemetry`](#parameter-enabletelemetry) | bool | Enable/Disable usage telemetry for module. |
 | [`enableVmProtection`](#parameter-enablevmprotection) | bool | Indicates if VM protection is enabled for all the subnets in the virtual network. |
+| [`extendedLocation`](#parameter-extendedlocation) | object | The extended location of the virtual network. |
 | [`flowTimeoutInMinutes`](#parameter-flowtimeoutinminutes) | int | The flow timeout in minutes for the Virtual Network, which is used to enable connection tracking for intra-VM flows. Possible values are between 4 and 30 minutes. Default value 0 will set the property to null. |
 | [`ipAllocations`](#parameter-ipallocations) | array | Array of IpAllocation which reference this VNET. |
 | [`ipamPoolNumberOfIpAddresses`](#parameter-ipampoolnumberofipaddresses) | string | Number of IP addresses allocated from the pool. To be used only when the addressPrefix param is defined with a resource ID of an IPAM pool. |
@@ -1582,6 +1789,13 @@ Indicates if VM protection is enabled for all the subnets in the virtual network
 - Required: No
 - Type: bool
 
+### Parameter: `extendedLocation`
+
+The extended location of the virtual network.
+
+- Required: No
+- Type: object
+
 ### Parameter: `flowTimeoutInMinutes`
 
 The flow timeout in minutes for the Virtual Network, which is used to enable connection tracking for intra-VM flows. Possible values are between 4 and 30 minutes. Default value 0 will set the property to null.
@@ -1685,6 +1899,7 @@ Virtual Network Peering configurations.
 | [`remotePeeringAllowVirtualNetworkAccess`](#parameter-peeringsremotepeeringallowvirtualnetworkaccess) | bool | Whether the VMs in the local virtual network space would be able to access the VMs in remote virtual network space. Default is true. |
 | [`remotePeeringDoNotVerifyRemoteGateways`](#parameter-peeringsremotepeeringdonotverifyremotegateways) | bool | Do not verify the provisioning state of the remote gateway. Default is true. |
 | [`remotePeeringEnabled`](#parameter-peeringsremotepeeringenabled) | bool | Deploy the outbound and the inbound peering. |
+| [`remotePeeringFirst`](#parameter-peeringsremotepeeringfirst) | bool | Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false. |
 | [`remotePeeringName`](#parameter-peeringsremotepeeringname) | string | The name of the VNET Peering resource in the remove Virtual Network. If not provided, default value will be peer-remoteVnetName-localVnetName. |
 | [`remotePeeringUseRemoteGateways`](#parameter-peeringsremotepeeringuseremotegateways) | bool | If remote gateways can be used on this virtual network. If the flag is set to true, and allowGatewayTransit on remote peering is also true, virtual network will use gateways of remote virtual network for transit. Only one peering can have this flag set to true. This flag cannot be set if virtual network already has a gateway. Default is false. |
 | [`useRemoteGateways`](#parameter-peeringsuseremotegateways) | bool | If remote gateways can be used on this virtual network. If the flag is set to true, and allowGatewayTransit on remote peering is also true, virtual network will use gateways of remote virtual network for transit. Only one peering can have this flag set to true. This flag cannot be set if virtual network already has a gateway. Default is false. |
@@ -1769,6 +1984,13 @@ Do not verify the provisioning state of the remote gateway. Default is true.
 ### Parameter: `peerings.remotePeeringEnabled`
 
 Deploy the outbound and the inbound peering.
+
+- Required: No
+- Type: bool
+
+### Parameter: `peerings.remotePeeringFirst`
+
+Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false.
 
 - Required: No
 - Type: bool

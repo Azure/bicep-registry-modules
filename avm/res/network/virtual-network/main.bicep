@@ -4,6 +4,9 @@ metadata description = 'This module deploys a Virtual Network (vNet).'
 @description('Required. The name of the Virtual Network (vNet).')
 param name string
 
+@description('Optional. The extended location of the virtual network.')
+param extendedLocation resourceInput<'Microsoft.Network/virtualNetworks@2026-03-01'>.extendedLocation?
+
 @description('Optional. Location for all resources.')
 param location string = resourceGroup().location
 
@@ -14,13 +17,13 @@ param addressPrefixes string[]?
 param ipamPoolNumberOfIpAddresses string?
 
 @description('Conditional. The IPAM pool prefix allocations to use for the Virtual Network address space. Required if `addressPrefixes` is empty. Cannot be combined with `addressPrefixes` as Azure does not allow mixing explicit prefixes and IPAM pool references in the same address space.')
-param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.addressSpace.ipamPoolPrefixAllocations?
+param ipamPoolPrefixAllocations resourceInput<'Microsoft.Network/virtualNetworks@2026-03-01'>.properties.addressSpace.ipamPoolPrefixAllocations?
 
 @description('Optional. The BGP community associated with the virtual network.')
 param virtualNetworkBgpCommunity string?
 
 @description('Optional. The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other.')
-param summarizedGatewayPrefixes resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.summarizedGatewayPrefixes?
+param summarizedGatewayPrefixes resourceInput<'Microsoft.Network/virtualNetworks@2026-03-01'>.properties.summarizedGatewayPrefixes?
 
 @description('Optional. An Array of subnets to deploy to the Virtual Network.')
 param subnets subnetType[]?
@@ -61,7 +64,7 @@ import { roleAssignmentType } from 'br/public:avm/utl/types/avm-common-types:0.7
 param roleAssignments roleAssignmentType[]?
 
 @description('Optional. Tags of the resource.')
-param tags resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.tags?
+param tags resourceInput<'Microsoft.Network/virtualNetworks@2026-03-01'>.tags?
 
 @description('Optional. Enable/Disable usage telemetry for module.')
 param enableTelemetry bool = true
@@ -77,7 +80,7 @@ param enableVmProtection bool?
 param enablePrivateEndpointVNetPolicies string = 'Disabled'
 
 @description('Optional. Array of IpAllocation which reference this VNET.')
-param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks@2025-07-01'>.properties.ipAllocations?
+param ipAllocations resourceInput<'Microsoft.Network/virtualNetworks@2026-03-01'>.properties.ipAllocations?
 
 var enableReferencedModulesTelemetry = false
 
@@ -141,10 +144,11 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2025-07-01' = {
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2026-03-01' = {
   name: name
   location: location
   tags: tags
+  extendedLocation: extendedLocation
   properties: {
     ipAllocations: ipAllocations
     addressSpace: {
@@ -226,6 +230,7 @@ module virtualNetwork_peering_local 'virtual-network-peering/main.bicep' = [
     // TODO: https://github.com/Azure/bicep/issues/1013 would be a better solution
     dependsOn: [
       virtualNetwork_subnets
+      virtualNetwork_peering_remoteFirst[index]
     ]
     params: {
       localVnetName: virtualNetwork.name
@@ -244,10 +249,36 @@ module virtualNetwork_peering_local 'virtual-network-peering/main.bicep' = [
 
 // Remote to local peering (reverse)
 module virtualNetwork_peering_remote 'virtual-network-peering/main.bicep' = [
-  for (peering, index) in (peerings ?? []): if (peering.?remotePeeringEnabled ?? false) {
+  for (peering, index) in (peerings ?? []): if ((peering.?remotePeeringEnabled ?? false) && !(peering.?remotePeeringFirst ?? false)) {
     name: '${uniqueString(subscription().id, resourceGroup().id, location, name)}-virtualNetworkPeering-remote-${index}'
     // This is a workaround for an error in which the peering is deployed whilst the subnet creation is still taking place
     // TODO: https://github.com/Azure/bicep/issues/1013 would be a better solution
+    dependsOn: [
+      virtualNetwork_subnets
+    ]
+    scope: resourceGroup(
+      split(peering.remoteVirtualNetworkResourceId, '/')[2],
+      split(peering.remoteVirtualNetworkResourceId, '/')[4]
+    )
+    params: {
+      localVnetName: last(split(peering.remoteVirtualNetworkResourceId, '/'))
+      remoteVirtualNetworkResourceId: virtualNetwork.id
+      name: peering.?remotePeeringName
+      allowForwardedTraffic: peering.?remotePeeringAllowForwardedTraffic
+      allowGatewayTransit: peering.?remotePeeringAllowGatewayTransit
+      allowVirtualNetworkAccess: peering.?remotePeeringAllowVirtualNetworkAccess
+      doNotVerifyRemoteGateways: peering.?remotePeeringDoNotVerifyRemoteGateways
+      useRemoteGateways: peering.?remotePeeringUseRemoteGateways
+      enableOnlyIPv6Peering: peering.?enableOnlyIPv6Peering
+      enableTelemetry: enableReferencedModulesTelemetry
+    }
+  }
+]
+
+// Deploy the remote peering first only when explicitly requested.
+module virtualNetwork_peering_remoteFirst 'virtual-network-peering/main.bicep' = [
+  for (peering, index) in (peerings ?? []): if ((peering.?remotePeeringEnabled ?? false) && (peering.?remotePeeringFirst ?? false)) {
+    name: '${uniqueString(subscription().id, resourceGroup().id, location, name)}-virtualNetworkPeering-remoteFirst-${index}'
     dependsOn: [
       virtualNetwork_subnets
     ]
@@ -380,6 +411,9 @@ type peeringType = {
   @description('Optional. Deploy the outbound and the inbound peering.')
   remotePeeringEnabled: bool?
 
+  @description('Optional. Deploy the remote peering before the local peering when remotePeeringEnabled is true. Default is false.')
+  remotePeeringFirst: bool?
+
   @description('Optional. The name of the VNET Peering resource in the remove Virtual Network. If not provided, default value will be peer-remoteVnetName-localVnetName.')
   remotePeeringName: string?
 
@@ -414,10 +448,10 @@ type subnetType = {
   addressPrefixes: string[]?
 
   @description('Conditional. The address space for the subnet, deployed from IPAM Pool. Required if `addressPrefixes` and `addressPrefix` is empty and the VNet address space configured to use IPAM Pool.')
-  ipamPoolPrefixAllocations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.ipamPoolPrefixAllocations?
+  ipamPoolPrefixAllocations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.ipamPoolPrefixAllocations?
 
   @description('Optional. Application gateway IP configurations of virtual network resource.')
-  applicationGatewayIPConfigurations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.applicationGatewayIPConfigurations?
+  applicationGatewayIPConfigurations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.applicationGatewayIPConfigurations?
 
   @description('Optional. The delegation to enable on the subnet.')
   delegation: string?
@@ -441,7 +475,7 @@ type subnetType = {
   routeTableResourceId: string?
 
   @description('Optional. An array of service endpoint policies.')
-  serviceEndpointPolicies: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.serviceEndpointPolicies?
+  serviceEndpointPolicies: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.serviceEndpointPolicies?
 
   @description('Optional. The service endpoints to enable on the subnet.')
   serviceEndpoints: string[]?
@@ -453,8 +487,8 @@ type subnetType = {
   sharingScope: ('DelegatedServices' | 'Tenant')?
 
   @description('Optional. Array of IpAllocation which reference this subnet.')
-  ipAllocations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.ipAllocations?
+  ipAllocations: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.ipAllocations?
 
   @description('Optional. Reference to an existing service gateway.')
-  serviceGateway: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2025-05-01'>.properties.serviceGateway?
+  serviceGateway: resourceInput<'Microsoft.Network/virtualNetworks/subnets@2026-03-01'>.properties.serviceGateway?
 }
