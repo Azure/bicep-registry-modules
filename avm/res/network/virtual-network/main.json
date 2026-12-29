@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "9276332454590372319"
+      "templateHash": "11478414553754864146"
     },
     "name": "Virtual Networks",
     "description": "This module deploys a Virtual Network (vNet)."
@@ -154,7 +154,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipamPoolPrefixAllocations"
+              "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipamPoolPrefixAllocations"
             },
             "description": "Conditional. The address space for the subnet, deployed from IPAM Pool. Required if `addressPrefixes` and `addressPrefix` is empty and the VNet address space configured to use IPAM Pool."
           },
@@ -164,7 +164,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/applicationGatewayIPConfigurations"
+              "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/applicationGatewayIPConfigurations"
             },
             "description": "Optional. Application gateway IP configurations of virtual network resource."
           },
@@ -236,7 +236,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceEndpointPolicies"
+              "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceEndpointPolicies"
             },
             "description": "Optional. An array of service endpoint policies."
           },
@@ -274,7 +274,7 @@
           "type": "array",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipAllocations"
+              "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipAllocations"
             },
             "description": "Optional. Array of IpAllocation which reference this subnet."
           },
@@ -284,7 +284,7 @@
           "type": "object",
           "metadata": {
             "__bicep_resource_derived_type!": {
-              "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceGateway"
+              "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceGateway"
             },
             "description": "Optional. Reference to an existing service gateway."
           },
@@ -541,7 +541,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/extendedLocation"
+          "source": "Microsoft.Network/virtualNetworks@2026-03-01#properties/extendedLocation"
         },
         "description": "Optional. The extended location of the virtual network."
       },
@@ -575,7 +575,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/addressSpace/properties/ipamPoolPrefixAllocations"
+          "source": "Microsoft.Network/virtualNetworks@2026-03-01#properties/properties/properties/addressSpace/properties/ipamPoolPrefixAllocations"
         },
         "description": "Conditional. The IPAM pool prefix allocations to use for the Virtual Network address space. Required if `addressPrefixes` is empty. Cannot be combined with `addressPrefixes` as Azure does not allow mixing explicit prefixes and IPAM pool references in the same address space."
       },
@@ -592,7 +592,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/summarizedGatewayPrefixes"
+          "source": "Microsoft.Network/virtualNetworks@2026-03-01#properties/properties/properties/summarizedGatewayPrefixes"
         },
         "description": "Optional. The summarized address prefixes advertised by VPN or ExpressRoute gateways in the virtual network. Configure this on the hub virtual network; it takes effect only after a gateway subnet and gateway exist. Prefixes must not overlap each other."
       },
@@ -692,7 +692,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/tags"
+          "source": "Microsoft.Network/virtualNetworks@2026-03-01#properties/tags"
         },
         "description": "Optional. Tags of the resource."
       },
@@ -727,7 +727,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks@2025-07-01#properties/properties/properties/ipAllocations"
+          "source": "Microsoft.Network/virtualNetworks@2026-03-01#properties/properties/properties/ipAllocations"
         },
         "description": "Optional. Array of IpAllocation which reference this VNET."
       },
@@ -778,7 +778,7 @@
     },
     "virtualNetwork": {
       "type": "Microsoft.Network/virtualNetworks",
-      "apiVersion": "2025-07-01",
+      "apiVersion": "2026-03-01",
       "name": "[parameters('name')]",
       "location": "[parameters('location')]",
       "tags": "[parameters('tags')]",
@@ -962,7 +962,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "2471484184739057307"
+              "templateHash": "16202894301879863657"
             },
             "name": "Virtual Network Subnets",
             "description": "This module deploys a Virtual Network Subnet."
@@ -1068,7 +1068,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipamPoolPrefixAllocations"
+                  "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipamPoolPrefixAllocations"
                 },
                 "description": "Conditional. The address space for the subnet, deployed from IPAM Pool. Required if `addressPrefixes` and `addressPrefix` is empty."
               },
@@ -1168,7 +1168,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/applicationGatewayIPConfigurations"
+                  "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/applicationGatewayIPConfigurations"
                 },
                 "description": "Optional. Application gateway IP configurations of virtual network resource."
               },
@@ -1178,7 +1178,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceEndpointPolicies"
+                  "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceEndpointPolicies"
                 },
                 "description": "Optional. An array of service endpoint policies."
               },
@@ -1188,7 +1188,7 @@
               "type": "array",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipAllocations"
+                  "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipAllocations"
                 },
                 "description": "Optional. Array of IpAllocation which reference this subnet."
               },
@@ -1198,7 +1198,7 @@
               "type": "object",
               "metadata": {
                 "__bicep_resource_derived_type!": {
-                  "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceGateway"
+                  "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceGateway"
                 },
                 "description": "Optional. Reference to an existing service gateway."
               },
@@ -1265,12 +1265,12 @@
             "virtualNetwork": {
               "existing": true,
               "type": "Microsoft.Network/virtualNetworks",
-              "apiVersion": "2025-05-01",
+              "apiVersion": "2026-03-01",
               "name": "[parameters('virtualNetworkName')]"
             },
             "subnet": {
               "type": "Microsoft.Network/virtualNetworks/subnets",
-              "apiVersion": "2025-05-01",
+              "apiVersion": "2026-03-01",
               "name": "[format('{0}/{1}', parameters('virtualNetworkName'), parameters('name'))]",
               "properties": {
                 "copy": [
@@ -1424,7 +1424,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "14136047138230826931"
+              "templateHash": "18085993542084133467"
             },
             "name": "Virtual Network Peerings",
             "description": "This module deploys a Virtual Network Peering."
@@ -1526,7 +1526,7 @@
             },
             {
               "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
-              "apiVersion": "2025-05-01",
+              "apiVersion": "2026-03-01",
               "name": "[format('{0}/{1}', parameters('localVnetName'), parameters('name'))]",
               "properties": {
                 "allowForwardedTraffic": "[parameters('allowForwardedTraffic')]",
@@ -1626,7 +1626,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "14136047138230826931"
+              "templateHash": "18085993542084133467"
             },
             "name": "Virtual Network Peerings",
             "description": "This module deploys a Virtual Network Peering."
@@ -1728,7 +1728,7 @@
             },
             {
               "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
-              "apiVersion": "2025-05-01",
+              "apiVersion": "2026-03-01",
               "name": "[format('{0}/{1}', parameters('localVnetName'), parameters('name'))]",
               "properties": {
                 "allowForwardedTraffic": "[parameters('allowForwardedTraffic')]",
@@ -1821,7 +1821,7 @@
       "metadata": {
         "description": "The location the resource was deployed into."
       },
-      "value": "[reference('virtualNetwork', '2025-07-01', 'full').location]"
+      "value": "[reference('virtualNetwork', '2026-03-01', 'full').location]"
     }
   }
 }

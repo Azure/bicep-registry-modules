@@ -7,6 +7,7 @@ The latest version of the changelog can be found [here](https://github.com/Azure
 ### Changes
 
 - Added support for configuring the virtual network `extendedLocation` property.
+- Updated the virtual network, subnet, and virtual network peering API versions to `2026-03-01`.
 
 ### Breaking Changes
 

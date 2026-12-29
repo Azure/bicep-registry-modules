@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "374151462606554948"
+      "version": "0.49.2.45890",
+      "templateHash": "16202894301879863657"
     },
     "name": "Virtual Network Subnets",
     "description": "This module deploys a Virtual Network Subnet."
@@ -112,7 +112,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipamPoolPrefixAllocations"
+          "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipamPoolPrefixAllocations"
         },
         "description": "Conditional. The address space for the subnet, deployed from IPAM Pool. Required if `addressPrefixes` and `addressPrefix` is empty."
       },
@@ -212,7 +212,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/applicationGatewayIPConfigurations"
+          "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/applicationGatewayIPConfigurations"
         },
         "description": "Optional. Application gateway IP configurations of virtual network resource."
       },
@@ -222,7 +222,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceEndpointPolicies"
+          "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceEndpointPolicies"
         },
         "description": "Optional. An array of service endpoint policies."
       },
@@ -232,7 +232,7 @@
       "type": "array",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/ipAllocations"
+          "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/ipAllocations"
         },
         "description": "Optional. Array of IpAllocation which reference this subnet."
       },
@@ -242,7 +242,7 @@
       "type": "object",
       "metadata": {
         "__bicep_resource_derived_type!": {
-          "source": "Microsoft.Network/virtualNetworks/subnets@2025-05-01#properties/properties/properties/serviceGateway"
+          "source": "Microsoft.Network/virtualNetworks/subnets@2026-03-01#properties/properties/properties/serviceGateway"
         },
         "description": "Optional. Reference to an existing service gateway."
       },
@@ -309,12 +309,12 @@
     "virtualNetwork": {
       "existing": true,
       "type": "Microsoft.Network/virtualNetworks",
-      "apiVersion": "2025-05-01",
+      "apiVersion": "2026-03-01",
       "name": "[parameters('virtualNetworkName')]"
     },
     "subnet": {
       "type": "Microsoft.Network/virtualNetworks/subnets",
-      "apiVersion": "2025-05-01",
+      "apiVersion": "2026-03-01",
       "name": "[format('{0}/{1}', parameters('virtualNetworkName'), parameters('name'))]",
       "properties": {
         "copy": [

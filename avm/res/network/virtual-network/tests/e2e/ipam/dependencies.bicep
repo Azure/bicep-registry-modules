@@ -35,7 +35,7 @@ resource networkManagerIpamPool 'Microsoft.Network/networkManagers/ipamPools@202
 }
 
 // Pre-existing Virtual Network created with a classical address prefix. The module under test later links it to the IPAM pool.
-resource existingVirtualNetwork 'Microsoft.Network/virtualNetworks@2025-05-01' = {
+resource existingVirtualNetwork 'Microsoft.Network/virtualNetworks@2026-03-01' = {
   name: virtualNetworkName
   location: location
   properties: {
