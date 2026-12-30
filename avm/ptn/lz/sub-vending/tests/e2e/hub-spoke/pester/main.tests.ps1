@@ -33,29 +33,38 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $sub.Tags.Keys | Should -Contain 'namePrefix'
         }
 
-        It "Should have a Subscription with a tag key of 'namePrefix' with a value of '$namePrefix'" {
+        It 'Should have a Subscription with the expected namePrefix tag' {
             $sub.Tags.namePrefix | Should -Be $namePrefix
         }
 
-        It "Should have a Subscription with a tag key of 'serviceShort' with a value of '$serviceShort'" {
+        It 'Should have a Subscription with the expected serviceShort tag' {
             $sub.Tags.serviceShort | Should -Be $serviceShort
         }
 
-        It "Should have a Subscription that is a child of the Management Group with the ID of '$managementGroupId'" {
+        It 'Should have a Subscription associated with the expected Management Group' {
             $mgAssociation = Get-AzManagementGroupSubscription -SubscriptionId $subscriptionId -GroupId $managementGroupId -ErrorAction SilentlyContinue
             $mgAssociation.Id | Should -Be "/providers/Microsoft.Management/managementGroups/$managementGroupId/subscriptions/$subscriptionId"
         }
 
         It "Should have the 'Microsoft.HybridCompute', 'Microsoft.AVS' resource providers and the 'AzureServicesVm', 'ArcServerPrivateLinkPreview' resource providers features registered" {
             $resourceProviders = @( 'Microsoft.HybridCompute', 'Microsoft.AVS' )
-            $resourceProvidersFeatures = @( 'AzureServicesVm', 'ArcServerPrivateLinkPreview' )
+            $resourceProvidersFeatures = @(
+                @{
+                    ProviderNamespace = 'Microsoft.HybridCompute'
+                    FeatureName = 'ArcServerPrivateLinkPreview'
+                }
+                @{
+                    ProviderNamespace = 'Microsoft.AVS'
+                    FeatureName = 'AzureServicesVm'
+                }
+            )
             foreach ($provider in $resourceProviders) {
                 $providerStatus = (Get-AzResourceProvider -ListAvailable | Where-Object ProviderNamespace -EQ $provider).registrationState
                 $providerStatus | Should -BeIn @('Registered', 'Registering')
             }
 
             foreach ($feature in $resourceProvidersFeatures) {
-                $providerFeatureStatus = (Get-AzProviderFeature -ListAvailable | Where-Object FeatureName -EQ $feature).registrationState
+                $providerFeatureStatus = (Get-AzProviderFeature -ProviderNamespace $feature.ProviderNamespace -FeatureName $feature.FeatureName).RegistrationState
                 $providerFeatureStatus | Should -BeIn @('Registered', 'Registering', 'Pending')
             }
         }
@@ -100,11 +109,11 @@ Describe 'Bicep Landing Zone (Sub) Vending Tests' {
             $vnetNsg = Get-AzNetworkSecurityGroup -Name "nsg-$location-hs-$namePrefix-$serviceShort" -ResourceGroupName "rsg-$location-net-hs-$namePrefix-$serviceShort"
         }
 
-        It "Should have a Virtual Network in the correct Resource Group (rsg-$location-net-hs-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network in the expected Resource Group' {
             $vnetHs.ResourceGroupName | Should -Be "rsg-$location-net-hs-$namePrefix-$serviceShort"
         }
 
-        It "Should have a Virtual Network with the correct name (vnet-$location-hs-$namePrefix-$serviceShort)" {
+        It 'Should have a Virtual Network with the expected name' {
             $vnetHs.Name | Should -Be "vnet-$location-hs-$namePrefix-$serviceShort"
         }
 

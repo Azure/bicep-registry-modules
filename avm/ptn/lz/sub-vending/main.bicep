@@ -314,7 +314,7 @@ param deploymentScriptStorageAccountName string = 'stgds${substring(uniqueString
 param deploymentScriptLocation string = deployment().location
 
 @description('''
-Optional. An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}`.
+Optional. An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}` and leave `additionalResourceProviders` empty.
 ''')
 param resourceProviders object = {
   'Microsoft.ApiManagement': []
@@ -380,6 +380,27 @@ param resourceProviders object = {
   'Microsoft.StreamAnalytics': []
   'Microsoft.Web': []
 }
+
+@description('Optional. Additional resource providers and resource provider features to register alongside the resourceProviders default or override list. Features for matching providers are combined without duplicates.')
+param additionalResourceProviders object = {}
+
+var resourceProviderEntries = concat(items(resourceProviders), items(additionalResourceProviders))
+
+var resourceProviderNamespaces = union(map(resourceProviderEntries, provider => toLower(provider.key)), [])
+
+var effectiveResourceProviders = empty(additionalResourceProviders)
+  ? resourceProviders
+  : toObject(
+      resourceProviderNamespaces,
+      namespace =>
+        first(filter(resourceProviderEntries, provider => toLower(provider.key) == namespace)).?key ?? namespace,
+      namespace =>
+        reduce(
+          filter(resourceProviderEntries, provider => toLower(provider.key) == namespace),
+          [],
+          (features, provider) => union(features, provider.value)
+        )
+    )
 
 @sys.description('Optional. The number of blank ARM deployments to create sequentially to introduce a delay to the Subscription being moved to the target Management Group being, if set, to allow for background platform RBAC inheritance to occur.')
 param managementGroupAssociationDelayCount int = 15
@@ -629,7 +650,7 @@ module createSubscriptionResources './modules/subResourceWrapper.bicep' = if (su
     deploymentScriptResourceGroupName: deploymentScriptResourceGroupNameNormalized
     deploymentScriptName: deploymentScriptNameNormalized
     deploymentScriptManagedIdentityName: deploymentScriptManagedIdentityNameNormalized
-    resourceProviders: resourceProviders
+    resourceProviders: effectiveResourceProviders
     deploymentScriptVirtualNetworkName: deploymentScriptVirtualNetworkNameNormalized
     deploymentScriptLocation: deploymentScriptLocationNormalized
     deploymentScriptNetworkSecurityGroupName: deploymentScriptNetworkSecurityGroupNameNormalized
@@ -687,12 +708,12 @@ output subscriptionAcceptOwnershipUrl string = (subscriptionAliasEnabled && empt
   : 'N/A'
 
 @description('The resource providers that failed to register.')
-output failedResourceProviders string = !empty(resourceProviders)
+output failedResourceProviders string = !empty(effectiveResourceProviders)
   ? createSubscriptionResources.?outputs.failedProviders ?? ''
   : ''
 
 @description('The resource providers features that failed to register.')
-output failedResourceProvidersFeatures string = !empty(resourceProviders)
+output failedResourceProvidersFeatures string = !empty(effectiveResourceProviders)
   ? createSubscriptionResources.?outputs.failedFeatures ?? ''
   : ''
 

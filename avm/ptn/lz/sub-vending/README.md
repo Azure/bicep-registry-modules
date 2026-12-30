@@ -915,6 +915,14 @@ You can find the full example and the setup of its dependencies in the deploymen
 ```bicep
 module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
   params: {
+    additionalResourceProviders: {
+      'microsoft.avs': [
+        'AzureServicesVm'
+      ]
+      'Microsoft.HybridCompute': [
+        'ArcServerPrivateLinkPreview'
+      ]
+    }
     deploymentScriptLocation: '<deploymentScriptLocation>'
     deploymentScriptManagedIdentityName: '<deploymentScriptManagedIdentityName>'
     deploymentScriptName: 'ds-ssahs'
@@ -926,9 +934,6 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
     resourceProviders: {
       'Microsoft.AVS': [
         'AzureServicesVm'
-      ]
-      'Microsoft.HybridCompute': [
-        'ArcServerPrivateLinkPreview'
       ]
       'Microsoft.Network': []
     }
@@ -1005,6 +1010,16 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    "additionalResourceProviders": {
+      "value": {
+        "microsoft.avs": [
+          "AzureServicesVm"
+        ],
+        "Microsoft.HybridCompute": [
+          "ArcServerPrivateLinkPreview"
+        ]
+      }
+    },
     "deploymentScriptLocation": {
       "value": "<deploymentScriptLocation>"
     },
@@ -1033,9 +1048,6 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
       "value": {
         "Microsoft.AVS": [
           "AzureServicesVm"
-        ],
-        "Microsoft.HybridCompute": [
-          "ArcServerPrivateLinkPreview"
         ],
         "Microsoft.Network": []
       }
@@ -1149,6 +1161,14 @@ module subVending 'br/public:avm/ptn/lz/sub-vending:<version>' = {
 ```bicep-params
 using 'br/public:avm/ptn/lz/sub-vending:<version>'
 
+param additionalResourceProviders = {
+  'microsoft.avs': [
+    'AzureServicesVm'
+  ]
+  'Microsoft.HybridCompute': [
+    'ArcServerPrivateLinkPreview'
+  ]
+}
 param deploymentScriptLocation = '<deploymentScriptLocation>'
 param deploymentScriptManagedIdentityName = '<deploymentScriptManagedIdentityName>'
 param deploymentScriptName = 'ds-ssahs'
@@ -1160,9 +1180,6 @@ param hubNetworkResourceId = '<hubNetworkResourceId>'
 param resourceProviders = {
   'Microsoft.AVS': [
     'AzureServicesVm'
-  ]
-  'Microsoft.HybridCompute': [
-    'ArcServerPrivateLinkPreview'
   ]
   'Microsoft.Network': []
 }
@@ -2947,6 +2964,7 @@ param virtualNetworkResourceGroupName = '<virtualNetworkResourceGroupName>'
 
 | Parameter | Type | Description |
 | :-- | :-- | :-- |
+| [`additionalResourceProviders`](#parameter-additionalresourceproviders) | object | Additional resource providers and resource provider features to register alongside the resourceProviders default or override list. Features for matching providers are combined without duplicates. |
 | [`additionalVirtualNetworks`](#parameter-additionalvirtualnetworks) | array | A list of additional virtual networks to create. |
 | [`budgetActionGroups`](#parameter-budgetactiongroups) | array | List of action group resource IDs that will receive the alert. |
 | [`budgetAmount`](#parameter-budgetamount) | int | The total amount of cost or usage to track with the budget. |
@@ -2972,7 +2990,7 @@ param virtualNetworkResourceGroupName = '<virtualNetworkResourceGroupName>'
 | [`networkSecurityGroups`](#parameter-networksecuritygroups) | array | The list of network security groups to create that are standalone from the NSGs that can be created as part of the `virtualNetworkSubnets` parameter input. |
 | [`peerAllVirtualNetworks`](#parameter-peerallvirtualnetworks) | bool | Flag to do mesh peering of all virtual networks deployed into the new subscription. |
 | [`pimRoleAssignments`](#parameter-pimroleassignments) | array | Supply an array of objects containing the details of the PIM role assignments to create.<p><p>Each object must contain the following `keys`:<li>`principalId` = The Object ID of the User, Group, SPN, Managed Identity to assign the RBAC role too.<li>`definition` = The Resource ID of a Built-in or custom RBAC Role Definition as follows:<p>  - You can provide the Resource ID of a Built-in or custom RBAC Role Definition<p>    - e.g. `/providers/Microsoft.Authorization/roleDefinitions/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`<li>`relativeScope` = 2 options can be provided for input value:<p>    1. `''` *(empty string)* = Make RBAC Role Assignment to Subscription scope<p>    2. `'/resourceGroups/<RESOURCE GROUP NAME>'` = Make RBAC Role Assignment to specified Resource Group.<p> |
-| [`resourceProviders`](#parameter-resourceproviders) | object | An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}`.<p> |
+| [`resourceProviders`](#parameter-resourceproviders) | object | An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}` and leave `additionalResourceProviders` empty.<p> |
 | [`roleAssignmentEnabled`](#parameter-roleassignmentenabled) | bool | Whether to create role assignments or not. If true, supply the array of role assignment objects in the parameter called `roleAssignments`.<p> |
 | [`roleAssignments`](#parameter-roleassignments) | array | Supply an array of objects containing the details of the role assignments to create.<p><p>Each object must contain the following `keys`:<li>`principalId` = The Object ID of the User, Group, SPN, Managed Identity to assign the RBAC role too.<li>`definition` = The Name of one of the pre-defined built-In RBAC Roles or a Resource ID of a Built-in or custom RBAC Role Definition as follows:<p>  - You can only provide the RBAC role name of the pre-defined roles (Contributor, Owner, Reader, Role Based Access Control Administrator, and User Access Administrator). We only provide those roles as they are the most common ones to assign to a new subscription, also to reduce the template size and complexity in case we define each and every Built-in RBAC role.<p>  - You can provide the Resource ID of a Built-in or custom RBAC Role Definition<p>    - e.g. `/providers/Microsoft.Authorization/roleDefinitions/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`<li>`relativeScope` = 2 options can be provided for input value:<p>    1. `''` *(empty string)* = Make RBAC Role Assignment to Subscription scope<p>    2. `'/resourceGroups/<RESOURCE GROUP NAME>'` = Make RBAC Role Assignment to specified Resource Group.<p> |
 | [`routeTables`](#parameter-routetables) | array | The list of route tables to create. |
@@ -3014,6 +3032,14 @@ param virtualNetworkResourceGroupName = '<virtualNetworkResourceGroupName>'
 | [`virtualNetworkVwanEnableInternetSecurity`](#parameter-virtualnetworkvwanenableinternetsecurity) | bool | Enables the ability for the Virtual WAN Hub Connection to learn the default route 0.0.0.0/0 from the Hub.<p> |
 | [`virtualNetworkVwanPropagatedLabels`](#parameter-virtualnetworkvwanpropagatedlabels) | array | An array of virtual hub route table labels to propagate routes to. If left blank/empty the default label will be propagated to only.<p> |
 | [`virtualNetworkVwanPropagatedRouteTablesResourceIds`](#parameter-virtualnetworkvwanpropagatedroutetablesresourceids) | array | An array of of objects of virtual hub route table resource IDs to propagate routes to. If left blank/empty the `defaultRouteTable` will be propagated to only.<p><p>Each object must contain the following `key`:<li>`id` = The Resource ID of the Virtual WAN Virtual Hub Route Table IDs you wish to propagate too<p><p>> **IMPORTANT:** If you provide any Route Tables in this array of objects you must ensure you include also the `defaultRouteTable` Resource ID as an object in the array as it is not added by default when a value is provided for this parameter.<p> |
+
+### Parameter: `additionalResourceProviders`
+
+Additional resource providers and resource provider features to register alongside the resourceProviders default or override list. Features for matching providers are combined without duplicates.
+
+- Required: No
+- Type: object
+- Default: `{}`
 
 ### Parameter: `additionalVirtualNetworks`
 
@@ -4510,7 +4536,7 @@ The ticket system name for the role eligibility assignment.
 
 ### Parameter: `resourceProviders`
 
-An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}`.<p>
+An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}` and leave `additionalResourceProviders` empty.<p>
 
 - Required: No
 - Type: object
