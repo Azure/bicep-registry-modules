@@ -5,7 +5,7 @@ BeforeAll {
 
     $compiledPath = Join-Path $TestDrive 'main.json'
 
-    $diagnostics = bicep build $sourcePath --no-restore --outfile $compiledPath 2>&1
+    $diagnostics = bicep build $sourcePath --outfile $compiledPath 2>&1
 
     if ($LASTEXITCODE -ne 0) {
         throw ($diagnostics -join "`n")
