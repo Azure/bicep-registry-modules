@@ -110,9 +110,12 @@ module testDeployment '../../../main.bicep' = {
       }
     ]
     resourceProviders: {
-      'Microsoft.HybridCompute': ['ArcServerPrivateLinkPreview']
       'Microsoft.AVS': ['AzureServicesVm']
       'Microsoft.Network': []
+    }
+    additionalResourceProviders: {
+      'Microsoft.HybridCompute': ['ArcServerPrivateLinkPreview']
+      'microsoft.avs': ['AzureServicesVm']
     }
   }
 }

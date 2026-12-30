@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "334485105493132303"
+      "version": "0.48.1.52935",
+      "templateHash": "6300599145157473370"
     },
     "name": "Sub-vending",
     "description": "This module deploys a subscription to accelerate deployment of landing zones. For more information on how to use it, please visit this [Wiki](https://github.com/Azure/bicep-lz-vending/wiki).",
@@ -1788,7 +1788,14 @@
         "Microsoft.Web": []
       },
       "metadata": {
-        "description": "Optional. An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}`.\n"
+        "description": "Optional. An object of resource providers and resource providers features to register. If not specified, a default list of common resource providers will be registered. To disable resource provider registration entirely, provide an empty object `{}` and leave `additionalResourceProviders` empty.\n"
+      }
+    },
+    "additionalResourceProviders": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional. Additional resource providers and resource provider features to register alongside the resourceProviders default or override list. Features for matching providers are combined without duplicates."
       }
     },
     "managementGroupAssociationDelayCount": {
@@ -1924,6 +1931,9 @@
   },
   "variables": {
     "$fxv#0": "46d3xbcp.ptn.9680f42",
+    "resourceProviderEntries": "[concat(items(parameters('resourceProviders')), items(parameters('additionalResourceProviders')))]",
+    "resourceProviderNamespaces": "[union(map(variables('resourceProviderEntries'), lambda('provider', toLower(lambdaVariables('provider').key))), createArray())]",
+    "effectiveResourceProviders": "[if(empty(parameters('additionalResourceProviders')), parameters('resourceProviders'), toObject(variables('resourceProviderNamespaces'), lambda('namespace', coalesce(tryGet(first(filter(variables('resourceProviderEntries'), lambda('provider', equals(toLower(lambdaVariables('provider').key), lambdaVariables('namespace'))))), 'key'), lambdaVariables('namespace'))), lambda('namespace', reduce(filter(variables('resourceProviderEntries'), lambda('provider', equals(toLower(lambdaVariables('provider').key), lambdaVariables('namespace')))), createArray(), lambda('features', 'provider', union(lambdaVariables('features'), lambdaVariables('provider').value))))))]",
     "existingSubscriptionIDEmptyCheck": "[if(empty(parameters('existingSubscriptionId')), 'No Subscription ID Provided', parameters('existingSubscriptionId'))]",
     "deploymentNames": {
       "createSubscription": "[take(format('lz-vend-sub-create-{0}-{1}', parameters('subscriptionAliasName'), uniqueString(parameters('subscriptionAliasName'), parameters('subscriptionDisplayName'), parameters('subscriptionBillingScope'), parameters('subscriptionWorkload'), deployment().name)), 64)]",
@@ -2066,8 +2076,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "5296538825439239395"
+              "version": "0.48.1.52935",
+              "templateHash": "949341252491490097"
             }
           },
           "parameters": {
@@ -2261,7 +2271,7 @@
             "value": "[variables('deploymentScriptManagedIdentityNameNormalized')]"
           },
           "resourceProviders": {
-            "value": "[parameters('resourceProviders')]"
+            "value": "[variables('effectiveResourceProviders')]"
           },
           "deploymentScriptVirtualNetworkName": {
             "value": "[variables('deploymentScriptVirtualNetworkNameNormalized')]"
@@ -2352,8 +2362,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.47.16.16243",
-              "templateHash": "16068210783144211214"
+              "version": "0.48.1.52935",
+              "templateHash": "15581482169483333634"
             },
             "name": "`/subResourcesWrapper/deploy.bicep` Parameters",
             "description": "This module is used by the [`bicep-lz-vending`](https://aka.ms/sub-vending/bicep) module to help orchestrate the deployment",
@@ -4357,8 +4367,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "826923470238331340"
+                      "version": "0.48.1.52935",
+                      "templateHash": "17640362941704972330"
                     }
                   },
                   "parameters": {
@@ -4419,8 +4429,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3682391425701967179"
+                      "version": "0.48.1.52935",
+                      "templateHash": "7872902295468575913"
                     }
                   },
                   "parameters": {
@@ -4479,8 +4489,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "5454902985288312635"
+                              "version": "0.48.1.52935",
+                              "templateHash": "9020385509992203099"
                             }
                           },
                           "parameters": {
@@ -4535,8 +4545,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "16099497981678785255"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "4550719007801763012"
                                     }
                                   },
                                   "parameters": {
@@ -4613,8 +4623,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "15549776534045026589"
+                              "version": "0.48.1.52935",
+                              "templateHash": "6092215846361876312"
                             }
                           },
                           "parameters": {
@@ -4668,8 +4678,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "5378445359390458523"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "15825364166468003524"
                                     }
                                   },
                                   "parameters": {
@@ -6086,8 +6096,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3682391425701967179"
+                      "version": "0.48.1.52935",
+                      "templateHash": "7872902295468575913"
                     }
                   },
                   "parameters": {
@@ -6146,8 +6156,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "5454902985288312635"
+                              "version": "0.48.1.52935",
+                              "templateHash": "9020385509992203099"
                             }
                           },
                           "parameters": {
@@ -6202,8 +6212,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "16099497981678785255"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "4550719007801763012"
                                     }
                                   },
                                   "parameters": {
@@ -6280,8 +6290,8 @@
                           "metadata": {
                             "_generator": {
                               "name": "bicep",
-                              "version": "0.47.16.16243",
-                              "templateHash": "15549776534045026589"
+                              "version": "0.48.1.52935",
+                              "templateHash": "6092215846361876312"
                             }
                           },
                           "parameters": {
@@ -6335,8 +6345,8 @@
                                   "metadata": {
                                     "_generator": {
                                       "name": "bicep",
-                                      "version": "0.47.16.16243",
-                                      "templateHash": "5378445359390458523"
+                                      "version": "0.48.1.52935",
+                                      "templateHash": "15825364166468003524"
                                     }
                                   },
                                   "parameters": {
@@ -11304,8 +11314,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "12987994804281520677"
+                      "version": "0.48.1.52935",
+                      "templateHash": "16027352311226773776"
                     }
                   },
                   "parameters": {
@@ -46057,8 +46067,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "12987994804281520677"
+                      "version": "0.48.1.52935",
+                      "templateHash": "16027352311226773776"
                     }
                   },
                   "parameters": {
@@ -46172,8 +46182,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3901476242874171013"
+                      "version": "0.48.1.52935",
+                      "templateHash": "4633496142231907465"
                     }
                   },
                   "parameters": {
@@ -46242,8 +46252,8 @@
                   "metadata": {
                     "_generator": {
                       "name": "bicep",
-                      "version": "0.47.16.16243",
-                      "templateHash": "3901476242874171013"
+                      "version": "0.48.1.52935",
+                      "templateHash": "4633496142231907465"
                     }
                   },
                   "parameters": {
@@ -46336,14 +46346,14 @@
       "metadata": {
         "description": "The resource providers that failed to register."
       },
-      "value": "[if(not(empty(parameters('resourceProviders'))), coalesce(tryGet(if(or(parameters('subscriptionAliasEnabled'), not(empty(parameters('existingSubscriptionId')))), reference('createSubscriptionResources'), null()), 'outputs', 'failedProviders', 'value'), ''), '')]"
+      "value": "[if(not(empty(variables('effectiveResourceProviders'))), coalesce(tryGet(if(or(parameters('subscriptionAliasEnabled'), not(empty(parameters('existingSubscriptionId')))), reference('createSubscriptionResources'), null()), 'outputs', 'failedProviders', 'value'), ''), '')]"
     },
     "failedResourceProvidersFeatures": {
       "type": "string",
       "metadata": {
         "description": "The resource providers features that failed to register."
       },
-      "value": "[if(not(empty(parameters('resourceProviders'))), coalesce(tryGet(if(or(parameters('subscriptionAliasEnabled'), not(empty(parameters('existingSubscriptionId')))), reference('createSubscriptionResources'), null()), 'outputs', 'failedFeatures', 'value'), ''), '')]"
+      "value": "[if(not(empty(variables('effectiveResourceProviders'))), coalesce(tryGet(if(or(parameters('subscriptionAliasEnabled'), not(empty(parameters('existingSubscriptionId')))), reference('createSubscriptionResources'), null()), 'outputs', 'failedFeatures', 'value'), ''), '')]"
     },
     "virtualWanHubConnectionName": {
       "type": "string",

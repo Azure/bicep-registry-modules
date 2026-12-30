@@ -2,6 +2,17 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/lz/sub-vending/CHANGELOG.md).
 
+## 0.9.0
+
+### Changes
+
+- Added the optional `additionalResourceProviders` parameter to register additional resource providers and features without replacing the default or explicitly configured `resourceProviders` list.
+- Added case-insensitive resource provider namespace merging and feature deduplication while preserving existing behavior when no additional providers are supplied.
+
+### Breaking Changes
+
+- None
+
 ## 0.8.0
 
 ### Changes
