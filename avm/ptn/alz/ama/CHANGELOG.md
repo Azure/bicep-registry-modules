@@ -2,6 +2,16 @@
 
 The latest version of the changelog can be found [here](https://github.com/Azure/bicep-registry-modules/blob/main/avm/ptn/alz/ama/CHANGELOG.md).
 
+## 0.2.1
+
+### Changes
+
+- Renamed `serviceSettings` to `servicesSettings` in the Windows and Linux Change Tracking data sources, the field name the Change Tracking agent expects. With the old name, the agent crashed on startup and collected no data. Virtual machines that are already affected may need a restart after the update. Fixes [#7743](https://github.com/Azure/bicep-registry-modules/issues/7743).
+
+### Breaking Changes
+
+- None
+
 ## 0.2.0
 
 ### Changes

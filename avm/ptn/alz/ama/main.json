@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.47.16.16243",
-      "templateHash": "15824529397879142203"
+      "version": "0.49.2.45890",
+      "templateHash": "16421221813557037273"
     },
     "name": "avm/ptn/alz/ama",
     "description": "This modules deployes resources for Azure Monitoring Agent (AMA) to be used within Azure Landing Zones"
@@ -439,7 +439,7 @@
                 "inventorySettings": {
                   "inventoryCollectionFrequency": 36000
                 },
-                "serviceSettings": {
+                "servicesSettings": {
                   "serviceCollectionFrequency": 1800
                 }
               },
@@ -482,7 +482,7 @@
                 "inventorySettings": {
                   "inventoryCollectionFrequency": 36000
                 },
-                "serviceSettings": {
+                "servicesSettings": {
                   "serviceCollectionFrequency": 300
                 }
               },
