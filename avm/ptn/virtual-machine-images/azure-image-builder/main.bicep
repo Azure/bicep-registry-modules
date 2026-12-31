@@ -68,7 +68,7 @@ param computeGalleryRoleAssignmentsOverride roleAssignmentType[]?
 
 // Storage Account Parameters
 @description('Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking.')
-param assetsStorageAccountName string
+param assetsStorageAccountName string?
 
 @description('Optional. The SKU of the assets storage account. Ignored when an existing assets storage account is provided.')
 param assetsStorageAccountSkuName string = 'Standard_LRS'

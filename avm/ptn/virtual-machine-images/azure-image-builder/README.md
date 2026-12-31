@@ -2003,7 +2003,7 @@ The principal type of the assigned principal ID.
 
 The name of the storage account. Only needed if you want to upload scripts to be used during image baking.
 
-- Required: Yes
+- Required: No
 - Type: string
 
 ### Parameter: `assetsStorageAccountSkuName`
@@ -2117,7 +2117,7 @@ The name of the Managed Identity used by deployment scripts.
 
 - Required: No
 - Type: string
-- Default: `[if(not(empty(parameters('existingDeploymentScriptManagedIdentityResourceId'))), last(split(parameters('existingDeploymentScriptManagedIdentityResourceId'), '/')), 'msi-ds')]`
+- Default: `'msi-ds'`
 
 ### Parameter: `deploymentScriptStorageAccountName`
 
@@ -2599,7 +2599,7 @@ The name of the Resource Group.
 
 - Required: No
 - Type: string
-- Default: `[if(not(empty(parameters('existingResourceGroupResourceId'))), last(split(parameters('existingResourceGroupResourceId'), '/')), 'rg-ado-agents')]`
+- Default: `'rg-ado-agents'`
 
 ### Parameter: `storageAccountFilesToUpload`
 
@@ -2672,7 +2672,7 @@ The name of the Virtual Network.
 
 - Required: No
 - Type: string
-- Default: `[if(not(empty(parameters('existingVirtualNetworkResourceId'))), last(split(parameters('existingVirtualNetworkResourceId'), '/')), 'vnet-it')]`
+- Default: `'vnet-it'`
 
 ### Parameter: `virtualNetworkRoleAssignmentsOverride`
 

@@ -5,8 +5,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.49.2.45890",
-      "templateHash": "15382457875230876840"
+      "version": "0.50.24.23643",
+      "templateHash": "14554609414829660318"
     },
     "name": "Custom Images using Azure Image Builder",
     "description": "This module provides you with a packaged solution to create custom images using the Azure Image Builder service publishing to an Azure Compute Gallery."
@@ -513,6 +513,7 @@
     },
     "assetsStorageAccountName": {
       "type": "string",
+      "nullable": true,
       "metadata": {
         "description": "Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking."
       }
