@@ -178,6 +178,7 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.9.1' = 
   scope: rg
   params: {
     name: assetsStorageAccountName
+    skuName: 'Standard_LRS'
     allowSharedKeyAccess: false // Keys not needed if MSI is granted access
     location: location
     networkAcls: {
@@ -215,6 +216,7 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.9.1' = {
   scope: rg
   params: {
     name: deploymentScriptStorageAccountName
+    skuName: 'Standard_LRS'
     allowSharedKeyAccess: true // May not be disabled to allow deployment script to access storage account files
     roleAssignments: [
       {
