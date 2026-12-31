@@ -57,7 +57,7 @@ module testDeployment '../../../main.bicep' = [
       userAssignedIdentityName: 'alz-ama-identity-${namePrefix}${serviceShort}'
       logAnalyticsWorkspaceResourceId: dependencies.outputs.logAnalyticsResourceId
       location: resourceLocation
-      lockConfig:{
+      lockConfig: {
         kind: 'CanNotDelete'
         name: 'lock-${namePrefix}${serviceShort}'
       }

@@ -116,16 +116,16 @@ resource dataCollectionRuleVMInsightsPerfOnly 'Microsoft.Insights/dataCollection
     description: 'Data collection rule for VM Insights'
     dataSources: {
       performanceCounters: [
-       {
-         name: 'VMInsightsPerfCounters'
-         streams: [
-          'Microsoft-InsightsMetrics'
-         ]
-         counterSpecifiers: [
-          '\\VmInsights\\DetailedMetrics'
-         ]
-         samplingFrequencyInSeconds: 60
-       }
+        {
+          name: 'VMInsightsPerfCounters'
+          streams: [
+            'Microsoft-InsightsMetrics'
+          ]
+          counterSpecifiers: [
+            '\\VmInsights\\DetailedMetrics'
+          ]
+          samplingFrequencyInSeconds: 60
+        }
       ]
     }
     destinations: {
@@ -354,7 +354,7 @@ resource dataCollectionRuleChangeTracking 'Microsoft.Insights/dataCollectionRule
             inventorySettings: {
               inventoryCollectionFrequency: 36000
             }
-            serviceSettings: {
+            servicesSettings: {
               serviceCollectionFrequency: 1800
             }
           }
@@ -397,7 +397,7 @@ resource dataCollectionRuleChangeTracking 'Microsoft.Insights/dataCollectionRule
             inventorySettings: {
               inventoryCollectionFrequency: 36000
             }
-            serviceSettings: {
+            servicesSettings: {
               serviceCollectionFrequency: 300
             }
           }
