@@ -68,7 +68,7 @@ param computeGalleryRoleAssignmentsOverride roleAssignmentType[]?
 
 // Storage Account Parameters
 @description('Optional. The name of the storage account. Only needed if you want to upload scripts to be used during image baking.')
-param assetsStorageAccountName string?
+param assetsStorageAccountName string
 
 @description('Optional. The SKU of the assets storage account. Ignored when an existing assets storage account is provided.')
 param assetsStorageAccountSkuName string = 'Standard_LRS'
@@ -77,8 +77,8 @@ param assetsStorageAccountSkuName string = 'Standard_LRS'
 @minLength(1)
 param existingAssetsStorageAccountResourceId string?
 
-@description('Optional. The name of the storage account.')
-param deploymentScriptStorageAccountName string = '${last(split(existingAssetsStorageAccountResourceId ?? assetsStorageAccountName ?? '', '/'))}ds'
+@description('Optional. The name of the storage account to be used by deployment scripts. Required to use them with private networking.')
+param deploymentScriptStorageAccountName string?
 
 @description('Optional. The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided.')
 param deploymentScriptStorageAccountSkuName string = 'Standard_LRS'
@@ -179,95 +179,48 @@ param baseTime string = utcNow()
 
 var formattedTime = replace(replace(replace(baseTime, ':', ''), '-', ''), ' ', '')
 
-var deployBase = deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base'
-var deploymentScriptManagedIdentityPrincipalId = deployBase && existingDeploymentScriptManagedIdentityResourceId == null
-  ? dsMsi!.outputs.principalId
-  : dsMsi_existing.properties.principalId
-var imageManagedIdentityPrincipalId = deployBase && existingImageManagedIdentityResourceId == null
-  ? imageMSI!.outputs.principalId
-  : imageMsi_existing.properties.principalId
-
-// Resolve aliases from inputs to avoid ARM self-dependencies on the groups being created.
-resource targetResourceGroup 'Microsoft.Resources/resourceGroups@2025-04-01' existing = {
-  name: last(split(existingResourceGroupResourceId ?? resourceGroupName, '/'))
-  scope: subscription(split(existingResourceGroupResourceId ?? subscription().id, '/')[2])
-}
-
-resource imageTemplateRg_existing 'Microsoft.Resources/resourceGroups@2025-04-01' existing = if (existingImageTemplateResourceGroupResourceId != null || !empty(imageTemplateResourceGroupName)) {
-  name: last(split(existingImageTemplateResourceGroupResourceId ?? imageTemplateResourceGroupName, '/'))
-  scope: subscription(split(existingImageTemplateResourceGroupResourceId ?? subscription().id, '/')[2])
-}
-
+@nullIfNotFound()
 resource dsMsi_existing 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = {
-  name: last(split(existingDeploymentScriptManagedIdentityResourceId ?? deploymentScriptManagedIdentityName, '/'))
+  name: last(split(existingDeploymentScriptManagedIdentityResourceId ?? '', '/'))
   scope: resourceGroup(
-    split(existingDeploymentScriptManagedIdentityResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingDeploymentScriptManagedIdentityResourceId ?? targetResourceGroup.id, '/')[4]
+    split(existingDeploymentScriptManagedIdentityResourceId ?? '', '/')[2],
+    split(existingDeploymentScriptManagedIdentityResourceId ?? '', '/')[4]
   )
 }
 
+@nullIfNotFound()
 resource imageMsi_existing 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = {
-  name: last(split(existingImageManagedIdentityResourceId ?? imageManagedIdentityName, '/'))
+  name: last(split(existingImageManagedIdentityResourceId ?? '', '/'))
   scope: resourceGroup(
-    split(existingImageManagedIdentityResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingImageManagedIdentityResourceId ?? targetResourceGroup.id, '/')[4]
+    split(existingImageManagedIdentityResourceId ?? '', '/')[2],
+    split(existingImageManagedIdentityResourceId ?? '', '/')[4]
   )
 }
 
-resource gallery_existing 'Microsoft.Compute/galleries@2025-03-03' existing = {
-  name: last(split(
-    existingComputeGalleryResourceId ?? computeGalleryName ?? fail('Provide computeGalleryName or existingComputeGalleryResourceId.'),
-    '/'
-  ))
-  scope: resourceGroup(
-    split(existingComputeGalleryResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingComputeGalleryResourceId ?? targetResourceGroup.id, '/')[4]
-  )
-}
-
-resource galleryImageDefinition 'Microsoft.Compute/galleries/images@2025-03-03' existing = {
-  parent: gallery_existing
-  name: computeGalleryImageDefinitionName
-}
-
-resource vnet_existing 'Microsoft.Network/virtualNetworks@2025-01-01' existing = {
-  name: last(split(existingVirtualNetworkResourceId ?? virtualNetworkName, '/'))
-  scope: resourceGroup(
-    split(existingVirtualNetworkResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingVirtualNetworkResourceId ?? targetResourceGroup.id, '/')[4]
-  )
-}
-
-resource imageSubnet 'Microsoft.Network/virtualNetworks/subnets@2025-01-01' existing = {
-  parent: vnet_existing
-  name: imageSubnetName
-}
-
-resource imageContainerInstanceSubnet 'Microsoft.Network/virtualNetworks/subnets@2025-01-01' existing = if (!empty(imageContainerInstanceSubnetName)) {
-  parent: vnet_existing
-  name: imageContainerInstanceSubnetName
-}
-
-resource deploymentScriptSubnet 'Microsoft.Network/virtualNetworks/subnets@2025-01-01' existing = {
-  parent: vnet_existing
-  name: deploymentScriptSubnetName
-}
-
-resource assetsStorageAccount_existing 'Microsoft.Storage/storageAccounts@2025-01-01' existing = if (deploymentsToPerform != 'Only image') {
-  name: last(split(existingAssetsStorageAccountResourceId ?? assetsStorageAccountName!, '/'))
-  scope: resourceGroup(
-    split(existingAssetsStorageAccountResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingAssetsStorageAccountResourceId ?? targetResourceGroup.id, '/')[4]
-  )
-}
-
-resource dsStorageAccount_existing 'Microsoft.Storage/storageAccounts@2025-01-01' existing = {
-  name: last(split(existingDeploymentScriptStorageAccountResourceId ?? deploymentScriptStorageAccountName, '/'))
-  scope: resourceGroup(
-    split(existingDeploymentScriptStorageAccountResourceId ?? targetResourceGroup.id, '/')[2],
-    split(existingDeploymentScriptStorageAccountResourceId ?? targetResourceGroup.id, '/')[4]
-  )
-}
+// =========== //
+// Validations //
+// =========== //
+var resolvedResourceGroupName = !empty(existingResourceGroupResourceId) || !empty(resourceGroupName)
+  ? resourceGroupName ?? last(split(existingResourceGroupResourceId ?? '', '/'))
+  : ('Either `existingResourceGroupResourceId` or `resourceGroupName` must be specified.')
+var resolvedComputeGalleryName = !empty(existingComputeGalleryResourceId) || !empty(computeGalleryName)
+  ? computeGalleryName ?? last(split(existingComputeGalleryResourceId ?? '', '/'))
+  : ('Either `existingComputeGalleryResourceId` or `computeGalleryName` must be specified.')
+var resolvedVirtualNetworkName = !empty(existingVirtualNetworkResourceId) || !empty(virtualNetworkName)
+  ? virtualNetworkName ?? last(split(existingVirtualNetworkResourceId ?? '', '/'))
+  : ('Either `existingVirtualNetworkResourceId` or `virtualNetworkName` must be specified.')
+var resolvedDeploymentScriptStorageAccountName = !empty(existingDeploymentScriptStorageAccountResourceId) || !empty(deploymentScriptStorageAccountName)
+  ? deploymentScriptStorageAccountName ?? last(split(existingDeploymentScriptStorageAccountResourceId ?? '', '/'))
+  : ('Either `existingDeploymentScriptStorageAccountResourceId` or `deploymentScriptStorageAccountName` must be specified.')
+var resolvedDeploymentScriptMSIName = !empty(existingDeploymentScriptManagedIdentityResourceId) || !empty(deploymentScriptManagedIdentityName)
+  ? deploymentScriptManagedIdentityName ?? last(split(existingDeploymentScriptManagedIdentityResourceId ?? '', '/'))
+  : ('Either `existingDeploymentScriptManagedIdentityResourceId` or `deploymentScriptManagedIdentityName` must be specified.')
+var resolvedAssetsStorageAccountName = !empty(existingAssetsStorageAccountResourceId) || !empty(assetsStorageAccountName)
+  ? assetsStorageAccountName ?? last(split(existingAssetsStorageAccountResourceId ?? '', '/'))
+  : null // Not a required resource
+var resolvedImageMSIName = !empty(existingImageManagedIdentityResourceId) || !empty(imageManagedIdentityName)
+  ? imageManagedIdentityName ?? last(split(existingImageManagedIdentityResourceId ?? '', '/'))
+  : ('Either `existingImageManagedIdentityResourceId` or `imageManagedIdentityName` must be specified.')
 
 // =========== //
 // Deployments //
@@ -301,21 +254,21 @@ resource avmTelemetry 'Microsoft.Resources/deployments@2025-04-01' = if (enableT
 // ==================== //
 
 // Primary Resource Group
-resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = if (deployBase && existingResourceGroupResourceId == null) {
+resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingResourceGroupResourceId)) {
   name: resourceGroupName
   location: location
 }
 
 // Optional Image Staging RG
-resource imageTemplateRg 'Microsoft.Resources/resourceGroups@2025-04-01' = if (deployBase && existingImageTemplateResourceGroupResourceId == null && !empty(imageTemplateResourceGroupName)) {
+resource imageTemplateRg 'Microsoft.Resources/resourceGroups@2025-04-01' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingImageTemplateResourceGroupResourceId) && !empty(imageTemplateResourceGroupName)) {
   name: imageTemplateResourceGroupName
   location: location
 }
 
 // User Assigned Identity (MSI)
-module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (deployBase && existingDeploymentScriptManagedIdentityResourceId == null) {
+module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingDeploymentScriptManagedIdentityResourceId)) {
   name: '${deployment().name}-ds-msi'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
     name: deploymentScriptManagedIdentityName
     location: location
@@ -326,11 +279,11 @@ module dsMsi 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' =
   ]
 }
 
-module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if (deployBase && existingImageManagedIdentityResourceId == null) {
+module imageMSI 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingImageManagedIdentityResourceId)) {
   name: '${deployment().name}-image-msi'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
-    name: imageManagedIdentityName
+    name: resolvedImageMSIName
     location: location
     enableTelemetry: enableTelemetry
   }
@@ -346,14 +299,16 @@ module imageMSI_build_rg_rbac 'br/public:avm/res/authorization/role-assignment/r
       roleDefinitionIdOrName: 'Contributor'
       principalType: 'ServicePrincipal'
     }
-  ]): if (deployBase && existingImageTemplateResourceGroupResourceId == null && !empty(imageTemplateResourceGroupName)) {
+  ]): if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingImageTemplateResourceGroupResourceId) && !empty(imageTemplateResourceGroupName)) {
     scope: imageTemplateRg
     name: index == 0
       ? '${deployment().name}-image-msi-rbac-build-rg'
       : '${deployment().name}-image-msi-rbac-build-rg-${index}'
     params: {
       name: roleAssignment.?name
-      principalId: roleAssignment.?principalId ?? imageManagedIdentityPrincipalId
+      principalId: roleAssignment.?principalId ?? (!empty(existingImageManagedIdentityResourceId)
+        ? imageMsi_existing!.properties.principalId
+        : imageMSI!.outputs.principalId)
       roleDefinitionIdOrName: roleAssignment.roleDefinitionIdOrName
       principalType: roleAssignment.?principalType
       description: roleAssignment.?description
@@ -366,17 +321,19 @@ module imageMSI_build_rg_rbac 'br/public:avm/res/authorization/role-assignment/r
 ]
 
 // Azure Compute Gallery
-module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.5' = if (deployBase && existingComputeGalleryResourceId == null) {
+module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.5' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingComputeGalleryResourceId)) {
   name: '${deployment().name}-acg'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
-    name: gallery_existing.name
+    name: resolvedComputeGalleryName
     images: computeGalleryImageDefinitions ?? fail('Provide computeGalleryImageDefinitions when creating a gallery.')
     location: location
     enableTelemetry: enableTelemetry
     roleAssignments: computeGalleryRoleAssignmentsOverride ?? [
       {
-        principalId: imageManagedIdentityPrincipalId
+        principalId: !empty(existingImageManagedIdentityResourceId)
+          ? imageMsi_existing!.properties.principalId
+          : imageMSI!.outputs.principalId
         roleDefinitionIdOrName: 'Contributor' // Required to publish images to the Azure Compute Gallery (ref: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/image-builder-permissions-cli#allow-vm-image-builder-to-distribute-images)
         principalType: 'ServicePrincipal'
       }
@@ -388,11 +345,11 @@ module azureComputeGallery 'br/public:avm/res/compute/gallery:0.9.5' = if (deplo
 }
 
 // Image Template Virtual Network
-module vnet 'br/public:avm/res/network/virtual-network:0.10.2' = if (deployBase && existingVirtualNetworkResourceId == null) {
+module vnet 'br/public:avm/res/network/virtual-network:0.11.0' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingVirtualNetworkResourceId)) {
   name: '${deployment().name}-vnet'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
-    name: virtualNetworkName
+    name: resolvedVirtualNetworkName
     addressPrefixes: [
       virtualNetworkAddressPrefix
     ]
@@ -429,7 +386,9 @@ module vnet 'br/public:avm/res/network/virtual-network:0.10.2' = if (deployBase 
     enableTelemetry: enableTelemetry
     roleAssignments: virtualNetworkRoleAssignmentsOverride ?? [
       {
-        principalId: imageManagedIdentityPrincipalId
+        principalId: !empty(existingImageManagedIdentityResourceId)
+          ? imageMsi_existing!.properties.principalId
+          : imageMSI!.outputs.principalId
         roleDefinitionIdOrName: 'Network Contributor' // Required to use private networking (ref: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/image-builder-permissions-cli#permission-to-customize-images-on-your-virtual-networks)
         principalType: 'ServicePrincipal'
       }
@@ -440,12 +399,12 @@ module vnet 'br/public:avm/res/network/virtual-network:0.10.2' = if (deployBase 
   ]
 }
 
-// Assets Storage Account
-module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if (deployBase && existingAssetsStorageAccountResourceId == null) {
+// Assets Storage Account (if needed)
+module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.4' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingAssetsStorageAccountResourceId) && !empty(assetsStorageAccountName)) {
   name: '${deployment().name}-files-sa'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
-    name: assetsStorageAccountName!
+    name: resolvedAssetsStorageAccountName!
     skuName: assetsStorageAccountSkuName
     allowSharedKeyAccess: false // Keys not needed if MSI is granted access
     enableTelemetry: enableTelemetry
@@ -476,13 +435,17 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' =
             {
               // Allow Infra MSI to access storage account container to upload files - DO NOT REMOVE
               roleDefinitionIdOrName: 'Storage Blob Data Contributor'
-              principalId: deploymentScriptManagedIdentityPrincipalId
+              principalId: !empty(existingDeploymentScriptManagedIdentityResourceId)
+                ? dsMsi_existing!.properties.principalId
+                : dsMsi!.outputs.principalId
               principalType: 'ServicePrincipal'
             }
             {
               // Allow image MSI to access storage account container to read files - DO NOT REMOVE
               roleDefinitionIdOrName: 'Storage Blob Data Reader' // 'Storage Blob Data Reader'
-              principalId: imageManagedIdentityPrincipalId
+              principalId: !empty(existingImageManagedIdentityResourceId)
+                ? imageMsi_existing!.properties.principalId
+                : imageMSI!.outputs.principalId
               principalType: 'ServicePrincipal'
             }
           ]
@@ -498,11 +461,11 @@ module assetsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' =
 }
 
 // Deployment scripts & their storage account
-module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if (deployBase && existingDeploymentScriptStorageAccountResourceId == null) {
+module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.4' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && empty(existingDeploymentScriptStorageAccountResourceId)) {
   name: '${deployment().name}-ds-sa'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
-    name: deploymentScriptStorageAccountName
+    name: resolvedDeploymentScriptStorageAccountName
     skuName: deploymentScriptStorageAccountSkuName
     allowSharedKeyAccess: true // May not be disabled to allow deployment script to access storage account files
     enableTelemetry: enableTelemetry
@@ -511,7 +474,9 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if 
         // Allow MSI to leverage the storage account for private networking of container instance
         // ref: https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-script-bicep#access-private-virtual-network
         roleDefinitionIdOrName: 'Storage File Data Privileged Contributor'
-        principalId: deploymentScriptManagedIdentityPrincipalId
+        principalId: !empty(existingDeploymentScriptManagedIdentityResourceId)
+          ? dsMsi_existing!.properties.principalId
+          : dsMsi!.outputs.principalId
         principalType: 'ServicePrincipal'
       }
     ]
@@ -523,7 +488,15 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if 
         {
           // Allow deployment script to use storage account for private networking of container instance
           action: 'Allow'
-          id: deploymentScriptSubnet.id
+          id: !empty(existingVirtualNetworkResourceId)
+            ? '${existingVirtualNetworkResourceId}/subnets/${deploymentScriptSubnetName}'
+            : resourceId(
+                subscription().subscriptionId,
+                resourceGroupName,
+                'Microsoft.Network/virtualNetworks/subnets',
+                virtualNetworkName,
+                deploymentScriptSubnetName
+              )
         }
       ]
     }
@@ -538,10 +511,10 @@ module dsStorageAccount 'br/public:avm/res/storage/storage-account:0.33.3' = if 
 //   START: ONLY ASSETS & IMAGE   //
 // ============================== //
 
-// Upload storage account files
-module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.2' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') {
+// Upload storage account files (if needed)
+module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.2' = if ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') && !empty(resolvedAssetsStorageAccountName)) {
   name: '${deployment().name}-storage-upload-ds'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
     name: '${storageDeploymentScriptName}-${formattedTime}'
     kind: 'AzurePowerShell'
@@ -549,7 +522,14 @@ module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.
     enableTelemetry: enableTelemetry
     managedIdentities: {
       userAssignedResourceIds: [
-        dsMsi_existing.id
+        !empty(existingDeploymentScriptManagedIdentityResourceId)
+          ? existingDeploymentScriptManagedIdentityResourceId!
+          : resourceId(
+              subscription().subscriptionId,
+              resourceGroupName,
+              'Microsoft.ManagedIdentity/userAssignedIdentities',
+              resolvedDeploymentScriptMSIName
+            )
       ]
     }
     scriptContent: loadTextContent('../../../../utilities/e2e-template-assets/scripts/Set-StorageContainerContentByEnvVar.ps1')
@@ -558,20 +538,35 @@ module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.
       value: file.?value
       secureValue: file.?secureValue
     })
-    arguments: ' -StorageAccountName "${assetsStorageAccount_existing!.name}" -TargetContainer "${assetsStorageAccountContainerName}" -SubscriptionId "${split(assetsStorageAccount_existing!.id, '/')[2]}"'
+    arguments: ' -StorageAccountName "${resolvedAssetsStorageAccountName}" -TargetContainer "${assetsStorageAccountContainerName}" -SubscriptionId "${subscription().subscriptionId}"'
     timeout: 'PT30M'
     cleanupPreference: 'Always'
     location: location
-    storageAccountResourceId: dsStorageAccount_existing.id
+    storageAccountResourceId: !empty(existingDeploymentScriptStorageAccountResourceId)
+      ? existingDeploymentScriptStorageAccountResourceId
+      : resourceId(
+          subscription().subscriptionId,
+          resourceGroupName,
+          'Microsoft.Storage/storageAccounts',
+          resolvedDeploymentScriptStorageAccountName
+        )
     subnetResourceIds: [
-      deploymentScriptSubnet.id
+      !empty(existingVirtualNetworkResourceId)
+        ? '${existingVirtualNetworkResourceId}/subnets/${deploymentScriptSubnetName}'
+        : resourceId(
+            subscription().subscriptionId,
+            resourceGroupName,
+            'Microsoft.Network/virtualNetworks/subnets',
+            virtualNetworkName,
+            deploymentScriptSubnetName
+          )
     ]
   }
   dependsOn: [
     // Conditionally required
     rg
     assetsStorageAccount
-    dsMsi
+    dsMsi! // In case the resource is created during the deployment
     dsStorageAccount
     vnet
   ]
@@ -588,7 +583,7 @@ module storageAccount_upload 'br/public:avm/res/resources/deployment-script:0.5.
 // Image template
 module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.6.1' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
   name: '${deployment().name}-it'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
     customizationSteps: imageTemplateCustomizationSteps
     imageSource: imageTemplateImageSource
@@ -596,26 +591,56 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
     enableTelemetry: enableTelemetry
     vmSize: imageTemplateVmSize
     managedIdentities: {
-      userAssignedResourceIds: [
-        imageMsi_existing.id
-      ]
+      userAssignedResourceIds: []
     }
     distributions: [
       {
         type: 'SharedImage'
-        sharedImageGalleryImageDefinitionResourceId: galleryImageDefinition.id
+        sharedImageGalleryImageDefinitionResourceId: !empty(existingComputeGalleryResourceId)
+          ? '${existingComputeGalleryResourceId}/images/${computeGalleryImageDefinitionName}'
+          : resourceId(
+              subscription().subscriptionId,
+              resourceGroupName,
+              'Microsoft.Compute/galleries/images',
+              computeGalleryName!,
+              computeGalleryImageDefinitionName
+            )
       }
     ]
     vnetConfig: {
-      subnetResourceId: imageSubnet.id
-      containerInstanceSubnetResourceId: imageContainerInstanceSubnet.?id
+      subnetResourceId: resourceId(
+        subscription().subscriptionId,
+        resourceGroupName,
+        'Microsoft.Network/virtualNetworks/subnets',
+        virtualNetworkName,
+        imageSubnetName
+      )
+      ...(!empty(imageContainerInstanceSubnetName)
+        ? {
+            containerInstanceSubnetResourceId: resourceId(
+              subscription().subscriptionId,
+              resourceGroupName,
+              'Microsoft.Network/virtualNetworks/subnets',
+              virtualNetworkName,
+              imageContainerInstanceSubnetName
+            )
+          }
+        : {})
     }
     location: location
-    stagingResourceGroupResourceId: imageTemplateRg_existing.?id
+    stagingResourceGroupResourceId: !empty(imageTemplateResourceGroupName)
+      ? subscriptionResourceId(
+          subscription().subscriptionId,
+          'Microsoft.Resources/resourceGroups',
+          imageTemplateResourceGroupName
+        )
+      : null
     roleAssignments: imageTemplateRoleAssignmentsOverride ?? [
       {
         roleDefinitionIdOrName: 'Contributor'
-        principalId: deploymentScriptManagedIdentityPrincipalId
+        principalId: !empty(existingDeploymentScriptManagedIdentityResourceId)
+          ? dsMsi_existing!.properties.principalId
+          : dsMsi!.outputs.principalId
         principalType: 'ServicePrincipal'
       }
     ]
@@ -634,24 +659,46 @@ module imageTemplate 'br/public:avm/res/virtual-machine-images/image-template:0.
 // Deployment script to trigger image build
 module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.2' = if (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image') {
   name: '${deployment().name}-imageTemplate-trigger-ds'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
     name: '${imageTemplateDeploymentScriptName}-${formattedTime}-${imageTemplate!.outputs.name}'
     kind: 'AzurePowerShell'
     azPowerShellVersion: '12.0'
     managedIdentities: {
       userAssignedResourceIds: [
-        dsMsi_existing.id
+        !empty(existingDeploymentScriptManagedIdentityResourceId)
+          ? existingDeploymentScriptManagedIdentityResourceId!
+          : resourceId(
+              subscription().subscriptionId,
+              resourceGroupName,
+              'Microsoft.ManagedIdentity/userAssignedIdentities',
+              resolvedDeploymentScriptMSIName
+            )
       ]
     }
     enableTelemetry: enableTelemetry
-    scriptContent: 'Set-AzContext -Subscription ${split(targetResourceGroup.id, '/')[2]}; ${imageTemplate!.outputs.runThisCommand}'
+    scriptContent: 'Set-AzContext -Subscription ${subscription().subscriptionId}; ${imageTemplate!.outputs.runThisCommand}'
     timeout: 'PT30M'
     cleanupPreference: 'Always'
     location: location
-    storageAccountResourceId: dsStorageAccount_existing.id
+    storageAccountResourceId: !empty(existingDeploymentScriptStorageAccountResourceId)
+      ? existingDeploymentScriptStorageAccountResourceId
+      : resourceId(
+          subscription().subscriptionId,
+          resourceGroupName,
+          'Microsoft.Storage/storageAccounts',
+          resolvedDeploymentScriptStorageAccountName
+        )
     subnetResourceIds: [
-      deploymentScriptSubnet.id
+      !empty(existingVirtualNetworkResourceId)
+        ? '${existingVirtualNetworkResourceId}/subnets/${deploymentScriptSubnetName}'
+        : resourceId(
+            subscription().subscriptionId,
+            resourceGroupName,
+            'Microsoft.Network/virtualNetworks/subnets',
+            virtualNetworkName,
+            deploymentScriptSubnetName
+          )
     ]
   }
   dependsOn: [
@@ -659,7 +706,7 @@ module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.
     // imageTemplate
     // Conditionally required
     rg
-    // dsMsi
+    dsMsi! // In case the resource is created during the deployment
     dsStorageAccount
     storageAccount_upload
     vnet
@@ -668,24 +715,46 @@ module imageTemplate_trigger 'br/public:avm/res/resources/deployment-script:0.5.
 
 module imageTemplate_wait 'br/public:avm/res/resources/deployment-script:0.5.2' = if (waitForImageBuild && (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')) {
   name: '${deployment().name}-imageTemplate-wait-ds'
-  scope: targetResourceGroup
+  scope: resourceGroup(resolvedResourceGroupName)
   params: {
     name: '${waitDeploymentScriptName}-${formattedTime}'
     kind: 'AzurePowerShell'
     azPowerShellVersion: '12.0'
     managedIdentities: {
       userAssignedResourceIds: [
-        dsMsi_existing.id
+        !empty(existingDeploymentScriptManagedIdentityResourceId)
+          ? existingDeploymentScriptManagedIdentityResourceId!
+          : resourceId(
+              subscription().subscriptionId,
+              resourceGroupName,
+              'Microsoft.ManagedIdentity/userAssignedIdentities',
+              resolvedDeploymentScriptMSIName
+            )
       ]
     }
     scriptContent: loadTextContent('../../../../utilities/e2e-template-assets/scripts/Wait-ForImageBuild.ps1')
-    arguments: ' -ImageTemplateName "${imageTemplate!.outputs.name}" -ResourceGroupName "${targetResourceGroup.name}" -SubscriptionId "${split(targetResourceGroup.id, '/')[2]}"'
+    arguments: ' -ImageTemplateName "${imageTemplate!.outputs.name}" -ResourceGroupName "${resourceGroupName}" -SubscriptionId "${subscription().subscriptionId}"'
     timeout: waitForImageBuildTimeout
     cleanupPreference: 'Always'
     location: location
-    storageAccountResourceId: dsStorageAccount_existing.id
+    storageAccountResourceId: !empty(existingDeploymentScriptStorageAccountResourceId)
+      ? existingDeploymentScriptStorageAccountResourceId
+      : resourceId(
+          subscription().subscriptionId,
+          resourceGroupName,
+          'Microsoft.Storage/storageAccounts',
+          resolvedDeploymentScriptStorageAccountName
+        )
     subnetResourceIds: [
-      deploymentScriptSubnet.id
+      !empty(existingVirtualNetworkResourceId)
+        ? '${existingVirtualNetworkResourceId}/subnets/${deploymentScriptSubnetName}'
+        : resourceId(
+            subscription().subscriptionId,
+            resourceGroupName,
+            'Microsoft.Network/virtualNetworks/subnets',
+            virtualNetworkName,
+            deploymentScriptSubnetName
+          )
     ]
     enableTelemetry: enableTelemetry
   }
@@ -694,7 +763,7 @@ module imageTemplate_wait 'br/public:avm/res/resources/deployment-script:0.5.2' 
     rg
     vnet
     dsStorageAccount
-    // dsMsi
+    dsMsi! // In case the resource is created during the deployment
   ]
 }
 
@@ -720,3 +789,81 @@ type storageAccountFilesToUploadType = {
   @description('Optional. The value of the environment variable.')
   value: string?
 }
+
+// ======= //
+// Outputs //
+// ======= //
+
+@description('The resource ID of the primary resource group.')
+output resourceGroupResourceId string? = existingResourceGroupResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? rg.id
+  : null)
+
+@description('The resource ID of the image template resource group.')
+output imageTemplateResourceGroupResourceId string? = existingImageTemplateResourceGroupResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? imageTemplateRg.id
+  : null)
+
+@description('The resource ID of the compute gallery.')
+output computeGalleryResourceId string? = existingComputeGalleryResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? azureComputeGallery!.outputs.resourceId
+  : null)
+
+@description('The resource ID of the created image template.')
+output imageTemplateResourceId string? = (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')
+  ? imageTemplate!.outputs.resourceId
+  : null
+
+@description('The resource ID of the virtual network.')
+output vnetResourceId string? = existingVirtualNetworkResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? vnet!.outputs.resourceId
+  : null)
+@description('The resource ID of the assets storage account.')
+output assetsStorageAccountResourceId string? = existingAssetsStorageAccountResourceId ?? (((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base') && !empty(assetsStorageAccountName))
+  ? assetsStorageAccount!.outputs.resourceId
+  : null)
+
+@description('The resource ID of the deployment script storage account.')
+output deploymentScriptStrorageAccountResourceId string? = existingDeploymentScriptStorageAccountResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? dsStorageAccount!.outputs.resourceId
+  : null)
+
+@description('The resource ID of the image managed identity.')
+output imageManagedIdentityResourceId string? = existingImageManagedIdentityResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? imageMSI!.outputs.resourceId
+  : null)
+
+@description('The resource ID of the deployment script managed identity.')
+output deploymentScriptManagedIdentityResourceId string? = existingDeploymentScriptManagedIdentityResourceId ?? ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base')
+  ? dsMsi!.outputs.resourceId
+  : null)
+
+@description('The resource ID of the assets uploading deployment script.')
+output assetsUploadDeploymentScriptResourceId string? = ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') && !empty(resolvedAssetsStorageAccountName))
+  ? storageAccount_upload!.outputs.resourceId
+  : null
+
+@description('The deployment script logs of the assets uploading deployment script.')
+output assetsUploadDeploymentScriptLogs string[]? = ((deploymentsToPerform == 'All' || deploymentsToPerform == 'Only base' || deploymentsToPerform == 'Only assets & image') && !empty(resolvedAssetsStorageAccountName))
+  ? storageAccount_upload!.outputs.deploymentScriptLogs
+  : null
+
+@description('The resource ID of the image template triggering deployment script.')
+output imageTemplateTriggerDeploymentScriptResourceId string? = (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')
+  ? imageTemplate_trigger!.outputs.resourceId
+  : null
+
+@description('The deployment script logs of the image template triggering deployment script.')
+output imageTemplateTriggerDeploymentScriptLogs string[]? = (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image')
+  ? imageTemplate_trigger!.outputs.deploymentScriptLogs
+  : null
+
+@description('The resource ID of the image template build waiting deployment script.')
+output imageTemplateWaitDeploymentScriptResourceId string? = (waitForImageBuild && (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image'))
+  ? imageTemplate_wait!.outputs.resourceId
+  : null
+
+@description('The deployment script logs of the image template build waiting deployment script.')
+output imageTemplateWaitDeploymentScriptLogs string[]? = (waitForImageBuild && (deploymentsToPerform == 'All' || deploymentsToPerform == 'Only assets & image' || deploymentsToPerform == 'Only image'))
+  ? imageTemplate_wait!.outputs.deploymentScriptLogs
+  : null

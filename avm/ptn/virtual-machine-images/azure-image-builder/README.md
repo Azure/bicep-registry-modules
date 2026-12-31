@@ -35,7 +35,7 @@ For examples, please refer to the [Usage Examples](#usage-examples) section.
 | `Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials` | 2024-11-30 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.managedidentity_userassignedidentities_federatedidentitycredentials.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.ManagedIdentity/2024-11-30/userAssignedIdentities/federatedIdentityCredentials)</li></ul> |
 | `Microsoft.Network/privateEndpoints` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints)</li></ul> |
 | `Microsoft.Network/privateEndpoints/privateDnsZoneGroups` | 2024-10-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_privateendpoints_privatednszonegroups.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2024-10-01/privateEndpoints/privateDnsZoneGroups)</li></ul> |
-| `Microsoft.Network/virtualNetworks` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks)</li></ul> |
+| `Microsoft.Network/virtualNetworks` | 2025-07-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-07-01/virtualNetworks)</li></ul> |
 | `Microsoft.Network/virtualNetworks/subnets` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_subnets.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/subnets)</li></ul> |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | 2025-05-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.network_virtualnetworks_virtualnetworkpeerings.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Network/2025-05-01/virtualNetworks/virtualNetworkPeerings)</li></ul> |
 | `Microsoft.Resources/deploymentScripts` | 2023-08-01 | <ul style="padding-left: 0px;"><li>[AzAdvertizer](https://www.azadvertizer.net/azresourcetypes/microsoft.resources_deploymentscripts.html)</li><li>[Template reference](https://learn.microsoft.com/en-us/azure/templates/Microsoft.Resources/2023-08-01/deploymentScripts)</li></ul> |
@@ -1495,7 +1495,7 @@ param virtualNetworkName = '<virtualNetworkName>'
 | [`assetsStorageAccountSkuName`](#parameter-assetsstorageaccountskuname) | string | The SKU of the assets storage account. Ignored when an existing assets storage account is provided. |
 | [`computeGalleryRoleAssignmentsOverride`](#parameter-computegalleryroleassignmentsoverride) | array | An override for the role assignments applied to the Azure Compute Gallery. By default, the module assigns the "Contributor" role to the image managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptManagedIdentityName`](#parameter-deploymentscriptmanagedidentityname) | string | The name of the Managed Identity used by deployment scripts. |
-| [`deploymentScriptStorageAccountName`](#parameter-deploymentscriptstorageaccountname) | string | The name of the storage account. |
+| [`deploymentScriptStorageAccountName`](#parameter-deploymentscriptstorageaccountname) | string | The name of the storage account to be used by deployment scripts. Required to use them with private networking. |
 | [`deploymentScriptStorageAccountRoleAssignmentsOverride`](#parameter-deploymentscriptstorageaccountroleassignmentsoverride) | array | An override for the role assignments applied to the deployment script storage account. By default, the module assigns "Storage File Data Privileged Contributor" to the deployment script managed identity. Provide an empty array to skip role assignments entirely. |
 | [`deploymentScriptStorageAccountSkuName`](#parameter-deploymentscriptstorageaccountskuname) | string | The SKU of the deployment script storage account. Ignored when an existing deployment script storage account is provided. |
 | [`deploymentScriptSubnetName`](#parameter-deploymentscriptsubnetname) | string | The name of the Image Template Virtual Network Subnet to create. |
@@ -2003,7 +2003,7 @@ The principal type of the assigned principal ID.
 
 The name of the storage account. Only needed if you want to upload scripts to be used during image baking.
 
-- Required: No
+- Required: Yes
 - Type: string
 
 ### Parameter: `assetsStorageAccountSkuName`
@@ -2117,15 +2117,14 @@ The name of the Managed Identity used by deployment scripts.
 
 - Required: No
 - Type: string
-- Default: `'msi-ds'`
+- Default: `[if(not(empty(parameters('existingDeploymentScriptManagedIdentityResourceId'))), last(split(parameters('existingDeploymentScriptManagedIdentityResourceId'), '/')), 'msi-ds')]`
 
 ### Parameter: `deploymentScriptStorageAccountName`
 
-The name of the storage account.
+The name of the storage account to be used by deployment scripts. Required to use them with private networking.
 
 - Required: No
 - Type: string
-- Default: `[format('{0}ds', last(split(coalesce(coalesce(parameters('existingAssetsStorageAccountResourceId'), parameters('assetsStorageAccountName')), ''), '/')))]`
 
 ### Parameter: `deploymentScriptStorageAccountRoleAssignmentsOverride`
 
@@ -2600,7 +2599,7 @@ The name of the Resource Group.
 
 - Required: No
 - Type: string
-- Default: `'rg-ado-agents'`
+- Default: `[if(not(empty(parameters('existingResourceGroupResourceId'))), last(split(parameters('existingResourceGroupResourceId'), '/')), 'rg-ado-agents')]`
 
 ### Parameter: `storageAccountFilesToUpload`
 
@@ -2673,7 +2672,7 @@ The name of the Virtual Network.
 
 - Required: No
 - Type: string
-- Default: `'vnet-it'`
+- Default: `[if(not(empty(parameters('existingVirtualNetworkResourceId'))), last(split(parameters('existingVirtualNetworkResourceId'), '/')), 'vnet-it')]`
 
 ### Parameter: `virtualNetworkRoleAssignmentsOverride`
 
@@ -2814,7 +2813,23 @@ Do not provide a value! This date value is used to generate a SAS token to acces
 
 ## Outputs
 
-_None_
+| Output | Type | Description |
+| :-- | :-- | :-- |
+| `assetsStorageAccountResourceId` | string | The resource ID of the assets storage account. |
+| `assetsUploadDeploymentScriptLogs` | array | The deployment script logs of the assets uploading deployment script. |
+| `assetsUploadDeploymentScriptResourceId` | string | The resource ID of the assets uploading deployment script. |
+| `computeGalleryResourceId` | string | The resource ID of the compute gallery. |
+| `deploymentScriptManagedIdentityResourceId` | string | The resource ID of the deployment script managed identity. |
+| `deploymentScriptStrorageAccountResourceId` | string | The resource ID of the deployment script storage account. |
+| `imageManagedIdentityResourceId` | string | The resource ID of the image managed identity. |
+| `imageTemplateResourceGroupResourceId` | string | The resource ID of the image template resource group. |
+| `imageTemplateResourceId` | string | The resource ID of the created image template. |
+| `imageTemplateTriggerDeploymentScriptLogs` | array | The deployment script logs of the image template triggering deployment script. |
+| `imageTemplateTriggerDeploymentScriptResourceId` | string | The resource ID of the image template triggering deployment script. |
+| `imageTemplateWaitDeploymentScriptLogs` | array | The deployment script logs of the image template build waiting deployment script. |
+| `imageTemplateWaitDeploymentScriptResourceId` | string | The resource ID of the image template build waiting deployment script. |
+| `resourceGroupResourceId` | string | The resource ID of the primary resource group. |
+| `vnetResourceId` | string | The resource ID of the virtual network. |
 
 ## Cross-referenced modules
 
@@ -2826,9 +2841,9 @@ This section gives you an overview of all local-referenced module files (i.e., o
 | `br/public:avm/res/compute/gallery:0.9.3` | Remote reference |
 | `br/public:avm/res/compute/gallery:0.9.5` | Remote reference |
 | `br/public:avm/res/managed-identity/user-assigned-identity:0.6.0` | Remote reference |
-| `br/public:avm/res/network/virtual-network:0.10.2` | Remote reference |
+| `br/public:avm/res/network/virtual-network:0.11.0` | Remote reference |
 | `br/public:avm/res/resources/deployment-script:0.5.2` | Remote reference |
-| `br/public:avm/res/storage/storage-account:0.33.3` | Remote reference |
+| `br/public:avm/res/storage/storage-account:0.33.4` | Remote reference |
 | `br/public:avm/res/virtual-machine-images/image-template:0.6.1` | Remote reference |
 | `br/public:avm/utl/types/avm-common-types:0.7.0` | Remote reference |
 
